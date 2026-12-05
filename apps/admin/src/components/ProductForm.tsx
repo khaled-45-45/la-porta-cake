@@ -30,7 +30,6 @@ interface VariantDraft {
   label: { ar: string; en: string };
   servings: string;
   price: string;
-  source: string;
   isDefault: boolean;
 }
 
@@ -39,7 +38,6 @@ const toDraft = (v: ProductVariant): VariantDraft => ({
   label: v.label,
   servings: v.servings === null ? '' : String(v.servings),
   price: v.priceJod === null ? '' : String(v.priceJod),
-  source: v.source ?? '',
   isDefault: v.isDefault,
 });
 
@@ -47,7 +45,7 @@ const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(val
 
 /** A size row the user added but never filled in. */
 const isBlank = (v: VariantDraft) =>
-  !v.id && [v.label.ar, v.label.en, v.servings, v.price, v.source].every((f) => f.trim() === '');
+  !v.id && [v.label.ar, v.label.en, v.servings, v.price].every((f) => f.trim() === '');
 
 const fromDraft = (v: VariantDraft, index: number, all: VariantDraft[]): ProductVariant => ({
   // New sizes get an id from the English name, or "size-N" when that gives nothing usable.
@@ -61,7 +59,8 @@ const fromDraft = (v: VariantDraft, index: number, all: VariantDraft[]): Product
   label: v.label,
   servings: numberOrNull(v.servings),
   priceJod: numberOrNull(v.price),
-  source: v.source.trim() === '' ? null : v.source.trim(),
+  // Recorded by the server from the signed-in account; whatever is sent here is ignored.
+  source: null,
   isDefault: v.isDefault,
 });
 
@@ -98,6 +97,8 @@ export function ProductForm({
   const [variants, setVariants] = useState<VariantDraft[]>(product?.variants.map(toDraft) ?? []);
   const [images, setImages] = useState<ImageRef[]>(product?.images ?? []);
   const { pending, result, run, setResult } = useAction();
+  // Read from the saved product, so it updates after each save.
+  const savedSources = new Map(product?.variants.map((v) => [v.id, v.source]) ?? []);
 
   const updateVariant = (index: number, change: Partial<VariantDraft>) =>
     setVariants((list) =>
@@ -112,12 +113,7 @@ export function ProductForm({
       bilingualProblem('الاسم', name),
       bilingualProblem('الوصف', description, true),
       slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
-      ...filled.flatMap((v, i) => [
-        bilingualProblem(`الحجم ${i + 1}: اسم الحجم`, v.label),
-        (v.price.trim() !== '' || v.servings.trim() !== '') && v.source.trim() === ''
-          ? `الحجم ${i + 1}: اكتب مين أكّد السعر ومتى (المصدر).`
-          : null,
-      ]),
+      ...filled.map((v, i) => bilingualProblem(`الحجم ${i + 1}: اسم الحجم`, v.label)),
     ]);
     if (problem) {
       setResult(problem);
@@ -141,7 +137,8 @@ export function ProductForm({
       () => {
         if (creating) router.push(`/products/${record.id}`);
         else {
-          setVariants(filled);
+          // Keep the ids given to new sizes, so the form matches what was saved.
+          setVariants(filled.map((v, i) => ({ ...v, id: record.variants[i]!.id })));
           router.refresh();
         }
       },
@@ -267,7 +264,6 @@ export function ProductForm({
                     label: EMPTY_TEXT,
                     servings: '',
                     price: '',
-                    source: '',
                     isDefault: list.length === 0,
                   },
                 ])
@@ -294,7 +290,7 @@ export function ProductForm({
               value={v.label}
               onChange={(label) => updateVariant(index, { label })}
             />
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label="السعر (دينار)" hint="لحد 3 خانات عشرية. فاضي = غير معروف.">
                 {(id) => (
                   <Input
@@ -318,16 +314,13 @@ export function ProductForm({
                   />
                 )}
               </Field>
-              <Field label="المصدر" hint="مين أكّد السعر ومتى. مطلوب إذا في سعر.">
-                {(id) => (
-                  <Input
-                    id={id}
-                    value={v.source}
-                    onChange={(e) => updateVariant(index, { source: e.target.value })}
-                  />
-                )}
-              </Field>
             </div>
+            {v.id && savedSources.get(v.id) && (
+              <p className="text-xs text-muted">
+                آخر من غيّر السعر (بيتسجّل لحاله من الحساب):{' '}
+                <span dir="auto">{savedSources.get(v.id)}</span>
+              </p>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Checkbox
                 label="الحجم الافتراضي"

@@ -17,7 +17,7 @@
 - **Accounts:** e-mail and password. Passwords are hashed with scrypt. Sessions are random 256-bit tokens in an HTTP-only cookie; only their SHA-256 is stored. Five wrong passwords lock an address for 15 minutes. There is no public sign-up: the first owner is created on the command line, and owners add the others.
 - **Publishing changes:** after every save the dashboard calls the storefront's `POST /api/revalidate` with a shared secret, and the storefront rebuilds its pages on their next visit. Pages for new products, categories and designs are built on their first visit.
 - **Photos:** photos uploaded from the dashboard go to Vercel Blob, as public files under `products/` or `designs/`. Uploading counts as the shop's approval (0006). Photos already in the repository keep their `/images/...` paths, and pending photos (0010) stay private.
-- **Prices** are stored as whole fils (1 JOD = 1000 fils), so amounts are never rounded. Decision 0005 still applies: a price needs a recorded source.
+- **Prices** are stored as whole fils (1 JOD = 1000 fils), so amounts are never rounded. Decision 0005 still applies: a price needs a recorded source. The dashboard never asks for it: when a price or serving size changes, the server records the signed-in account and the date (Asia/Amman), and keeps the earlier source when they do not change. Nobody can type someone else's name.
 
 ## Why
 

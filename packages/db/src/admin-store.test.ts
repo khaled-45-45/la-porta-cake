@@ -64,11 +64,56 @@ describe('saving from the dashboard', () => {
       label: { ar: 'كبير', en: 'Large' },
       servings: 12,
       priceJod: 18.125,
-      source: 'Owner, 2026-12-05',
+      source: null,
       isDefault: true,
     };
-    await saveProduct(db, owner, { ...kitkat, variants: [variant] }, 'update');
-    expect((await product('kitkat-cake')).variants).toEqual([variant]);
+    const now = new Date('2026-12-05T22:30:00Z'); // already 6 December in Amman
+    await saveProduct(db, owner, { ...kitkat, variants: [variant] }, 'update', now);
+    expect((await product('kitkat-cake')).variants).toEqual([
+      { ...variant, source: 'Owner, 2026-12-06' },
+    ]);
+  });
+
+  it('records who set a price from the account, never from the form', async () => {
+    const kitkat = await product('kitkat-cake');
+    const typed = {
+      id: 'large',
+      label: { ar: 'كبير', en: 'Large' },
+      servings: null,
+      priceJod: 10,
+      source: 'Someone else, 2020-01-01',
+      isDefault: true,
+    };
+    const first = new Date('2026-12-01T10:00:00Z');
+    await saveProduct(db, owner, { ...kitkat, variants: [typed] }, 'update', first);
+    expect((await product('kitkat-cake')).variants[0]!.source).toBe('Owner, 2026-12-01');
+
+    // Saving again without changing the price keeps the earlier record, whoever saves.
+    const later = new Date('2026-12-09T10:00:00Z');
+    const saved = await product('kitkat-cake');
+    await saveProduct(db, staff, { ...saved, availability: 'preorder' }, 'update', later);
+    await saveProduct(
+      db,
+      owner,
+      { ...saved, variants: [{ ...typed, source: 'x' }] },
+      'update',
+      later,
+    );
+    expect((await product('kitkat-cake')).variants[0]!.source).toBe('Owner, 2026-12-01');
+
+    // A new price is a new record.
+    await saveProduct(
+      db,
+      owner,
+      { ...saved, variants: [{ ...typed, priceJod: 11 }] },
+      'update',
+      later,
+    );
+    expect((await product('kitkat-cake')).variants[0]!.source).toBe('Owner, 2026-12-09');
+
+    // Without a price or serving size there is nothing to record.
+    await saveProduct(db, owner, { ...saved, variants: [{ ...typed, priceJod: null }] }, 'update');
+    expect((await product('kitkat-cake')).variants[0]!.source).toBeNull();
   });
 
   it('refuses price changes from staff but accepts their other edits', async () => {
