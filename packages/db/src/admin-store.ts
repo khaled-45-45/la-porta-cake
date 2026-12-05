@@ -11,6 +11,7 @@ import {
   type FaqGroup,
   type Occasion,
   type Product,
+  type ProductVariant,
   type StoreSettings,
 } from '@la-porta/domain';
 import { desc, eq } from 'drizzle-orm';
@@ -26,6 +27,7 @@ import {
   loadContentBundle,
   occasionRow,
   productRow,
+  toJod,
   variantRows,
 } from './content';
 import { can, requirePermission, type Actor, type Permission } from './permissions';
@@ -96,17 +98,39 @@ export async function deleteCategory(db: Database, actor: Actor, id: string) {
 
 // ---------------------------------------------------------------- products
 
-export async function saveProduct(db: Database, actor: Actor, input: unknown, mode: Mode) {
-  const product: Product = parse(productSchema, input);
-  await write(db, actor, 'catalog.edit', [mode, 'product', product.id], async (tx) => {
-    await expectExistence(tx, products, product.id, mode);
+/**
+ * Saves a product. The source of each price (decision 0005) is never taken from the
+ * form: the server records the signed-in account and the date whenever a price or
+ * serving size changes, and keeps the earlier source when it does not.
+ */
+export async function saveProduct(
+  db: Database,
+  actor: Actor,
+  input: unknown,
+  mode: Mode,
+  now = new Date(),
+) {
+  const parsed: Product = parse(productSchema, withPlaceholderSources(input));
+  let product = parsed;
+  await write(db, actor, 'catalog.edit', [mode, 'product', parsed.id], async (tx) => {
+    await expectExistence(tx, products, parsed.id, mode);
+
+    const current = await tx
+      .select()
+      .from(productVariants)
+      .where(eq(productVariants.productId, parsed.id));
+    const currentById = new Map(current.map((v) => [v.id, v]));
+    const author = await authorOf(tx, actor, now);
+    product = {
+      ...parsed,
+      variants: parsed.variants.map((v) => ({
+        ...v,
+        source: recordedSource(v, currentById.get(v.id), author),
+      })),
+    };
 
     if (!can(actor.role, 'catalog.prices')) {
       // Staff may edit everything about a product except its sizes and prices.
-      const current = await tx
-        .select()
-        .from(productVariants)
-        .where(eq(productVariants.productId, product.id));
       const before = JSON.stringify(sortById(current.map(stripProduct)));
       const after = JSON.stringify(sortById(variantRows(product).map(stripProduct)));
       if (before !== after) requirePermission(actor, 'catalog.prices');
@@ -221,6 +245,41 @@ export async function listAudit(db: Database, actor: Actor, limit = 100) {
 }
 
 // ---------------------------------------------------------------- helpers
+
+/** Gives every size a stand-in source so the schema accepts it; the real one is set later. */
+function withPlaceholderSources(input: unknown): unknown {
+  if (!input || typeof input !== 'object' || !Array.isArray((input as Product).variants)) {
+    return input;
+  }
+  const record = input as { variants: unknown[] };
+  return {
+    ...record,
+    variants: record.variants.map((v) =>
+      v && typeof v === 'object' ? { ...v, source: 'set-by-server' } : v,
+    ),
+  };
+}
+
+/** "Name, 2026-12-05" in the shop's time zone. */
+async function authorOf(tx: Transaction, actor: Actor, now: Date): Promise<string> {
+  const [user] = await tx.select({ name: users.name }).from(users).where(eq(users.id, actor.id));
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman' }).format(now);
+  return `${user?.name ?? 'Unknown account'}, ${date}`;
+}
+
+function recordedSource(
+  variant: ProductVariant,
+  before: typeof productVariants.$inferSelect | undefined,
+  author: string,
+): string | null {
+  if (variant.priceJod === null && variant.servings === null) return null;
+  const unchanged =
+    before !== undefined &&
+    before.source !== null &&
+    toJod(before.priceFils) === variant.priceJod &&
+    before.servings === variant.servings;
+  return unchanged ? before.source : author;
+}
 
 type AuditEntry = ['create' | 'update' | 'delete', string, string];
 
