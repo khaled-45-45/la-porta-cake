@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { StoreError } from './admin-store';
@@ -10,13 +10,15 @@ import { requirePermission, type Actor } from './permissions';
 import { loginAttempts, ROLES, sessions, users, type Role } from './schema';
 
 /**
- * Dashboard accounts and sessions (decision 0014).
+ * Dashboard accounts and sessions (decision 0017).
  *
  * - Passwords are hashed with scrypt and a random salt per password.
  * - The session cookie holds a random 256-bit token; only its SHA-256 is stored, so a
  *   database leak does not reveal usable sessions.
  * - After MAX_FAILURES wrong passwords for an address, sign-in is refused for the rest
- *   of the window, whether or not the address has an account.
+ *   of the window, whether or not the address has an account. Each attempt is counted in
+ *   the database before its password is checked, so attempts sent at the same moment
+ *   cannot get past the limit.
  */
 
 const scryptAsync = promisify(scrypt) as (
@@ -95,26 +97,14 @@ export async function signIn(
   if (!email.success || input.password.length > 200) return { ok: false, reason: 'invalid' };
 
   const key = email.data;
-  const windowStart = new Date(now.getTime() - FAILURE_WINDOW_MINUTES * 60_000);
-  const [attempt] = await db.select().from(loginAttempts).where(eq(loginAttempts.key, key));
-  const recent = attempt && attempt.windowStart > windowStart ? attempt.failures : 0;
-  if (recent >= MAX_FAILURES) return { ok: false, reason: 'locked' };
+  if ((await countAttempt(db, key, now)) > MAX_FAILURES) return { ok: false, reason: 'locked' };
 
   const [user] = await db.select().from(users).where(eq(users.email, key));
   dummyHash ??= hashPassword(randomBytes(16).toString('hex'));
   const valid = await verifyPassword(input.password, user?.passwordHash ?? (await dummyHash));
+  if (!user || !valid || !user.isActive) return { ok: false, reason: 'invalid' };
 
-  if (!user || !valid || !user.isActive) {
-    await db
-      .insert(loginAttempts)
-      .values({ key, failures: recent + 1, windowStart: recent === 0 ? now : attempt!.windowStart })
-      .onConflictDoUpdate({
-        target: loginAttempts.key,
-        set: { failures: recent + 1, windowStart: recent === 0 ? now : attempt!.windowStart },
-      });
-    return { ok: false, reason: 'invalid' };
-  }
-
+  // The right password clears the count, including this attempt.
   await db.delete(loginAttempts).where(eq(loginAttempts.key, key));
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60_000);
@@ -125,6 +115,30 @@ export async function signIn(
     expiresAt,
     user: { id: user.id, email: user.email, name: user.name, role: user.role },
   };
+}
+
+/**
+ * Counts one sign-in attempt for the address, in a single statement, and returns how many
+ * attempts it has in the current window, this one included. A new window starts once the
+ * last one is FAILURE_WINDOW_MINUTES old. Counting before the password check, atomically,
+ * means attempts sent at the same moment each get their own number, so no more than
+ * MAX_FAILURES passwords are ever checked per window.
+ */
+async function countAttempt(db: Database, key: string, now: Date): Promise<number> {
+  const windowStart = new Date(now.getTime() - FAILURE_WINDOW_MINUTES * 60_000);
+  const inWindow = sql`${loginAttempts.windowStart} > ${windowStart.toISOString()}::timestamptz`;
+  const [row] = await db
+    .insert(loginAttempts)
+    .values({ key, failures: 1, windowStart: now })
+    .onConflictDoUpdate({
+      target: loginAttempts.key,
+      set: {
+        failures: sql`CASE WHEN ${inWindow} THEN ${loginAttempts.failures} + 1 ELSE 1 END`,
+        windowStart: sql`CASE WHEN ${inWindow} THEN ${loginAttempts.windowStart} ELSE ${now.toISOString()}::timestamptz END`,
+      },
+    })
+    .returning({ failures: loginAttempts.failures });
+  return row!.failures;
 }
 
 export async function getSessionUser(
