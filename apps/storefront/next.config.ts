@@ -39,7 +39,7 @@ const nextConfig: NextConfig = {
   // The PostgreSQL driver runs as a normal Node.js module, not bundled.
   serverExternalPackages: ['pg'],
   images: {
-    // Photos uploaded from the dashboard (decision 0014). Only the shop's own folders.
+    // Photos uploaded from the dashboard (decision 0017). Only the shop's own folders.
     remotePatterns: [
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/products/**' },
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/designs/**' },

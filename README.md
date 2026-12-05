@@ -2,7 +2,7 @@
 
 Website for La Porta Cake, a cake shop in Al-Tatweer Al-Hadari, Russeifa, Zarqa, Jordan.
 
-**Status:** V1 storefront built (phases 1–6). V2 adds a dashboard and a PostgreSQL database (decision 0014).
+**Status:** V1 storefront built (phases 1–6). V2 adds a dashboard and a PostgreSQL database (decision 0017).
 
 ## Workspace
 
@@ -42,7 +42,7 @@ pnpm dev:admin                 # dashboard:  http://localhost:3300
 ```
 
 Changing the database: edit `packages/db/src/schema.ts`, run `pnpm db:generate`, then `pnpm db:migrate`.
-For production you need a Neon database, a Vercel Blob store for photos and a shared `REVALIDATE_SECRET` (decision 0014).
+For production you need a Neon database, a Vercel Blob store for photos and a shared `REVALIDATE_SECRET` (decision 0017).
 
 ## Requirements
 

@@ -14,7 +14,7 @@ interface PageProps {
 
 /**
  * Every category is built ahead of time. One added later from the dashboard is built on
- * its first visit (decision 0014); any other slug answers "page not found".
+ * its first visit (decision 0017); any other slug answers "page not found".
  */
 export const dynamicParams = true;
 

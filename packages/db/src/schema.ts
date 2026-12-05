@@ -15,7 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /**
- * PostgreSQL schema (decision 0014).
+ * PostgreSQL schema (decision 0017).
  *
  * - Tables mirror the zod schemas in `@la-porta/domain`. Text shown in both languages is
  *   stored as `*_ar` / `*_en` columns; an optional text is null in both.

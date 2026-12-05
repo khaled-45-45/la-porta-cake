@@ -6,7 +6,7 @@ import 'server-only';
  */
 export type ServerEnv =
   | { dataSource: 'local' }
-  /** PostgreSQL, edited from the dashboard (decision 0014). */
+  /** PostgreSQL, edited from the dashboard (decision 0017). */
   | { dataSource: 'db'; databaseUrl: string };
 
 /**

@@ -1,7 +1,7 @@
 import type { Role } from './schema';
 
 /**
- * What each dashboard role may do (decision 0014). The dashboard hides what a role cannot
+ * What each dashboard role may do (decision 0017). The dashboard hides what a role cannot
  * use, but the checks that count are in `admin-store.ts`, on every write.
  */
 const PERMISSIONS = {

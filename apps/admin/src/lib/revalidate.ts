@@ -3,7 +3,7 @@ import 'server-only';
 import { readAdminEnv } from './env';
 
 /**
- * Asks the storefront to rebuild its pages from the database (decision 0014).
+ * Asks the storefront to rebuild its pages from the database (decision 0017).
  * Returns false when it could not be reached; the change is saved either way.
  */
 export async function refreshStorefront(): Promise<boolean> {
