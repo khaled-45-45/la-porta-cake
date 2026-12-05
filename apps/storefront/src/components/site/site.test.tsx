@@ -63,6 +63,19 @@ describe('SiteHeader', () => {
     expect(switcher).toHaveAttribute('hreflang', 'ar');
   });
 
+  it('has the night-mode switch next to the language switch, in both bar sizes', () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    renderWithLocale(<SiteHeader whatsappUrl={WA} theme="dark" />, 'ar');
+    const toggle = screen.getByRole('button', { name: 'الوضع الليلي' });
+    expect(toggle).not.toHaveClass('max-nav:hidden');
+    expect(toggle.nextElementSibling).toBe(screen.getByRole('link', { name: /^EN – / }));
+    vi.unstubAllGlobals();
+  });
+
   it('has the WhatsApp order button with the store link', () => {
     renderWithLocale(<SiteHeader whatsappUrl={WA} />, 'en');
     const buttons = screen.getAllByRole('link', { name: 'Order on WhatsApp' });
@@ -266,7 +279,11 @@ describe('SiteFooter', () => {
       'href',
       '/current/shop/sweets',
     );
-    expect(within(pages).getAllByRole('link')).toHaveLength(7);
+    expect(within(pages).getByRole('link', { name: 'من نحن' })).toHaveAttribute(
+      'href',
+      '/current/about',
+    );
+    expect(within(pages).getAllByRole('link')).toHaveLength(8);
   });
 
   it('switches focus rings to the light colour on its dark background (WCAG 1.4.11)', () => {

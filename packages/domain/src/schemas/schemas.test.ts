@@ -7,6 +7,7 @@ import type { Product } from './catalog';
 import { designSchema } from './designs';
 import type { Design } from './designs';
 import { findContentIssues } from './content';
+import { storeSettingsSchema } from './site';
 import type { ContentBundle } from './content';
 
 const text = (ar: string, en: string) => ({ ar, en });
@@ -86,7 +87,62 @@ describe('product images (decision 0006)', () => {
 });
 
 describe('product variant (decision 0005: no invented prices)', () => {
-  const variant = { id: 'small', label: text('صغير', 'Small'), isDefault: true };
+  const variant = { id: 'small', label: text('صغير', 'Small'), unit: null, isDefault: true };
+
+  it('describes a menu size by its servings or price unit alone, with a source', () => {
+    const size = { id: 'serves-12', label: null, isDefault: false, source: 'Owner menu' };
+    expect(
+      productVariantSchema.safeParse({ ...size, servings: 12, priceJod: 9, unit: null }).success,
+    ).toBe(true);
+    expect(
+      productVariantSchema.safeParse({ ...size, servings: null, priceJod: 1.5, unit: 'piece' })
+        .success,
+    ).toBe(true);
+    expect(
+      productVariantSchema.safeParse({ ...size, servings: null, priceJod: 7, unit: 'litre' })
+        .success,
+    ).toBe(false);
+  });
+
+  it('rejects a price unit without a price', () => {
+    expect(
+      productVariantSchema.safeParse({
+        ...variant,
+        servings: null,
+        priceJod: null,
+        unit: 'kg',
+        source: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it('needs a label or servings on every size when a product has several', () => {
+    const size = (id: string, servings: number | null) => ({
+      id,
+      label: null,
+      servings,
+      priceJod: 6,
+      unit: null,
+      source: 'Owner menu',
+      isDefault: false,
+    });
+    const withSizes = (variants: unknown[]) => ({
+      id: 'oreo-cake',
+      slug: 'oreo-cake',
+      categoryId: 'flavour-cakes',
+      name: text('كيكة أوريو', 'Oreo cake'),
+      description: null,
+      availability: 'ready',
+      prepLeadHours: null,
+      variants,
+      images: [],
+      sort: 0,
+      isActive: true,
+    });
+    expect(productSchema.safeParse(withSizes([size('a', 8), size('b', 10)])).success).toBe(true);
+    expect(productSchema.safeParse(withSizes([size('a', 8), size('b', null)])).success).toBe(false);
+    expect(productSchema.safeParse(withSizes([size('a', null)])).success).toBe(true);
+  });
 
   it('allows unknown price and servings', () => {
     expect(
@@ -150,6 +206,35 @@ describe('design (decision 0006: photo policy)', () => {
     expect(designSchema.safeParse(design(true, 'pending')).success).toBe(false);
     expect(designSchema.safeParse(design(false, 'pending')).success).toBe(true);
     expect(designSchema.safeParse(design(true, 'approved')).success).toBe(true);
+  });
+});
+
+describe('store map (decision 0015)', () => {
+  const mapEmbedUrl = storeSettingsSchema.shape.mapEmbedUrl;
+  const embed =
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2814.09!2d36.05!3d32.03!3m3!1m2!1s0x151b65ec5fa4c17b%3A0x466ffde7170a6744!2sLaporta%20cake!5e1';
+
+  it('accepts the src of a Google Maps embed code, or none', () => {
+    expect(mapEmbedUrl.safeParse(embed).success).toBe(true);
+    expect(mapEmbedUrl.safeParse(null).success).toBe(true);
+  });
+
+  it('rejects any other address, or anything that could leave the attribute', () => {
+    for (const bad of [
+      embed.replace('https:', 'http:'),
+      embed.replace('www.google.com', 'maps.google.com'),
+      embed.replace('www.google.com', 'www.google.com.example.com'),
+      embed.replace('/maps/embed', '/maps/embed/v1/place'),
+      embed.replace('/maps/embed', '/maps/embed/../../search'),
+      'https://www.google.com/maps/embed?q=Laporta',
+      `${embed}" onload="alert(1)`,
+      `${embed}&key=x`,
+      `${embed} `,
+      'javascript:alert(1)//https://www.google.com/maps/embed?pb=x',
+      '',
+    ]) {
+      expect(mapEmbedUrl.safeParse(bad).success, bad).toBe(false);
+    }
   });
 });
 

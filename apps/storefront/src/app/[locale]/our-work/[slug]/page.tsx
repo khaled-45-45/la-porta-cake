@@ -13,8 +13,8 @@ interface PageProps {
 }
 
 /**
- * Every published design is built ahead of time; any other slug, including an
- * unpublished design's, answers "page not found".
+ * Only published designs have a page (rendered per request, for the CSP nonce); any
+ * other slug, including an unpublished design's, answers "page not found".
  */
 export const dynamicParams = false;
 

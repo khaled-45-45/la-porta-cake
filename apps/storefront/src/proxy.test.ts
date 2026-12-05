@@ -1,0 +1,70 @@
+// @vitest-environment node
+import { NextRequest } from 'next/server';
+
+import proxy, { config } from './proxy';
+
+const NONCE = /'nonce-([A-Za-z0-9+/]{22}==)'/;
+
+/** The request headers the proxy hands on to the page (NextResponse request overrides). */
+function forwarded(response: Response, name: string) {
+  return response.headers.get(`x-middleware-request-${name.toLowerCase()}`);
+}
+
+describe('proxy', () => {
+  it('gives each page request a policy with a fresh nonce, on the response and the request', () => {
+    const first = proxy(new NextRequest('http://localhost/ar/shop'));
+    const second = proxy(new NextRequest('http://localhost/ar/shop'));
+    const policy = first.headers.get('content-security-policy') ?? '';
+    expect(policy).toMatch(NONCE);
+    // Next.js reads the nonce from the request's policy while rendering the page.
+    expect(forwarded(first, 'Content-Security-Policy')).toBe(policy);
+    expect(policy.match(NONCE)?.[1]).not.toBe(
+      second.headers.get('content-security-policy')?.match(NONCE)?.[1],
+    );
+  });
+
+  it('keeps locale routing: / redirects to /ar, with the policy', () => {
+    const response = proxy(new NextRequest('http://localhost/'));
+    expect(response.status).toBe(307);
+    expect(new URL(response.headers.get('location') ?? '').pathname).toBe('/ar');
+    expect(response.headers.get('content-security-policy')).toMatch(NONCE);
+  });
+
+  it('keeps the other request headers and ignores a policy sent by the browser', () => {
+    const response = proxy(
+      new NextRequest('http://localhost/en', {
+        headers: {
+          'accept-language': 'ar',
+          'content-security-policy': "script-src 'nonce-AAAAAAAAAAAAAAAAAAAAAA=='",
+        },
+      }),
+    );
+    const policy = forwarded(response, 'Content-Security-Policy') ?? '';
+    expect(policy).toMatch(NONCE);
+    expect(policy).not.toContain('AAAAAAAAAAAAAAAAAAAAAA==');
+    expect(forwarded(response, 'accept-language')).toBe('ar');
+  });
+
+  it('runs for every page path, file-like ones included, but not for built files or photos', () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+    for (const path of [
+      '/',
+      '/ar',
+      '/en/shop',
+      '/x.php',
+      '/ar/products/a.b',
+      '/ar/favicon.ico',
+      '/api/x',
+    ]) {
+      expect(matcher.test(path), path).toBe(true);
+    }
+    for (const path of [
+      '/_next/static/chunks/a.js',
+      '/_next/image',
+      '/images/products/a.jpg',
+      '/favicon.ico',
+    ]) {
+      expect(matcher.test(path), path).toBe(false);
+    }
+  });
+});

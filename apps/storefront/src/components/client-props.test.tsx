@@ -233,7 +233,7 @@ describe('with the real content', () => {
       renderWithLocale(<WorkGallery designs={designs} occasions={occasions} />, locale);
       const [catalog, gallery] = [captured.catalog[0]!, captured.gallery[0]!];
 
-      expect((catalog.entries as Entry[]).length).toBe(21);
+      expect((catalog.entries as Entry[]).length).toBe(29);
       expect((gallery.entries as Entry[]).length).toBe(16);
       for (const entry of catalog.entries as Entry[]) {
         expect(Object.keys(entry.facets).sort()).toEqual(PRODUCT_FACET_KEYS);

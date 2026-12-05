@@ -21,5 +21,5 @@
 ## Consequences
 
 - The custom-order page is rendered per request (it reads the query and today's date) and is not cached (`Cache-Control: no-store`).
-- If the site is hosted on more than one server instance, `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` must be set so all instances accept the same action IDs (deployment checklist, Phase 7).
+- If the site is hosted on more than one server instance, `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` must be set so all instances accept the same action IDs (docs/deployment.md).
 - Open business questions, to be answered by the owner before they are added: confirmed sizes and servings, a list of flavours or fillings, whether a name should be required, the furthest date the shop accepts, and whether Instagram or Messenger should get the same prepared message.

@@ -4,6 +4,7 @@ import type {
   Category,
   DecorationType,
   Design,
+  FaqGroup,
   ImageRef,
   Occasion,
   Product,
@@ -302,4 +303,66 @@ export async function loadDesignPage(
 /** Slugs of the published designs, for static generation. */
 export async function designSlugs(repositories: Repositories): Promise<string[]> {
   return publicDesigns(await repositories.designs.listDesigns()).map((d) => d.slug);
+}
+
+/**
+ * FAQ items whose stored answer no longer matches the site; they stay hidden until the owner
+ * updates them. "reference-photo" says WhatsApp, Instagram or Messenger opens from the order
+ * form, but the custom-order form opens WhatsApp only (Phase 6, decision 0013).
+ */
+const FAQ_ANSWERS_TO_UPDATE: ReadonlySet<string> = new Set(['reference-photo']);
+
+export interface FaqPageData {
+  /** Groups with at least one answered question; unanswered questions are left out. */
+  groups: FaqGroup[];
+  settings: StoreSettings;
+}
+
+/**
+ * The ordering and FAQ page. Only answers stored in the content are shown: a question whose
+ * answer is still null (not confirmed by the owner, decision 0005) is left out, and so is a
+ * group left with no question.
+ */
+export async function loadFaqPage(repositories: Repositories): Promise<FaqPageData> {
+  const [groups, settings] = await Promise.all([
+    repositories.site.listFaq(),
+    repositories.site.getSettings(),
+  ]);
+  return {
+    groups: groups
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) => item.answer !== null && !FAQ_ANSWERS_TO_UPDATE.has(item.id),
+        ),
+      }))
+      .filter((group) => group.items.length > 0),
+    settings,
+  };
+}
+
+export interface AboutPageData {
+  settings: StoreSettings;
+  categories: Category[];
+}
+
+/**
+ * The About page: the store settings and the sections, all confirmed. The shop's story is
+ * added once the owner sends it (docs/content-gaps.md, section 2).
+ */
+export async function loadAboutPage(repositories: Repositories): Promise<AboutPageData> {
+  const [settings, categories] = await Promise.all([
+    repositories.site.getSettings(),
+    repositories.catalog.listCategories(),
+  ]);
+  return { settings, categories };
+}
+
+export interface ContactPageData {
+  settings: StoreSettings;
+}
+
+/** The contact page: the verified store settings only. */
+export async function loadContactPage(repositories: Repositories): Promise<ContactPageData> {
+  return { settings: await repositories.site.getSettings() };
 }

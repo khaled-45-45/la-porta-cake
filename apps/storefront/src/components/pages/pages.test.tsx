@@ -13,16 +13,19 @@ import { CategoryView, HomeView, ProductView, ShopView } from './index';
 vi.mock('@/i18n/navigation', () => import('@/test/mock-navigation'));
 
 const repositories = getRepositories();
-const [home, shop, flavourCakes, sweets, kitkat, cheesecake, despacito] = await Promise.all([
-  loadHome(repositories),
-  loadShop(repositories),
-  loadCategoryPage(repositories, 'flavour-cakes'),
-  loadCategoryPage(repositories, 'sweets'),
-  loadProductPage(repositories, 'kitkat-cake'),
-  loadProductPage(repositories, 'cheesecake'),
-  loadProductPage(repositories, 'despacito'),
-]);
-if (!flavourCakes || !sweets || !kitkat || !cheesecake || !despacito) {
+const [home, shop, flavourCakes, sweets, kitkat, cheesecake, despacito, oreo, petitFour] =
+  await Promise.all([
+    loadHome(repositories),
+    loadShop(repositories),
+    loadCategoryPage(repositories, 'flavour-cakes'),
+    loadCategoryPage(repositories, 'sweets'),
+    loadProductPage(repositories, 'kitkat-cake'),
+    loadProductPage(repositories, 'cheesecake'),
+    loadProductPage(repositories, 'despacito'),
+    loadProductPage(repositories, 'oreo-cake'),
+    loadProductPage(repositories, 'petit-four'),
+  ]);
+if (!flavourCakes || !sweets || !kitkat || !cheesecake || !despacito || !oreo || !petitFour) {
   throw new Error('Real content is missing an expected page.');
 }
 
@@ -63,7 +66,7 @@ describe('HomeView', () => {
     );
   });
 
-  it('features four ready flavour cakes as product cards', () => {
+  it('features four ready cakes as product cards, with their menu prices', () => {
     const { container } = renderWithLocale(<HomeView data={home} />, 'en');
     const featured = screen
       .getByRole('heading', { name: 'From the shop window' })
@@ -72,8 +75,14 @@ describe('HomeView', () => {
       .getAllByRole('link')
       .filter((a) => a.hasAttribute('data-product'));
     expect(cards).toHaveLength(4);
-    for (const card of cards) expect(card).toHaveAccessibleDescription(/Flavour cakes Ready/);
-    expect(within(featured).getByRole('link', { name: 'All flavour cakes' })).toHaveAttribute(
+    // Only cakes in the shop are featured; the lede says the others are made to order.
+    expect(featured).toHaveTextContent(
+      'These are in the shop as of our last update, at a fixed price. We make other cakes to order.',
+    );
+    // No category line on the cards (owner, 2026-12-04): availability, then price.
+    for (const card of cards) expect(card).toHaveAccessibleDescription(/^Ready JOD/);
+    expect(cards[0]).toHaveAccessibleDescription(/JOD\s10, serves 12$/);
+    expect(within(featured).getByRole('link', { name: 'All ready-made cakes' })).toHaveAttribute(
       'href',
       '/current/shop/flavour-cakes',
     );
@@ -94,6 +103,9 @@ describe('HomeView', () => {
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
     ).toEqual(['/current/shop/flavour-cakes', '/current/shop/sweets']);
+    // The ready-made cakes door no longer says every cake is ready every day.
+    expect(doors).toHaveTextContent('جاهز بالفاترينة أو على الطلب، وسعره ثابت');
+    expect(doors).not.toHaveTextContent('جاهز كل يوم');
   });
 
   it('shows the verified visit details, with Western digits', () => {
@@ -134,11 +146,11 @@ describe('HomeView', () => {
 });
 
 describe('ShopView', () => {
-  it('lists all 21 public products, with search and filters', async () => {
+  it('lists all 29 public products, with search and filters', async () => {
     const user = userEvent.setup();
     const { container } = renderWithLocale(<ShopView data={shop} />, 'ar');
     expect(headings(1)).toEqual(['المتجر']);
-    expect(container.querySelectorAll('[data-product]')).toHaveLength(21);
+    expect(container.querySelectorAll('[data-product]')).toHaveLength(29);
     await user.type(screen.getByRole('searchbox', { name: 'ابحث في الأصناف' }), 'لوتس');
     expect(
       [...container.querySelectorAll('[data-product]')].map((el) =>
@@ -149,31 +161,41 @@ describe('ShopView', () => {
     expectNothingPrivate(container);
   });
 
-  it('shows the availability legend', () => {
-    renderWithLocale(<ShopView data={shop} />, 'en');
-    expect(
-      screen.getByRole('group', { name: 'What the availability labels mean' }),
-    ).toBeInTheDocument();
+  it('ends with the product list: no availability legend (it is on the FAQ page)', () => {
+    const { container } = renderWithLocale(<ShopView data={shop} />, 'en');
+    expect(screen.queryByRole('group', { name: 'What the availability labels mean' })).toBeNull();
+    expect(container).not.toHaveTextContent('In the shop today, as of our last update');
+    // The badges on the cards stay.
+    expect(container.querySelectorAll('[data-availability]').length).toBeGreaterThan(0);
   });
 });
 
 describe('CategoryView', () => {
-  it('shows only this category, with breadcrumbs and section links (flavour cakes)', () => {
+  it('shows only this category, with breadcrumbs and section links (ready-made cakes)', () => {
     setPathname('/shop/flavour-cakes');
     const { container } = renderWithLocale(<CategoryView data={flavourCakes} />, 'en');
-    expect(headings(1)).toEqual(['Flavour cakes']);
+    expect(headings(1)).toEqual(['Ready-made cakes']);
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(
       within(crumbs)
         .getAllByRole('link')
         .map((a) => a.getAttribute('href')),
     ).toEqual(['/current', '/current/shop']);
-    expect(within(crumbs).getByText('Flavour cakes')).toHaveAttribute('aria-current', 'page');
+    expect(within(crumbs).getByText('Ready-made cakes')).toHaveAttribute('aria-current', 'page');
     const sections = screen.getByRole('navigation', { name: 'Shop sections' });
     expect(within(sections).getByRole('link', { current: 'page' })).toHaveTextContent(
-      'Flavour cakes',
+      'Ready-made cakes',
     );
-    expect(container.querySelectorAll('[data-product]')).toHaveLength(12);
+    // 12 cakes from the prototype (3 of them menu cakes; strawberry-and-oreo hidden by the
+    // owner on 2026-12-03), 3 more from the owner's menu, and
+    // the cheesecake.
+    expect(container.querySelectorAll('[data-product]')).toHaveLength(15);
+    // Some are in the shop and some made to order, and the description says both.
+    const status = (s: string) => container.querySelectorAll(`[data-availability="${s}"]`).length;
+    expect([status('ready'), status('preorder')]).toEqual([14, 1]);
+    expect(container).toHaveTextContent(
+      'Some are ready in the shop window every day and some we make to order, all at a fixed price.',
+    );
     // One category: the section chips are left out, search stays.
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
@@ -183,13 +205,32 @@ describe('CategoryView', () => {
   it('groups sweets by availability (menu layout)', () => {
     const { container } = renderWithLocale(<CategoryView data={sweets} />, 'ar');
     expect(headings(2)).toEqual(['بالفاترينة', 'على الطلب', 'موسمي']);
-    expect(container.querySelectorAll('[data-product]')).toHaveLength(9);
+    expect(container.querySelectorAll('[data-product]')).toHaveLength(14);
+    const inShop = screen.getByRole('heading', { name: 'بالفاترينة' }).closest('section')!;
+    expect(
+      within(inShop)
+        .getAllByRole('heading', { level: 3 })
+        .map((h) => h.textContent),
+    ).toEqual([
+      'ريفاني بالبرتقال',
+      'ديسباسيتو',
+      'قطع ريد فيلفيت',
+      'قطع شوكولاتة',
+      'بيتي فور',
+      'كيكة تركية (تريليتشا)',
+      'قطايف طازجة',
+      'كاسات تشيز كيك / موس',
+      'تشيز كيك توت أزرق',
+      'موس كيك فانيلا',
+      'موس كيك شوكولاتة',
+    ]);
     const preorder = screen.getByRole('heading', { name: 'على الطلب' }).closest('section')!;
+    // The cheesecake is now a cake template (ready-made cakes), still made to order.
     expect(
       within(preorder)
         .getAllByRole('heading', { level: 3 })
         .map((h) => h.textContent),
-    ).toEqual(['تشيز كيك', 'كيك موس', 'مافن']);
+    ).toEqual(['كيك موس', 'مافن']);
     // The whole page is one category: the cards don't repeat its name.
     for (const card of container.querySelectorAll('[data-product]')) {
       expect(card).not.toHaveTextContent('حلويات');
@@ -200,9 +241,22 @@ describe('CategoryView', () => {
   it('does not repeat the category name on cards in the grid layout either', () => {
     const { container } = renderWithLocale(<CategoryView data={flavourCakes} />, 'en');
     for (const card of container.querySelectorAll('[data-product]')) {
-      expect(card).not.toHaveTextContent('Flavour cakes');
-      expect(card).toHaveAccessibleDescription(/^Ready Price on request$/);
+      expect(card).not.toHaveTextContent('Ready-made cakes');
     }
+    const card = (slug: string) => container.querySelector(`[data-product="${slug}"]`)!;
+    expect(card('kitkat-cake')).toHaveAccessibleDescription(/^Ready JOD\s10, serves 12$/);
+    expect(card('oreo-cake')).toHaveAccessibleDescription(
+      /^Ready JOD\s6, serves 8 JOD\s7, serves 10$/,
+    );
+    expect(card('sous-cake')).toHaveAccessibleDescription(/^Ready JOD\s9, serves 12$/);
+    // The owner's price for the whole cake, servings not given.
+    expect(card('caramel-cake')).toHaveAccessibleDescription(/^Ready JOD\s6, serves 8$/);
+    // A menu cake on the shop's own photographed cake: in the shop, at the menu's price.
+    expect(card('chocolate-and-strawberry')).toHaveAccessibleDescription(
+      /^Ready JOD\s9, serves 12$/,
+    );
+    expect(card('chocolate-and-strawberry')).toHaveTextContent('Chocolate with Nutella');
+    expect(card('berry-cake')).toHaveAccessibleDescription(/^Ready Price on request$/);
   });
 
   it('asks about the category on WhatsApp with an encoded message', () => {
@@ -215,7 +269,7 @@ describe('CategoryView', () => {
 });
 
 describe('ProductView', () => {
-  it('shows the name, category, availability, description and price on request', () => {
+  it('shows the name, category, availability, description and the menu price', () => {
     const { container } = renderWithLocale(<ProductView data={kitkat} />, 'ar');
     expect(headings(1)).toEqual(['كيكة كيت كات']);
     const crumbs = screen.getByRole('navigation', { name: 'مسار الصفحة' });
@@ -223,13 +277,45 @@ describe('ProductView', () => {
       within(crumbs)
         .getAllByRole('listitem')
         .map((li) => li.textContent?.replace('/', '')),
-    ).toEqual(['الرئيسية', 'المتجر', 'كيك بالنكهات', 'كيكة كيت كات']);
+    ).toEqual(['الرئيسية', 'المتجر', 'قوالب جاهزة', 'كيكة كيت كات']);
     expect(container).toHaveTextContent(kitkat.product.description!.ar);
     expect(container).toHaveTextContent('جاهز');
-    expect(container).toHaveTextContent('السعر عند الطلب');
-    expect(container).toHaveTextContent('يظهر السعر هنا بعد تأكيده من المحل');
+    // One size: a single price box with the servings, no table and no "on request" note.
+    expect(screen.queryByRole('table')).toBeNull();
+    const box = screen.getByText('السعر', { selector: 'span' }).parentElement!;
+    expect(box.querySelector('[data-price="confirmed"]')).toHaveTextContent(/^\W*10 د\.أ\./);
+    expect(box).toHaveTextContent('يكفي 12 شخص');
+    expect(box).not.toHaveTextContent('يظهر السعر هنا بعد تأكيده من المحل');
     expect(screen.getByRole('img', { name: kitkat.product.images[0]!.alt.ar })).toBeInTheDocument();
     expectNothingPrivate(container);
+  });
+
+  it('lists a cake in two sizes by the people each serves (both languages)', () => {
+    const rows = () =>
+      within(screen.getByRole('table'))
+        .getAllByRole('row')
+        .map((r) => r.textContent?.replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' '));
+    const { unmount } = renderWithLocale(<ProductView data={oreo} />, 'ar');
+    expect(screen.getByRole('table', { name: 'الأحجام' })).toBeInTheDocument();
+    expect(rows()).toEqual(['يكفيالسعر', '8 أشخاص6 د.أ.', '10 أشخاص7 د.أ.']);
+    unmount();
+    renderWithLocale(<ProductView data={oreo} />, 'en');
+    expect(rows()).toEqual(['ServesPrice', '8 peopleJOD 6', '10 peopleJOD 7']);
+    expect(screen.queryByText(/The price shows here once/)).toBeNull();
+  });
+
+  it('shows the unit a price buys (both languages)', () => {
+    const { unmount } = renderWithLocale(<ProductView data={petitFour} />, 'ar');
+    const price = () =>
+      screen
+        .getByText(/^(السعر|Price)$/, { selector: 'span' })
+        .parentElement!.querySelector('[data-price]')
+        ?.textContent?.replace(/[\u200e\u200f]/g, '')
+        .replace(/\s+/g, ' ');
+    expect(price()).toBe('7 د.أ. للكيلو');
+    unmount();
+    renderWithLocale(<ProductView data={petitFour} />, 'en');
+    expect(price()).toBe('JOD 7 per kg');
   });
 
   it('orders on WhatsApp with the localized product name, safely encoded', () => {
@@ -295,6 +381,7 @@ describe('ProductView', () => {
             label: { ar: 'صغير', en: 'Small' },
             servings: 6,
             priceJod: 12.5,
+            unit: null,
             source: 'owner',
             isDefault: true,
           },
@@ -303,6 +390,7 @@ describe('ProductView', () => {
             label: { ar: 'كبير', en: 'Large' },
             servings: null,
             priceJod: null,
+            unit: null,
             source: null,
             isDefault: false,
           },
@@ -316,7 +404,7 @@ describe('ProductView', () => {
         .getAllByRole('row')
         // Intl separates "JOD" and the amount with a no-break space.
         .map((r) => r.textContent?.replace(/\s+/g, ' ')),
-    ).toEqual(['SizeServesPrice', 'Small6 peopleJOD 12.5', 'Large–Price on request']);
+    ).toEqual(['SizeServesPrice', 'Small6 peopleJOD 12.50', 'Large–Price on request']);
     // The table carries the prices: no separate price box that could contradict it,
     // and the note explains the size still on request.
     expect(screen.queryByText('Price', { selector: 'span' })).toBeNull();
@@ -324,7 +412,8 @@ describe('ProductView', () => {
   });
 
   it('shows one price box when there are no sizes', () => {
-    renderWithLocale(<ProductView data={kitkat} />, 'en');
+    const noSizes = { ...kitkat, product: product({ variants: [] }), priceJod: null };
+    renderWithLocale(<ProductView data={noSizes} />, 'en');
     expect(screen.queryByRole('table')).toBeNull();
     const box = screen.getByText('Price', { selector: 'span' }).parentElement!;
     expect(box).toHaveTextContent('Price on request');

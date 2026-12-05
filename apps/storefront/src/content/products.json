@@ -13,7 +13,17 @@
     },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 10,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/kitkat-cake.jpg",
@@ -41,14 +51,27 @@
       "ar": "كيكة لوتس",
       "en": "Lotus cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة اللوتس ومزين ببسكويت وناباج اللوتس والفراولة.",
+      "en": "Vanilla with a Lotus filling, decorated with Lotus biscuits, Lotus glaze and strawberries."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 10,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/lotus-cake.jpg",
-        "width": 676,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة لوتس",
@@ -69,21 +92,34 @@
     "slug": "strawberry-red-velvet",
     "categoryId": "flavour-cakes",
     "name": {
-      "ar": "ريد فيلفيت بالفراولة",
-      "en": "Strawberry red velvet"
+      "ar": "قالب الفراولة الملكي",
+      "en": "Royal strawberry cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة ومزين بقطع وقشور الفراولة الطازجة الفاخرة.",
+      "en": "Vanilla with a strawberry filling, decorated with pieces and shavings of fine fresh strawberries."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 9,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/strawberry-red-velvet.jpg",
-        "width": 676,
+        "width": 960,
         "height": 1200,
         "alt": {
-          "ar": "ريد فيلفيت بالفراولة",
-          "en": "Strawberry red velvet"
+          "ar": "قالب الفراولة الملكي",
+          "en": "Royal strawberry cake"
         },
         "sourceAssetId": "717712e804eb5cad47be1b29131b5d03",
         "review": {
@@ -103,14 +139,27 @@
       "ar": "كيكة الفواكه",
       "en": "Fruit cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة ومزين بتشكيلة الفواكه الطازجة والكريمة.",
+      "en": "Vanilla with a strawberry filling, decorated with a selection of fresh fruit and cream."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 9,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/fruit-cake.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة الفواكه",
@@ -134,14 +183,36 @@
       "ar": "كيكة أوريو",
       "en": "Oreo cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة الشوكليت شيب ومزين بفتات وبسكويت الأوريو والفراولة.",
+      "en": "Vanilla with a chocolate chip filling, decorated with Oreo crumbs, Oreo biscuits and strawberries."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-8",
+        "label": null,
+        "servings": 8,
+        "priceJod": 6,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      },
+      {
+        "unit": null,
+        "id": "serves-10",
+        "label": null,
+        "servings": 10,
+        "priceJod": 7,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/oreo-cake.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة أوريو",
@@ -165,14 +236,27 @@
       "ar": "كيكة كراميل",
       "en": "Caramel cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة الطازجة، مغطاة بصوص الكراميل.",
+      "en": "Vanilla with a fresh strawberry filling, covered in caramel sauce."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "id": "serves-8",
+        "label": null,
+        "servings": 8,
+        "priceJod": 6,
+        "unit": null,
+        "source": "Owner, confirmed in chat 2026-11-28; serves 8 like every 6 JD cake (owner, 2026-12-03)",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/caramel-cake.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة كراميل",
@@ -196,14 +280,17 @@
       "ar": "كيكة التوت",
       "en": "Berry cake"
     },
-    "description": null,
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة الطازجة، مغطاة بصوص التوت.",
+      "en": "Vanilla with a fresh strawberry filling, covered in berry sauce."
+    },
     "availability": "ready",
     "prepLeadHours": null,
     "variants": [],
     "images": [
       {
         "src": "/images/products/berry-cake.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة التوت",
@@ -227,14 +314,27 @@
       "ar": "كيكة شوكولاتة",
       "en": "Chocolate cake"
     },
-    "description": null,
+    "description": {
+      "ar": "شوكولاتة بحشوة الشوكليت شيب ومزين بالفراولة وكرات الشوكولاتة.",
+      "en": "Chocolate with a chocolate chip filling, decorated with strawberries and chocolate balls."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-8",
+        "label": null,
+        "servings": 8,
+        "priceJod": 6,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/chocolate-cake.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "كيكة شوكولاتة",
@@ -255,21 +355,34 @@
     "slug": "chocolate-and-nuts",
     "categoryId": "flavour-cakes",
     "name": {
-      "ar": "شوكولاتة بالمكسرات",
-      "en": "Chocolate and nuts"
+      "ar": "شوكولاتة بالسنيكرز",
+      "en": "Chocolate with Snickers"
     },
-    "description": null,
+    "description": {
+      "ar": "شوكولاتة بحشوة السنيكرز ومزين بالفراولة والمكسرات.",
+      "en": "Chocolate with a Snickers filling, decorated with strawberries and nuts."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 10,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/chocolate-and-nuts.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
-          "ar": "شوكولاتة بالمكسرات",
-          "en": "Chocolate and nuts"
+          "ar": "شوكولاتة بالسنيكرز",
+          "en": "Chocolate with Snickers"
         },
         "sourceAssetId": "25db158a50252b3ec921eaf1842760f2",
         "review": {
@@ -296,7 +409,7 @@
     "images": [
       {
         "src": "/images/products/strawberry-and-oreo.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "فراولة وأوريو",
@@ -310,28 +423,41 @@
       }
     ],
     "sort": 9,
-    "isActive": true
+    "isActive": false
   },
   {
     "id": "chocolate-and-strawberry",
     "slug": "chocolate-and-strawberry",
     "categoryId": "flavour-cakes",
     "name": {
-      "ar": "شوكولاتة بالفراولة",
-      "en": "Chocolate and strawberry"
+      "ar": "شوكولاتة بالنوتيلا",
+      "en": "Chocolate with Nutella"
     },
-    "description": null,
+    "description": {
+      "ar": "شوكولاتة بحشوة النوتيلا ومزين بالفراولة وكرات الشوكولاتة المقرمشة.",
+      "en": "Chocolate with a Nutella filling, decorated with strawberries and crunchy chocolate balls."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 9,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/chocolate-and-strawberry.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
-          "ar": "شوكولاتة بالفراولة",
-          "en": "Chocolate and strawberry"
+          "ar": "شوكولاتة بالنوتيلا",
+          "en": "Chocolate with Nutella"
         },
         "sourceAssetId": "6144108409fee83996bf03f01510f2e4",
         "review": {
@@ -358,7 +484,7 @@
     "images": [
       {
         "src": "/images/products/chocolate-and-cream.jpg",
-        "width": 900,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "شوكولاتة بالكريمة",
@@ -388,11 +514,21 @@
     },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": "piece",
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.5,
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/orange-revani.jpg",
-        "width": 676,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "ريفاني بالبرتقال",
@@ -416,10 +552,23 @@
       "ar": "ديسباسيتو",
       "en": "Despacito"
     },
-    "description": null,
+    "description": {
+      "ar": "كيكة الشوكولاتة الغنية بطبقات الصوص الفاخر والقطع المميزة.",
+      "en": "A rich chocolate cake with layers of fine sauce and special pieces."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": "piece",
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.5,
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [],
     "sort": 13,
     "isActive": true
@@ -438,11 +587,21 @@
     },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": "piece",
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.25,
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [
       {
         "src": "/images/products/red-velvet-slices.jpg",
-        "width": 676,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "قطع ريد فيلفيت",
@@ -476,7 +635,7 @@
     "images": [
       {
         "src": "/images/products/chocolate-slices.jpg",
-        "width": 676,
+        "width": 960,
         "height": 1200,
         "alt": {
           "ar": "قطع شوكولاتة",
@@ -500,28 +659,113 @@
       "ar": "بيتي فور",
       "en": "Petit four"
     },
-    "description": null,
+    "description": {
+      "ar": "تشكيلة فاخرة ومقرمشة مغطاة بالشوكولاتة والمكسرات واللوتس.",
+      "en": "A fine, crunchy assortment covered in chocolate, nuts and Lotus."
+    },
     "availability": "ready",
     "prepLeadHours": null,
-    "variants": [],
-    "images": [],
+    "variants": [
+      {
+        "unit": "kg",
+        "id": "per-kg",
+        "label": null,
+        "servings": null,
+        "priceJod": 7,
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [
+      {
+        "src": "/images/products/petit-four.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "بيتي فور",
+          "en": "Petit four"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      }
+    ],
     "sort": 16,
+    "isActive": true
+  },
+  {
+    "id": "turkish-cake",
+    "slug": "turkish-cake",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "كيكة تركية (تريليتشا)",
+      "en": "Turkish cake (Trileçe)"
+    },
+    "description": {
+      "ar": "كيكة إسفنجية خفيفة مُشرّبة بالحليب الغني مع طبقة الكراميل.",
+      "en": "A light sponge cake soaked in rich milk, with a caramel layer."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "unit": "kg",
+        "id": "per-kg",
+        "label": null,
+        "servings": null,
+        "priceJod": 5,
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [
+      {
+        "src": "/images/products/turkish-cake.jpg",
+        "width": 900,
+        "height": 1200,
+        "alt": {
+          "ar": "كيكة تركية",
+          "en": "Turkish cake"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      }
+    ],
+    "sort": 17,
     "isActive": true
   },
   {
     "id": "cheesecake",
     "slug": "cheesecake",
-    "categoryId": "sweets",
+    "categoryId": "flavour-cakes",
     "name": {
       "ar": "تشيز كيك",
       "en": "Cheesecake"
     },
-    "description": null,
+    "description": {
+      "ar": "قالب تشيز كيك غني ومزين بتوت العليق والفراولة الطازجة.",
+      "en": "A rich cheesecake decorated with fresh raspberries and strawberries."
+    },
     "availability": "preorder",
     "prepLeadHours": null,
-    "variants": [],
+    "variants": [
+      {
+        "unit": null,
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 15,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
     "images": [],
-    "sort": 17,
+    "sort": 18,
     "isActive": true
   },
   {
@@ -537,7 +781,7 @@
     "prepLeadHours": null,
     "variants": [],
     "images": [],
-    "sort": 18,
+    "sort": 19,
     "isActive": true
   },
   {
@@ -553,7 +797,7 @@
     "prepLeadHours": null,
     "variants": [],
     "images": [],
-    "sort": 19,
+    "sort": 20,
     "isActive": true
   },
   {
@@ -569,7 +813,358 @@
     "prepLeadHours": null,
     "variants": [],
     "images": [],
-    "sort": 20,
+    "sort": 21,
+    "isActive": true
+  },
+  {
+    "id": "chocolate-chip",
+    "slug": "chocolate-chip",
+    "categoryId": "flavour-cakes",
+    "name": {
+      "ar": "شوكولاتة شوكليت شيب",
+      "en": "Chocolate chip"
+    },
+    "description": {
+      "ar": "شوكولاتة بحشوة الشوكليت شيب، بتلات تزيينات: قشور الفراولة، رقائق الكراميل، أو كرات الشوكولاتة، مع الفراولة والكريمة.",
+      "en": "Chocolate with a chocolate-chip filling, in three finishes: strawberry flakes, caramel shards or chocolate balls, with strawberries and cream."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "serves-10",
+        "label": null,
+        "servings": 10,
+        "priceJod": 7,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      },
+      {
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 9,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [
+      {
+        "src": "/images/products/chocolate-chip.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "شوكولاتة شوكليت شيب بقشور الفراولة",
+          "en": "Chocolate chip cake with strawberry flakes"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      },
+      {
+        "src": "/images/products/chocolate-chip-2.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "شوكولاتة شوكليت شيب برقائق الكراميل",
+          "en": "Chocolate chip cake with caramel shards"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      },
+      {
+        "src": "/images/products/chocolate-chip-3.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "شوكولاتة شوكليت شيب بكرات الشوكولاتة",
+          "en": "Chocolate chip cake with chocolate balls"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      }
+    ],
+    "sort": 24,
+    "isActive": true
+  },
+  {
+    "id": "sous-cake",
+    "slug": "sous-cake",
+    "categoryId": "flavour-cakes",
+    "name": {
+      "ar": "قالب السوس",
+      "en": "Al-Sous cake"
+    },
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة ومزين بتغطية بنفسجية وقطع السوس والسكاكر.",
+      "en": "Vanilla with a strawberry filling, decorated with a purple coating, sous pieces and sweets."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "serves-12",
+        "label": null,
+        "servings": 12,
+        "priceJod": 9,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [
+      {
+        "src": "/images/products/sous-cake.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "قالب السوس",
+          "en": "Al-Sous cake"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      }
+    ],
+    "sort": 25,
+    "isActive": true
+  },
+  {
+    "id": "vanilla-strawberry",
+    "slug": "vanilla-strawberry",
+    "categoryId": "flavour-cakes",
+    "name": {
+      "ar": "فانيلا بالفراولة",
+      "en": "Vanilla strawberry"
+    },
+    "description": {
+      "ar": "فانيلا بحشوة الفراولة الطازجة، مغطاة بصوص الفراولة أو التوت أو الكراميل.",
+      "en": "Vanilla with a fresh strawberry filling, covered in strawberry, berry or caramel sauce."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "serves-8",
+        "label": null,
+        "servings": 8,
+        "priceJod": 6,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      },
+      {
+        "id": "serves-10",
+        "label": null,
+        "servings": 10,
+        "priceJod": 7,
+        "unit": null,
+        "source": "Owner menu PDF \"منيو قوالب الكيك المميز\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [
+      {
+        "src": "/images/products/vanilla-strawberry.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "فانيلا بالفراولة بصوص الفراولة",
+          "en": "Vanilla strawberry cake with strawberry sauce"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      },
+      {
+        "src": "/images/products/vanilla-strawberry-2.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "فانيلا بالفراولة بصوص التوت",
+          "en": "Vanilla strawberry cake with berry sauce"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      },
+      {
+        "src": "/images/products/vanilla-strawberry-3.jpg",
+        "width": 960,
+        "height": 1200,
+        "alt": {
+          "ar": "فانيلا بالفراولة بصوص الكراميل",
+          "en": "Vanilla strawberry cake with caramel sauce"
+        },
+        "sourceAssetId": null,
+        "review": {
+          "status": "approved",
+          "reasons": []
+        }
+      }
+    ],
+    "sort": 27,
+    "isActive": true
+  },
+  {
+    "id": "fresh-qatayef",
+    "slug": "fresh-qatayef",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "قطايف طازجة",
+      "en": "Fresh qatayef"
+    },
+    "description": {
+      "ar": "عجينة قطايف منزلية طازجة ومحمّرة باللون الذهبي المثالي.",
+      "en": "Fresh homemade qatayef, browned to a perfect golden colour."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "per-kg",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.4,
+        "unit": "kg",
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [],
+    "sort": 28,
+    "isActive": true
+  },
+  {
+    "id": "cheesecake-mousse-cups",
+    "slug": "cheesecake-mousse-cups",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "كاسات تشيز كيك / موس",
+      "en": "Cheesecake and mousse cups"
+    },
+    "description": {
+      "ar": "كاسات فردية غنية بالبسكويت، كريمة التشيز، وصوص الفراولة.",
+      "en": "Individual cups, rich in biscuit, cream cheese and strawberry sauce."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "per-cup",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.5,
+        "unit": "cup",
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [],
+    "sort": 29,
+    "isActive": true
+  },
+  {
+    "id": "blueberry-cheesecake",
+    "slug": "blueberry-cheesecake",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "تشيز كيك توت أزرق",
+      "en": "Blueberry cheesecake"
+    },
+    "description": {
+      "ar": "كريمة التشيز الغنية مع تغطية فاخرة من صوص التوت الأزرق.",
+      "en": "Rich cream cheese with a fine blueberry sauce topping."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.25,
+        "unit": "piece",
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [],
+    "sort": 30,
+    "isActive": true
+  },
+  {
+    "id": "vanilla-mousse-cake",
+    "slug": "vanilla-mousse-cake",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "موس كيك فانيلا",
+      "en": "Vanilla mousse cake"
+    },
+    "description": {
+      "ar": "طبقات موس الفانيلا الخفيف مع قطع الفواكه الطازجة والموسمية.",
+      "en": "Layers of light vanilla mousse with pieces of fresh, seasonal fruit."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.25,
+        "unit": "piece",
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [],
+    "sort": 31,
+    "isActive": true
+  },
+  {
+    "id": "chocolate-mousse-cake",
+    "slug": "chocolate-mousse-cake",
+    "categoryId": "sweets",
+    "name": {
+      "ar": "موس كيك شوكولاتة",
+      "en": "Chocolate mousse cake"
+    },
+    "description": {
+      "ar": "طبقات الكاكاو مع موس الشوكولاتة الفاخر وتغليفة الجناش اللامعة.",
+      "en": "Cocoa layers with fine chocolate mousse and a glossy ganache coating."
+    },
+    "availability": "ready",
+    "prepLeadHours": null,
+    "variants": [
+      {
+        "id": "per-piece",
+        "label": null,
+        "servings": null,
+        "priceJod": 1.25,
+        "unit": "piece",
+        "source": "Owner menu PDF \"قائمة الحلويات الفاخرة\", received 2026-11-27",
+        "isDefault": false
+      }
+    ],
+    "images": [],
+    "sort": 32,
     "isActive": true
   }
 ]

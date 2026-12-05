@@ -45,7 +45,9 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
   const hourLines = useOpeningHoursLines(settings.hours);
 
   return (
-    <footer className="bg-ink text-on-ink focus-ring-on-dark">
+    // The footer keeps the day palette in night mode: it stays the dark band it is by day,
+    // set off from the night page by its top rule (decision 0016).
+    <footer className="palette-day border-t border-ink-line bg-ink text-on-ink focus-ring-on-dark">
       <Container>
         <div className="grid grid-cols-1 gap-8 pt-14 pb-8 sm:grid-cols-2 sm:gap-12 sm:pt-18 sm:pb-12 nav:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="flex flex-col gap-3.5">
@@ -137,13 +139,18 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
               </Link>
             </li>
             <li>
+              <Link href={routes.about} className={linkClass}>
+                {nav('about')}
+              </Link>
+            </li>
+            <li>
               <Link href={routes.faq} className={linkClass}>
                 {nav('faq')}
               </Link>
             </li>
             <li>
-              <Link href={routes.about} className={linkClass}>
-                {nav('about')}
+              <Link href={routes.contact} className={linkClass}>
+                {nav('contact')}
               </Link>
             </li>
           </FooterColumn>

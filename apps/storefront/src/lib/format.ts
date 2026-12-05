@@ -33,13 +33,17 @@ export function formatTimeOfDay(time: string, locale: Locale): string {
   }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
 }
 
-/** A price in Jordanian dinars, e.g. "12.5 JOD" or "12.5 د.أ.". Up to 3 decimals (fils). */
+/**
+ * A price in Jordanian dinars, as the shop's menus print it: whole dinars without
+ * decimals ("9 JOD"), other amounts with at least two ("1.50 JOD", "1.25 د.أ."), and up to
+ * three for fils ("0.125 JOD").
+ */
 export function formatPriceJod(value: number, locale: Locale): string {
   return formatNumber(value, locale, {
     style: 'currency',
     currency: 'JOD',
     currencyDisplay: locale === 'ar' ? 'symbol' : 'code',
-    minimumFractionDigits: 0,
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
     maximumFractionDigits: 3,
   });
 }

@@ -271,10 +271,10 @@ describe('with the real content', () => {
     expect(home.featuredProducts).toHaveLength(4);
     expect(home.featuredProducts.every((p) => p.availability === 'ready')).toBe(true);
     expect(home.featuredDesigns).toHaveLength(4);
-    expect((await loadShop(real)).products).toHaveLength(21);
-    expect((await loadCategoryPage(real, 'sweets'))?.products).toHaveLength(9);
-    expect((await loadCategoryPage(real, 'flavour-cakes'))?.products).toHaveLength(12);
-    expect(await productSlugs(real)).toHaveLength(21);
+    expect((await loadShop(real)).products).toHaveLength(29);
+    expect((await loadCategoryPage(real, 'sweets'))?.products).toHaveLength(14);
+    expect((await loadCategoryPage(real, 'flavour-cakes'))?.products).toHaveLength(15);
+    expect(await productSlugs(real)).toHaveLength(29);
   });
 
   it('keeps Despacito without a photo until it is approved', async () => {

@@ -13,8 +13,8 @@ interface PageProps {
 }
 
 /**
- * Every public product is built ahead of time; any other slug, including an inactive
- * product's, answers "page not found".
+ * Only public products have a page (rendered per request, for the CSP nonce); any other
+ * slug, including an inactive product's, answers "page not found".
  */
 export const dynamicParams = false;
 

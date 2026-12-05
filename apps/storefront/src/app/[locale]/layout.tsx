@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
@@ -11,6 +13,7 @@ import { SkipLink } from '@/components/ui';
 import { fontVariables } from '@/fonts';
 import { routing } from '@/i18n/routing';
 import { getRepositories } from '@/lib/data';
+import { parseTheme, THEME_COOKIE } from '@/lib/theme';
 
 import '../globals.css';
 
@@ -19,7 +22,7 @@ interface LocaleLayoutProps {
   params: Promise<{ locale: string }>;
 }
 
-/** Build both languages ahead of time. */
+/** The two languages. Pages render per request (see below); other values answer 404. */
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -30,30 +33,42 @@ export async function generateMetadata({ params }: LocaleLayoutProps): Promise<M
   return {
     title: t('siteName'),
     description: t('description'),
-    // Not indexed until launch (Phase 7 adds full SEO).
+    // Not indexed until launch.
     robots: { index: false, follow: false },
   };
 }
 
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
+  // Render every page per request: the Content Security Policy nonce is new for each
+  // response (proxy.ts, decision 0014), and a page built ahead of time could not carry it.
+  await connection();
+
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
 
-  // Lets server components read the locale during static rendering.
+  // Lets server components read the locale without request headers.
   setRequestLocale(locale);
 
   const repositories = getRepositories();
-  const [settings, categories] = await Promise.all([
+  const [settings, categories, cookieStore] = await Promise.all([
     repositories.site.getSettings(),
     repositories.catalog.listCategories(),
+    cookies(),
   ]);
+  // The visitor's day or night choice (decision 0016). Without one, CSS follows the device.
+  const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
 
   return (
-    <html lang={locale} dir={directionFor(locale)} className={fontVariables}>
+    <html
+      lang={locale}
+      dir={directionFor(locale)}
+      data-theme={theme ?? undefined}
+      className={fontVariables}
+    >
       <body className="flex min-h-screen flex-col bg-cream text-ink antialiased">
         <NextIntlClientProvider>
           <SkipLink />
-          <SiteHeader whatsappUrl={settings.whatsapp.url} />
+          <SiteHeader whatsappUrl={settings.whatsapp.url} theme={theme} />
           {children}
           <SiteFooter settings={settings} categories={categories} />
         </NextIntlClientProvider>

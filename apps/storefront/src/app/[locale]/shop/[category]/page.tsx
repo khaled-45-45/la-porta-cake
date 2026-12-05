@@ -12,7 +12,7 @@ interface PageProps {
   params: Promise<{ locale: string; category: string }>;
 }
 
-/** Every category is built ahead of time; any other slug answers "page not found". */
+/** Only existing categories have a page; any other slug answers "page not found". */
 export const dynamicParams = false;
 
 export async function generateStaticParams() {

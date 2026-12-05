@@ -34,12 +34,12 @@ const rawDesigns = JSON.parse(
 const unpublished = rawDesigns.filter((d) => !d.isPublished);
 
 describe.each(['ar', 'en'] as const)('real content on %s pages', (locale) => {
-  it('the shop browser shows all 21 products and no private image', () => {
+  it('the shop browser shows all 29 products and no private image', () => {
     const { container } = renderWithLocale(
       <ProductCatalog products={products} categories={categories} />,
       locale,
     );
-    expect(container.querySelectorAll('[data-product]')).toHaveLength(21);
+    expect(container.querySelectorAll('[data-product]')).toHaveLength(29);
     expect(container.innerHTML).not.toMatch(/private-assets|review\//);
     for (const img of container.querySelectorAll('img')) {
       expect(decodeURIComponent(img.getAttribute('src') ?? '')).toContain('/images/products/');

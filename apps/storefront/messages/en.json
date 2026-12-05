@@ -11,6 +11,9 @@
     "label": "ع",
     "description": "View this page in Arabic"
   },
+  "Theme": {
+    "night": "Night mode"
+  },
   "NotFound": {
     "title": "Page not found",
     "body": "We couldn’t find this page. The link may be wrong, or the page may have moved.",
@@ -22,7 +25,10 @@
     "retry": "Try again"
   },
   "Price": {
-    "onRequest": "Price on request"
+    "onRequest": "Price on request",
+    "perUnit": "{price} {unit, select, kg {per kg} piece {per piece} cup {per cup} other {}}",
+    "serves": "{count, plural, one {serves 1} other {serves {n}}}",
+    "withServings": "{price}, {serves}"
   },
   "Availability": {
     "ready": "Ready",
@@ -162,12 +168,12 @@
   "Home": {
     "heroMeta": "Al-Tatweer Al-Hadari, Russeifa",
     "heroTitle": "Fresh cakes in the shop every day, and designs made for your occasion",
-    "heroLede": "Flavour cakes ready every day, plus sugar-paste and printed-photo cakes made to order. Send us a photo of the cake you have in mind and we’ll make it for you.",
+    "heroLede": "Flavour cakes, some ready in the shop every day and others on preorder, plus sugar-paste and printed-photo cakes made to order. Send us a photo of the cake you have in mind and we’ll make it for you.",
     "browseCakes": "Browse cakes",
     "availabilityNote": "We update availability by hand. To check before you visit, message us on <phone>{number}</phone>.",
     "featuredTitle": "From the shop window",
-    "featuredLede": "Flavour cakes, ready in the shop at a fixed price.",
-    "featuredAll": "All flavour cakes",
+    "featuredLede": "These are in the shop as of our last update, at a fixed price. We make other cakes to order.",
+    "featuredAll": "All ready-made cakes",
     "occasionTitle": "Cakes for gatherings and weddings",
     "occasionBody": "A large strawberry and cream cake from our shop in Russeifa. Size and design depend on your occasion.",
     "occasionCta": "Order a cake for your occasion",
@@ -186,7 +192,7 @@
     },
     "doorsTitle": "Where to start",
     "doorNote": {
-      "flavour-cakes": "Ready every day, at a fixed price",
+      "flavour-cakes": "In the shop or made to order, at a fixed price",
       "sweets": "Revani, Despacito, petit four and cake slices"
     },
     "visitTitle": "Visit us in Russeifa",
@@ -220,7 +226,8 @@
     "sizesTitle": "Sizes",
     "sizeColumn": "Size",
     "servingsColumn": "Serves",
-    "servings": "{n} people",
+    "servings": "{count, plural, one {1 person} other {{n} people}}",
+    "serves": "{count, plural, one {Serves 1} other {Serves {n}}}",
     "instagram": "Message us on Instagram",
     "orderNote": "A chat opens with the item’s name. We confirm the price and pickup time with you. There is no online payment.",
     "whatsappMessage": "Hello La Porta, I’d like to order: {name}",
@@ -304,5 +311,66 @@
       "description": "Details",
       "notes": "Notes"
     }
+  },
+  "About": {
+    "title": "About us",
+    "lede": "La Porta Cake is a cake and dessert shop in Russeifa, Zarqa. We make occasion cakes and Western desserts: some ready in the shop window, others made to order.",
+    "makeTitle": "What we make",
+    "customBody": "Sugar-paste and printed-photo cakes for your occasion. Send us a photo of the cake you have in mind and we’ll make it for you.",
+    "workBody": "Cakes we made for our customers’ occasions.",
+    "orderTitle": "How to order",
+    "orderBody": "Choose on the site, message us on WhatsApp or Instagram, and we confirm your order there. There is no payment on the site.",
+    "faqLink": "Ordering steps and questions",
+    "contactLink": "All the ways to reach us"
+  },
+  "Faq": {
+    "title": "Ordering and FAQ",
+    "lede": "How to order, when to book, and what the availability labels mean.",
+    "stepsTitle": "How ordering works",
+    "steps": {
+      "choose": {
+        "title": "Choose an item",
+        "body": "From the shop, or design your cake on the custom cake page."
+      },
+      "send": {
+        "title": "Send your order",
+        "body": "WhatsApp opens with the item’s name or a summary of your order. You can also message us on Instagram."
+      },
+      "confirm": {
+        "title": "We confirm the details",
+        "body": "The price in JOD, the date and any changes, in the chat. There is no payment on the site."
+      },
+      "pickup": {
+        "title": "Pickup",
+        "body": "From the shop in Russeifa. Delivery is available; ask us about your area."
+      }
+    },
+    "availabilityTitle": "Availability labels",
+    "questionsTitle": "Frequent questions",
+    "moreTitle": "Didn’t find your answer?",
+    "moreBody": "Send us your question on WhatsApp.",
+    "moreAction": "Ask us on WhatsApp"
+  },
+  "Contact": {
+    "title": "Contact us",
+    "lede": "To order or check what’s available, message us on WhatsApp, or visit the shop.",
+    "channelsTitle": "Ways to reach us",
+    "whatsapp": "WhatsApp",
+    "whatsappAction": "Open chat",
+    "phone": "Phone",
+    "phoneAction": "Call",
+    "instagram": "Instagram",
+    "instagramAction": "Open profile",
+    "facebook": "Facebook",
+    "facebookAction": "Open page",
+    "messenger": "Messenger",
+    "messengerAction": "Open chat",
+    "visitTitle": "Visit us in Russeifa",
+    "address": "Address",
+    "map": "Open in Google Maps",
+    "mapTitle": "Map of La Porta Cake’s location",
+    "hours": "Opening hours",
+    "deliveryTitle": "Delivery",
+    "delivery": "Delivery is available. Ask us on WhatsApp about your area."
   }
 }

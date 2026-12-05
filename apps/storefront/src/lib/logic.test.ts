@@ -2,6 +2,7 @@
 import { design, flavourCakes, image, product } from '@/test/fixtures';
 
 import {
+  cardPrices,
   categoriesById,
   displayPriceJod,
   isPublicDesign,
@@ -90,8 +91,40 @@ describe('displayed price (decision 0005)', () => {
     label: { ar: 'حجم', en: 'Size' },
     servings: null,
     priceJod,
+    unit: null,
     source: priceJod === null ? null : 'owner, 2026-11-24',
     isDefault,
+  });
+  const menuSize = (servings: number | null, priceJod: number, unit: 'kg' | null = null) => ({
+    id: unit ? `per-${unit}` : `serves-${servings}`,
+    label: null,
+    servings,
+    priceJod,
+    unit,
+    source: 'Owner menu',
+    isDefault: false,
+  });
+
+  it('shows every priced size on a card, with its servings or unit', () => {
+    const oreo = product({ variants: [menuSize(8, 6), menuSize(10, 7)] });
+    expect(cardPrices(oreo)).toEqual([
+      { id: 'serves-8', priceJod: 6, unit: null, servings: 8 },
+      { id: 'serves-10', priceJod: 7, unit: null, servings: 10 },
+    ]);
+    expect(cardPrices(product({ variants: [menuSize(null, 7, 'kg')] }))).toEqual([
+      { id: 'per-kg', priceJod: 7, unit: 'kg', servings: null },
+    ]);
+  });
+
+  it('shows only the default size on a card, and nothing unpriced', () => {
+    expect(cardPrices(product({ variants: [variant(10, false), variant(14, true)] }))).toEqual([
+      { id: 'v14', priceJod: 14, unit: null, servings: null },
+    ]);
+    expect(cardPrices(product({ variants: [variant(null, false), variant(9, false)] }))).toEqual([
+      { id: 'v9', priceJod: 9, unit: null, servings: null },
+    ]);
+    expect(cardPrices(product())).toEqual([]);
+    expect(cardPrices(product({ variants: [variant(null, true)] }))).toEqual([]);
   });
 
   it('is "on request" without a confirmed price', () => {

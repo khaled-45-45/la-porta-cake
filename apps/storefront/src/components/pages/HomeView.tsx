@@ -107,11 +107,7 @@ export function HomeView({ data }: { data: HomeData }) {
             <CardGrid variant="products">
               {data.featuredProducts.map((product) => (
                 <li key={product.id}>
-                  <ProductCard
-                    product={product}
-                    category={data.featuredCategory}
-                    headingLevel={3}
-                  />
+                  <ProductCard product={product} headingLevel={3} />
                 </li>
               ))}
             </CardGrid>

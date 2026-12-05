@@ -21,11 +21,14 @@ import {
   SectionHeading,
   SkipLink,
   Textarea,
+  ThemeToggle,
   VisuallyHidden,
 } from './index';
 
 // The real locale-aware Link needs the Next.js router; this stand-in builds the same URLs.
 let currentPath = '/';
+let currentQuery = '';
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(currentQuery) }));
 vi.mock('@/i18n/navigation', () => ({
   usePathname: () => currentPath,
   Link: ({
@@ -60,7 +63,8 @@ describe('Button', () => {
     const [dark, line, rose, light] = [...container.querySelectorAll('button')];
     expect(dark).toHaveClass('bg-ink', 'text-paper');
     expect(line).toHaveClass('bg-transparent', 'text-ink');
-    expect(rose).toHaveClass('bg-rose', 'text-ink');
+    // Dark text on rose in both palettes (decision 0016).
+    expect(rose).toHaveClass('bg-rose', 'text-on-rose');
     expect(light).toHaveClass('bg-paper', 'min-h-11', 'w-full');
   });
 
@@ -273,12 +277,116 @@ describe('LanguageSwitcher', () => {
     expect(link).toHaveAccessibleName('EN – اعرض هذه الصفحة بالإنجليزية');
   });
 
+  it('keeps the query, so the custom-order form keeps its chosen design', () => {
+    currentPath = '/custom-order';
+    currentQuery = 'design=heart-with-sugar-roses';
+    renderWithLocale(<LanguageSwitcher />, 'ar');
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      '/en/custom-order?design=heart-with-sugar-roses',
+    );
+    currentQuery = '';
+  });
+
   it('links from an English page to the same page in Arabic', () => {
     currentPath = '/';
     renderWithLocale(<LanguageSwitcher />, 'en');
     const link = screen.getByRole('link');
     expect(link).toHaveAttribute('href', '/ar');
     expect(link.querySelector('[lang="ar"]')).toHaveTextContent('ع');
+  });
+});
+
+describe('ThemeToggle (decision 0016)', () => {
+  // jsdom has no matchMedia: each test says what the device prefers.
+  const preferDark = (dark: boolean) => {
+    const listeners = new Set<() => void>();
+    const media = {
+      get matches() {
+        return dark;
+      },
+      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+    };
+    vi.stubGlobal('matchMedia', () => media);
+    return (next: boolean) => {
+      dark = next;
+      for (const listener of listeners) listener();
+    };
+  };
+  const clearCookie = () => (document.cookie = 'theme=; Max-Age=0; Path=/');
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete document.documentElement.dataset.theme;
+    clearCookie();
+  });
+
+  it.each([
+    ['ar', 'الوضع الليلي'],
+    ['en', 'Night mode'],
+  ] as const)('is a toggle button named for night mode (%s)', (locale, name) => {
+    preferDark(false);
+    renderWithLocale(<ThemeToggle initial={null} />, locale);
+    const toggle = screen.getByRole('button', { name });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle.querySelector('svg')).toHaveClass('fill-night');
+  });
+
+  it('follows the device until the visitor chooses', async () => {
+    const change = preferDark(true);
+    renderWithLocale(<ThemeToggle initial={null} />, 'en');
+    const toggle = screen.getByRole('button', { name: 'Night mode' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    change(false);
+    expect(await screen.findByRole('button', { pressed: false })).toBe(toggle);
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it('stores a choice that differs from the device, and clears it when it matches again', async () => {
+    const user = userEvent.setup();
+    preferDark(false);
+    renderWithLocale(<ThemeToggle initial={null} />, 'en');
+    const toggle = screen.getByRole('button', { name: 'Night mode' });
+
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.cookie).toBe('theme=dark');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(document.cookie).toBe('');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('lets a visitor keep day on a device set to dark', async () => {
+    const user = userEvent.setup();
+    preferDark(true);
+    renderWithLocale(<ThemeToggle initial={null} />, 'ar');
+    await user.click(screen.getByRole('button', { name: 'الوضع الليلي' }));
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.cookie).toBe('theme=light');
+  });
+
+  it('shows the stored choice on <html>, whatever the device', () => {
+    preferDark(false);
+    document.documentElement.dataset.theme = 'dark';
+    renderWithLocale(<ThemeToggle initial="dark" />, 'en');
+    expect(screen.getByRole('button', { name: 'Night mode' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('works where the browser cannot report the device setting (day)', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal('matchMedia', undefined);
+    renderWithLocale(<ThemeToggle initial={null} />, 'en');
+    const toggle = screen.getByRole('button', { name: 'Night mode' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });
 

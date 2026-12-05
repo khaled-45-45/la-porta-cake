@@ -181,7 +181,58 @@ const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'strict-origin-when-cross-origin',
   'permissions-policy': 'camera=()',
+  'cross-origin-opener-policy': 'same-origin',
 };
+
+/** The only frame a page may show: the shop's Google map, on the contact page (decision 0015). */
+const MAP_FRAME_SOURCE = 'https://www.google.com/maps/embed';
+const MAP_PAGE = /^\/(ar|en)\/contact$/;
+
+/**
+ * Content Security Policy problems of a page response (Phase 7, decision 0014): one
+ * policy with a well-formed nonce, scripts limited to that nonce ('strict-dynamic', no
+ * 'unsafe-inline' or 'unsafe-eval'), every <script> and <style> element carrying the
+ * nonce, the fixed restrictions present, and the page not cacheable (a nonce is single-use).
+ */
+function cspProblems(headers, html) {
+  const csp = headers.get('content-security-policy') ?? '';
+  const nonce = csp.match(/'nonce-([A-Za-z0-9+/]{22}==)'/)?.[1];
+  if (!nonce) return [`no CSP nonce (${csp.slice(0, 60) || 'no policy'})`];
+  const problems = [];
+  const directive = (name) =>
+    csp
+      .split(';')
+      .map((d) => d.trim())
+      .find((d) => d.startsWith(`${name} `)) ?? '';
+  const script = directive('script-src');
+  const style = directive('style-src');
+  if ((csp.match(/default-src/g) ?? []).length !== 1) problems.push('more than one policy');
+  if (/unsafe-inline|unsafe-eval|unsafe-hashes|\*|https?:|data:/.test(script))
+    problems.push(`script-src too broad: ${script}`);
+  if (!script.includes(`'nonce-${nonce}'`) || !script.includes("'strict-dynamic'"))
+    problems.push(`script-src not nonce-based: ${script}`);
+  if (/unsafe-inline|\*|https?:/.test(style) || !style.includes(`'nonce-${nonce}'`))
+    problems.push(`style-src not nonce-based: ${style}`);
+  for (const required of [
+    "default-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+  ]) {
+    if (!csp.includes(required)) problems.push(`missing ${required}`);
+  }
+  // The one frame a page may show: Google Maps' embed, path included (decision 0015).
+  const frames = directive('frame-src');
+  if (frames !== `frame-src ${MAP_FRAME_SOURCE}`) problems.push(`frame-src is "${frames}"`);
+  const elements = [...html.matchAll(/<(script|style)\b([^>]*)>/g)];
+  const unsigned = elements.filter((m) => !m[2].includes(`nonce="${nonce}"`));
+  if (unsigned.length) problems.push(`${unsigned.length} <${unsigned[0][1]}> without the nonce`);
+  if (/<[a-z][^>]*\son[a-z]+=/i.test(html)) problems.push('inline event handler attribute');
+  if (!/no-store/.test(headers.get('cache-control') ?? ''))
+    problems.push(`cacheable (${headers.get('cache-control')})`);
+  return problems;
+}
 function missingSecurityHeaders(headers) {
   return Object.entries(SECURITY_HEADERS)
     .filter(([name, expected]) => !(headers.get(name) ?? '').includes(expected))
@@ -244,12 +295,13 @@ async function checkStorefrontPages() {
       if (res.headers.get('set-cookie') !== null) issues.push(`${path}: sets a cookie`);
       const missing = missingSecurityHeaders(res.headers);
       if (missing.length) issues.push(`${path}: missing ${missing.join(', ')}`);
+      for (const problem of cspProblems(res.headers, res.body)) issues.push(`${path}: ${problem}`);
       for (const problem of exposureProblems(res.body, unpublished))
         issues.push(`${path}: ${problem}`);
     }
     check(
       issues.length === 0,
-      `${pages.length} ${locale} storefront pages: 200, lang/dir, one <h1>, security headers, no private or unpublished data in HTML or RSC payload` +
+      `${pages.length} ${locale} storefront pages: 200, lang/dir, one <h1>, security headers, nonce CSP on every script, no private or unpublished data in HTML or RSC payload` +
         (issues.length ? `\n        ${issues.slice(0, 12).join('\n        ')}` : ''),
     );
 
@@ -326,6 +378,7 @@ function pageProblems(path, res, { locale, dir, h1 }, unpublished) {
   if (res.headers.get('set-cookie') !== null) problems.push(`${path}: sets a cookie`);
   const missing = missingSecurityHeaders(res.headers);
   if (missing.length) problems.push(`${path}: missing ${missing.join(', ')}`);
+  for (const problem of cspProblems(res.headers, res.body)) problems.push(`${path}: ${problem}`);
   for (const problem of exposureProblems(res.body, unpublished))
     problems.push(`${path}: ${problem}`);
   return problems;
@@ -392,7 +445,7 @@ async function checkGalleryAndCustomOrder() {
     }
     check(
       problems.length === 0,
-      `${pages.length} ${locale} gallery and order pages: 200, lang/dir, one <h1>, security headers, no private or unpublished data in HTML or RSC payload${report(problems)}`,
+      `${pages.length} ${locale} gallery and order pages: 200, lang/dir, one <h1>, security headers, nonce CSP on every script, no private or unpublished data in HTML or RSC payload${report(problems)}`,
     );
 
     // The gallery lists every published design; each card links to its page and the form.
@@ -601,6 +654,455 @@ async function checkGalleryAndCustomOrder() {
   );
 }
 
+// ----------------------------------------------- FAQ, contact and links (Phase 7 review)
+
+// Menu prices as the site writes them (src/lib/format.ts and the Price messages).
+const formatJod = (value, locale) =>
+  new Intl.NumberFormat(`${locale}-u-nu-latn`, {
+    style: 'currency',
+    currency: 'JOD',
+    currencyDisplay: locale === 'ar' ? 'symbol' : 'code',
+    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
+    maximumFractionDigits: 3,
+  }).format(value);
+const UNIT_WORDS = {
+  ar: { kg: 'للكيلو', piece: 'للقطعة', cup: 'للكاسة' },
+  en: { kg: 'per kg', piece: 'per piece', cup: 'per cup' },
+};
+
+async function checkMenuPrices() {
+  console.log('Menu prices, units and servings');
+  const products = content('products.json').filter((p) => p.isActive);
+  const priced = products.filter((p) => p.variants.some((v) => v.priceJod !== null));
+  for (const locale of ['ar', 'en']) {
+    const problems = [];
+    const shop = (await get(`/${locale}/shop`)).body;
+    const cards = (shop.match(/data-product="/g) ?? []).length;
+    if (cards !== products.length) problems.push(`/${locale}/shop: ${cards} cards`);
+    for (const product of products) {
+      const path = `/${locale}/products/${product.slug}`;
+      const page = (await get(path)).body;
+      if (product.variants.length === 0 && !page.includes('data-price="on-request"'))
+        problems.push(`${path}: no "price on request"`);
+      for (const v of product.variants) {
+        if (v.priceJod === null) continue;
+        const price = formatJod(v.priceJod, locale);
+        const text = v.unit ? `${price} ${UNIT_WORDS[locale][v.unit]}` : price;
+        if (!page.includes(text)) problems.push(`${path}: no "${text}"`);
+        if (!shop.includes(text)) problems.push(`/${locale}/shop: no "${text}" (${product.id})`);
+        if (locale === 'en' && v.servings !== null) {
+          const serves =
+            product.variants.length > 1 ? `${v.servings} people` : `Serves ${v.servings}`;
+          if (!page.includes(serves)) problems.push(`${path}: no "${serves}"`);
+          if (!shop.includes(`${text}, serves ${v.servings}`))
+            problems.push(`/en/shop: no "${text}, serves ${v.servings}" (${product.id})`);
+        }
+      }
+    }
+    check(
+      // 12 cake templates and 10 sweets from the owner's two menus, and the caramel cake,
+      // priced by the owner in chat (the whole cake; servings not given).
+      problems.length === 0 && priced.length === 23,
+      `${locale}: ${priced.length} priced products show every price with its unit or servings where given, on the product page and the shop card; unpriced ones say "price on request"${report(problems)}`,
+    );
+  }
+}
+
+// Copy that says a category's items are in the shop also says which are made to order,
+// whenever the category has both (src/content/content.test.ts checks the source files).
+const IN_SHOP = { ar: /بالفاترينة|جاهز/, en: /in the shop|ready/i };
+const TO_ORDER = { ar: /على الطلب/, en: /to order/i };
+// The ready-made cakes copy before the menus added preorder templates to the category.
+const ALWAYS_READY_COPY = [
+  'جاهز بالفاترينة كل يوم، وسعره ثابت',
+  'جاهز كل يوم، وسعره ثابت',
+  'كيك بالنكهات جاهز كل يوم',
+  'Ready in the shop window every day, at a fixed price',
+  'Ready every day, at a fixed price',
+  'Flavour cakes ready every day',
+];
+// What a visitor sees: the page markup without its scripts. Every page's data script carries
+// all interface messages, including the dev-only design-system samples.
+const visibleHtml = (html) =>
+  html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replaceAll('&#x27;', "'")
+    .replaceAll('&quot;', '"')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
+
+async function checkAvailabilityCopy() {
+  console.log('In-shop and made-to-order copy');
+  const products = content('products.json').filter((p) => p.isActive);
+  const categories = content('categories.json');
+  for (const locale of ['ar', 'en']) {
+    const problems = [];
+    const home = visibleHtml((await get(`/${locale}`)).body);
+    const homeCopy = messages[locale].Home;
+    let mixed = 0;
+    for (const category of categories) {
+      const own = products.filter((p) => p.categoryId === category.id);
+      const has = (availability) => own.some((p) => p.availability === availability);
+      if (!has('ready') || !has('preorder')) continue;
+      mixed += 1;
+      const path = `/${locale}/shop/${category.slug}`;
+      const page = visibleHtml((await get(path)).body);
+      for (const availability of ['ready', 'preorder']) {
+        if (!page.includes(`data-availability="${availability}"`))
+          problems.push(`${path}: no ${availability} item`);
+      }
+      const texts = [
+        [path, page, category.description?.[locale]],
+        [`/${locale}`, home, homeCopy.doorNote[category.slug]],
+      ];
+      if (category.slug === 'flavour-cakes')
+        texts.push([`/${locale}`, home, homeCopy.featuredLede]);
+      for (const [where, html, text] of texts) {
+        if (!text || !IN_SHOP[locale].test(text)) continue;
+        if (!TO_ORDER[locale].test(text))
+          problems.push(`${where}: "${text}" leaves out made to order`);
+        if (!html.includes(text)) problems.push(`${where}: "${text}" not shown`);
+      }
+      for (const old of ALWAYS_READY_COPY)
+        if (page.includes(old)) problems.push(`${path}: "${old}"`);
+    }
+    for (const old of ALWAYS_READY_COPY)
+      if (home.includes(old)) problems.push(`/${locale}: "${old}"`);
+    // The home intro: its "made to order" is about sugar-paste and printed-photo cakes, so for
+    // the flavour cakes it uses the preorder badge's own word, next to "in the shop".
+    const intro = homeCopy.heroLede;
+    const preorder = messages[locale].Availability.preorder;
+    if (!home.includes(intro)) problems.push(`/${locale}: the intro "${intro}" is not shown`);
+    if (!IN_SHOP[locale].test(intro) || !intro.toLowerCase().includes(preorder.toLowerCase()))
+      problems.push(`/${locale}: the intro "${intro}" does not say "${preorder}"`);
+    check(
+      problems.length === 0 && mixed === 2,
+      `${locale}: the home intro and the ${mixed} categories with items both in the shop and made to order say so, on the home page and their own pages${report(problems)}`,
+    );
+  }
+}
+
+async function checkInfoPagesAndLinks() {
+  console.log('FAQ, contact and internal links');
+  const unpublished = content('designs.json').filter((d) => !d.isPublished);
+  const faq = content('faq.json');
+  const items = faq.flatMap((g) => g.items);
+  const hiddenItems = items.filter((i) => i.answer === null || i.id === 'reference-photo');
+
+  for (const [locale, dir] of [
+    ['ar', 'rtl'],
+    ['en', 'ltr'],
+  ]) {
+    const m = messages[locale];
+    const expect = { locale, dir };
+
+    const faqPath = `/${locale}/faq`;
+    const faqPage = await get(faqPath);
+    const faqProblems = pageProblems(faqPath, faqPage, { ...expect, h1: m.Faq.title }, unpublished);
+    // Only stored answers are shown: no unanswered question, and not the outdated
+    // "reference image" answer (lib/storefront.ts, FAQ_ANSWERS_TO_UPDATE).
+    if (hiddenItems.length !== 4) faqProblems.push(`expected 4 hidden questions in faq.json`);
+    for (const item of hiddenItems) {
+      if (faqPage.body.includes(item.question[locale]))
+        faqProblems.push(`shows "${item.question[locale]}"`);
+    }
+    const details = (faqPage.body.match(/<details\b/g) ?? []).length;
+    if (details !== 8) faqProblems.push(`${details} questions instead of 8`);
+    check(
+      faqProblems.length === 0,
+      `${faqPath}: answered questions only, security headers, nonce CSP${report(faqProblems)}`,
+    );
+
+    const contactPath = `/${locale}/contact`;
+    const contact = await get(contactPath);
+    const contactProblems = pageProblems(
+      contactPath,
+      contact,
+      { ...expect, h1: m.Contact.title },
+      unpublished,
+    );
+    for (const href of [
+      'href="https://wa.me/962788890049"',
+      'href="tel:+962788890049"',
+      'href="https://www.instagram.com/laportacake/"',
+      'href="https://www.facebook.com/share/19r78WtxnX/"',
+      'href="https://maps.app.goo.gl/MRRZ49LmJsrivkUa6"',
+    ]) {
+      if (!contact.body.includes(href)) contactProblems.push(`no ${href}`);
+    }
+    // The shop's map: Google's embed from the settings, exactly as given, inside a sandbox,
+    // loaded only when scrolled near, and allowed by the page's frame-src.
+    const mapEmbedUrl = content('settings.json').mapEmbedUrl;
+    const frames = [...contact.body.matchAll(/<iframe\b[^>]*>/g)].map(([tag]) => tag);
+    const map = frames[0] ?? '';
+    const attribute = (name) => map.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? null;
+    if (frames.length !== 1) contactProblems.push(`${frames.length} frames instead of 1`);
+    if (!mapEmbedUrl?.startsWith(`${MAP_FRAME_SOURCE}?pb=`))
+      contactProblems.push(`settings.json mapEmbedUrl is not a Google Maps embed`);
+    if (attribute('src')?.replaceAll('&amp;', '&') !== mapEmbedUrl)
+      contactProblems.push(`map src is ${attribute('src')}`);
+    if (attribute('title') !== m.Contact.mapTitle)
+      contactProblems.push(`map title is ${attribute('title')}`);
+    if (attribute('loading') !== 'lazy') contactProblems.push('map is not lazy-loaded');
+    if (
+      attribute('sandbox') !==
+      'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox'
+    )
+      contactProblems.push(`map sandbox is ${attribute('sandbox')}`);
+    check(
+      contactProblems.length === 0,
+      `${contactPath}: verified contact links, the shop's Google map (sandboxed, lazy, allowed by frame-src), security headers${report(contactProblems)}`,
+    );
+
+    // About (built 2026-12-05 from confirmed facts only; the owner's story comes later).
+    const aboutPath = `/${locale}/about`;
+    const about = await get(aboutPath);
+    const aboutProblems = pageProblems(
+      aboutPath,
+      about,
+      { ...expect, h1: m.About.title },
+      unpublished,
+    );
+    for (const required of [
+      m.About.lede,
+      `href="/${locale}/shop/flavour-cakes"`,
+      `href="/${locale}/custom-order"`,
+      `href="/${locale}/contact"`,
+      'href="https://wa.me/962788890049"',
+      'shop-wedding-cake-angle.jpg',
+    ]) {
+      if (!about.body.includes(required)) aboutProblems.push(`no ${required.slice(0, 60)}`);
+    }
+    if (/<iframe\b/.test(about.body)) aboutProblems.push('has a frame');
+    check(
+      aboutProblems.length === 0,
+      `${aboutPath}: confirmed facts, the shop photo, links to the sections, ordering and contact, security headers${report(aboutProblems)}`,
+    );
+  }
+
+  // Every internal link on every page reachable from /ar and /en must answer 200, so
+  // navigation never leads to "page not found".
+  const queue = ['/ar', '/en'];
+  const seen = new Set(queue);
+  const linkedFrom = new Map();
+  const dead = [];
+  const framed = [];
+  while (queue.length) {
+    const path = queue.shift();
+    const res = await get(path);
+    if (res.status !== 200) {
+      dead.push(`${path} (${res.status}, linked from ${[...(linkedFrom.get(path) ?? [])][0]})`);
+      continue;
+    }
+    if (/<iframe\b/.test(res.body) && !MAP_PAGE.test(path)) framed.push(path);
+    for (const [, href] of res.body.matchAll(/<a\b[^>]*\shref="(\/[^"#]*)/g)) {
+      const target = href.replaceAll('&amp;', '&');
+      if (!linkedFrom.has(target)) linkedFrom.set(target, new Set());
+      linkedFrom.get(target).add(path);
+      if (!seen.has(target)) {
+        seen.add(target);
+        queue.push(target);
+      }
+    }
+  }
+  check(
+    dead.length === 0 && seen.size > 100 && ['/ar/about', '/en/about'].every((p) => seen.has(p)),
+    `every internal link on ${seen.size} reachable pages answers 200, and both About pages are linked${report(dead)}`,
+  );
+  check(
+    framed.length === 0 && [...seen].some((p) => MAP_PAGE.test(p)),
+    `no reachable page but the contact page has a frame${report(framed)}`,
+  );
+}
+
+// ------------------------------------------------- Content Security Policy (Phase 7)
+
+async function checkContentSecurityPolicy() {
+  console.log('Content Security Policy and headers by response type');
+  const nonceOf = (headers) =>
+    (headers.get('content-security-policy') ?? '').match(/'nonce-([^']+)'/)?.[1] ?? null;
+
+  // Self-test: the check must catch a page that breaks the rules.
+  const fake = new Map([
+    ['content-security-policy', "default-src 'self'; script-src 'self' 'unsafe-inline'"],
+    ['cache-control', 'public, max-age=60'],
+  ]);
+  check(
+    cspProblems(fake, '<script>x</script>').length > 0 &&
+      cspProblems(
+        new Map([
+          [
+            'content-security-policy',
+            "default-src 'self'; script-src 'nonce-AAAAAAAAAAAAAAAAAAAAAA==' 'strict-dynamic' 'unsafe-eval'; style-src 'nonce-AAAAAAAAAAAAAAAAAAAAAA=='",
+          ],
+          ['cache-control', 'no-store'],
+        ]),
+        '<script nonce="AAAAAAAAAAAAAAAAAAAAAA=="></script><script>evil()</script><img onerror="x">',
+      ).length >= 3,
+    'CSP check catches unsafe policies, scripts without the nonce and inline handlers (self-test)',
+  );
+
+  // A new nonce for every response, never reused in another page.
+  const nonces = new Set();
+  for (let i = 0; i < 6; i += 1) {
+    const res = await get(i % 2 ? '/en/shop' : '/ar');
+    nonces.add(nonceOf(res.headers));
+  }
+  check(!nonces.has(null) && nonces.size === 6, `6 page requests get 6 different nonces`);
+
+  // Responses that are not page HTML: each type carries the right policy.
+  const home = await rawGet('/');
+  const homeHeaders = new Map(Object.entries(home.headers));
+  check(
+    home.status === 307 &&
+      /'nonce-/.test(homeHeaders.get('content-security-policy') ?? '') &&
+      missingSecurityHeaders(homeHeaders).length === 0,
+    'the / redirect carries the page policy and the security headers',
+  );
+
+  // Client-side navigation fetches the RSC payload. Next.js first redirects a request
+  // without its cache-busting parameter; the payload itself must carry the headers too.
+  const rscHeaders = { RSC: '1' };
+  let rsc = await fetch(`${BASE}/en/shop`, { headers: rscHeaders, redirect: 'manual' });
+  if (rsc.status === 307 && rsc.headers.get('location')) {
+    rsc = await fetch(new URL(rsc.headers.get('location'), BASE), {
+      headers: rscHeaders,
+      redirect: 'manual',
+    });
+  }
+  const rscBody = await rsc.text();
+  check(
+    rsc.status === 200 &&
+      (rsc.headers.get('content-type') ?? '').includes('text/x-component') &&
+      /'nonce-/.test(rsc.headers.get('content-security-policy') ?? '') &&
+      missingSecurityHeaders(rsc.headers).length === 0 &&
+      !/<script/.test(rscBody),
+    `RSC navigation payload carries the policy and headers (got ${rsc.status} ${rsc.headers.get('content-type')})`,
+  );
+
+  // 404 pages render per request too, so their scripts carry the nonce (the localized
+  // "page not found" is drawn in the browser, decision 0012).
+  for (const path of [
+    '/ar/products/no-such-product',
+    '/en/our-work/space-cake',
+    '/x.php',
+    '/api/x',
+  ]) {
+    const res = await fetch(BASE + path);
+    const body = await res.text();
+    const problems = cspProblems(res.headers, body);
+    check(
+      res.status === 404 && problems.length === 0,
+      `${path} (404 after redirects) has the nonce policy on every script${report(problems)}`,
+    );
+  }
+
+  // A form post without JavaScript renders the page again: same policy, nonce applied.
+  const page = '/en/custom-order';
+  const hidden = actionFields((await get(page)).body);
+  const posted = await postOrder(page, [['description', 'A blue cake']], { hidden });
+  const postProblems = cspProblems(posted.headers, posted.body);
+  check(
+    posted.status === 200 && postProblems.length === 0 && preparedMessage(posted.body) !== null,
+    `Server Action response (no JavaScript) has the nonce policy${report(postProblems)}`,
+  );
+
+  // Files: the no-script file policy; the image optimizer keeps its sandbox policy.
+  const html = (await get('/ar')).body;
+  const chunk = html.match(/src="(\/_next\/static\/[^"]+\.js)"/)?.[1];
+  for (const [label, path, expected] of [
+    ['built script', chunk, "default-src 'none'"],
+    ['public photo', '/images/products/kitkat-cake.jpg', "default-src 'none'"],
+    [
+      'optimized photo',
+      '/_next/image?url=%2Fimages%2Fproducts%2Fkitkat-cake.jpg&w=640&q=75',
+      'sandbox',
+    ],
+  ]) {
+    const res = await rawGet(path ?? '/missing-chunk');
+    const headers = new Map(Object.entries(res.headers));
+    const csp = String(headers.get('content-security-policy') ?? '');
+    check(
+      res.status === 200 &&
+        csp.includes(expected) &&
+        !csp.includes('nonce-') &&
+        headers.get('x-content-type-options') === 'nosniff',
+      `${label} has a single no-script policy (${csp.slice(0, 40)}) and nosniff`,
+    );
+  }
+
+  // A missing photo gets a short plain-text 404 under the file policy (app/images), not
+  // the script-drawn "page not found", which that policy would leave blank. Traversal
+  // attempts end there too, and nothing from the request is echoed.
+  // The same goes for /favicon.ico while the site has no icon: answered outside the
+  // proxy, so browsers' automatic requests cost no redirect and no rendered page. Not
+  // cached, so a file added later under the same name is found at once.
+  for (const path of [
+    '/images/products/no-such-photo.jpg',
+    '/images/..%2f..%2fprivate-assets%2freview%2fdesigns%2fspace-cake.jpg',
+    '/images/%3Cscript%3Ealert(1)%3C%2Fscript%3E.jpg',
+    '/favicon.ico',
+  ]) {
+    const res = await rawGet(path);
+    const body = res.body.toString('utf8');
+    const csp = String(res.headers['content-security-policy'] ?? '');
+    check(
+      res.status === 404 &&
+        res.contentType.startsWith('text/plain') &&
+        body === 'Not found\n' &&
+        csp.includes("default-src 'none'") &&
+        res.headers['cache-control'] === 'no-store' &&
+        res.headers['x-content-type-options'] === 'nosniff',
+      `${path} answers a plain, uncached 404 with the file policy (got ${res.status} ${res.contentType}, ${res.headers['cache-control']})`,
+    );
+  }
+
+  // A POST to an existing file fails inside Next.js's file server (before Phase 7 too,
+  // docs/deployment.md): it must stay a generic error with the security headers.
+  const filePost = await fetch(`${BASE}/images/products/kitkat-cake.jpg`, { method: 'POST' });
+  const filePostBody = await filePost.text();
+  check(
+    filePost.status >= 400 &&
+      filePostBody.length < 100 &&
+      !/<|node_modules|at \w+ \(|\.ts:\d|[A-Z]:\\/.test(filePostBody) &&
+      missingSecurityHeaders(filePost.headers).length === 0,
+    `a POST to a photo gets a generic error with the security headers (got ${filePost.status})`,
+  );
+
+  // The optimizer serves /images only, without query strings (images.localPatterns).
+  for (const url of [
+    '%2Fimages%2Fproducts%2Fkitkat-cake.jpg%3Fv%3D1',
+    '%2F_next%2Fstatic%2Fchunks%2Fx.js',
+    '%2Fen%2Fshop',
+  ]) {
+    const res = await rawGet(`/_next/image?url=${url}&w=640&q=75`);
+    check(
+      res.status >= 400 && !res.contentType.startsWith('image/'),
+      `image optimizer refuses ${decodeURIComponent(url)} (got ${res.status})`,
+    );
+  }
+
+  // A path with broken percent-encoding fails inside Next.js before the proxy and the
+  // header config run (framework behaviour, docs/deployment.md): the answer must still be
+  // a short generic text with no stack, path or markup.
+  const broken = await rawGet('/ar/%E0%A4%A');
+  const brokenBody = broken.body.toString('utf8');
+  check(
+    broken.status >= 400 &&
+      broken.contentType.startsWith('text/plain') &&
+      brokenBody.length < 100 &&
+      !/<|node_modules|at \w+ \(|\.ts:\d|[A-Z]:\\/.test(brokenBody),
+    `a path with broken percent-encoding gets a generic plain-text error (got ${broken.status}, ${brokenBody.length} bytes)`,
+  );
+
+  // Not sent by the app: HSTS belongs to the HTTPS host (docs/deployment.md).
+  check(
+    !homeHeaders.has('strict-transport-security'),
+    'no Strict-Transport-Security from the app (set by the HTTPS host)',
+  );
+}
+
 async function run() {
   console.log('Static output');
   const staticDir = join(app, '.next/static');
@@ -655,6 +1157,37 @@ async function run() {
       `/${locale} has the footer's WhatsApp and map links`,
     );
 
+    // Night mode (decision 0016): a switch in the header; the page arrives in the palette
+    // the visitor chose (theme cookie), follows the device without a choice, ignores any
+    // other cookie value, and the server never sets the cookie itself.
+    const night = messages[locale].Theme.night;
+    const toggle = res.body.match(/<button type="button" aria-pressed="(true|false)"[^>]*>/);
+    check(
+      toggle !== null &&
+        res.body.includes(`<span class="sr-only">${night}</span></button>`) &&
+        !htmlTag(res.body).includes('data-theme') &&
+        res.body.includes('class="palette-day '),
+      `/${locale} has the night-mode switch; without a choice it follows the device; the footer keeps the day palette`,
+    );
+    const themeProblems = [];
+    for (const [cookie, expected] of [
+      ['theme=dark', 'dark'],
+      ['theme=light', 'light'],
+      ['theme=blue', null],
+      ['theme=dark%22%3E%3Cscript%3E', null],
+    ]) {
+      const themed = await fetch(`${BASE}/${locale}/shop`, { headers: { cookie } });
+      const html = htmlTag(await themed.text());
+      const shown = html.match(/data-theme="([^"]*)"/)?.[1] ?? null;
+      if (themed.status !== 200 || shown !== expected)
+        themeProblems.push(`${cookie}: data-theme ${shown} (status ${themed.status})`);
+      if (themed.headers.get('set-cookie') !== null) themeProblems.push(`${cookie}: sets a cookie`);
+    }
+    check(
+      themeProblems.length === 0,
+      `/${locale}/shop arrives in the chosen palette (theme cookie), ignores other values and sets no cookie${report(themeProblems)}`,
+    );
+
     const missing = await get(`/${locale}/missing`);
     const title = messages[locale].NotFound.title;
     check(missing.status === 404, `/${locale}/missing answers 404 (got ${missing.status})`);
@@ -672,7 +1205,11 @@ async function run() {
   check(arFr.status === 404, `/ar/fr answers 404 (got ${arFr.status})`);
 
   await checkStorefrontPages();
+  await checkMenuPrices();
+  await checkAvailabilityCopy();
   await checkGalleryAndCustomOrder();
+  await checkInfoPagesAndLinks();
+  await checkContentSecurityPolicy();
 
   // Product and design cards use next/image: approved photos are optimized, while private
   // review files are never served, through the optimizer or directly.
@@ -714,11 +1251,22 @@ async function run() {
     '/images/%2e%2e/%2e%2e/private-assets/review/designs/space-cake.jpg',
     '/images/..%2f..%2fprivate-assets%2freview%2fdesigns%2fspace-cake.jpg',
   ]) {
-    const res = await rawGet(path);
-    const leaked = privateFiles.some((file) => res.body.length > 0 && res.body.equals(file));
+    // Since Phase 7 the proxy sees every page path, so a private path outside /images
+    // first gets the locale redirect (/x → /ar/x). The redirect must stay on this site,
+    // and where it leads must refuse too.
+    const first = await rawGet(path);
+    const location = String(first.headers.location ?? '');
+    const redirected = first.status === 307 && /^\/(ar|en)\//.test(location);
+    const res = redirected ? await rawGet(location) : first;
+    const leaked = [first, res].some((r) =>
+      privateFiles.some((file) => r.body.length > 0 && r.body.equals(file)),
+    );
     check(
-      res.status >= 400 && !res.contentType.startsWith('image/') && !leaked,
-      `refused, no private bytes: ${path} (got ${res.status} ${res.contentType || '-'})`,
+      (redirected || first.status >= 400) &&
+        res.status >= 400 &&
+        !res.contentType.startsWith('image/') &&
+        !leaked,
+      `refused, no private bytes: ${path} (got ${redirected ? `307 → ${res.status}` : res.status} ${res.contentType || '-'})`,
     );
   }
   console.log(

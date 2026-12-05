@@ -1,7 +1,7 @@
 # Content gaps and image review
 
-- **Last updated:** 2026-11-24 (Phase 2: content and images migrated)
-- **Source:** the La Porta Cake prototype on the Claude Design canvas, and information confirmed by the owner in conversation.
+- **Last updated:** 2026-11-27: the owner added the Turkish cake, sent photos for it and for petit four (section 4), and sent two menus with prices (section 7). Phase 2 migration: 2026-11-24.
+- **Source:** the La Porta Cake prototype on the Claude Design canvas, information confirmed by the owner in conversation, and the owner's two menus (section 7).
 - **Rule:** nothing in this file is invented. Items marked unconfirmed stay `null` or unpublished until the owner confirms them.
 
 ## 1. Verified business information (keep exactly)
@@ -19,11 +19,13 @@
 | Minimum lead time | At least one day before | Owner |
 | TikTok | Not used (not available in Jordan) | Owner |
 | Online payment | None. Orders are confirmed in chat. | Owner |
-| Flavour cakes | Ready in the shop, fixed price | Owner |
+| Flavour cakes | Ready in the shop, fixed price. Since 2026-11-27 the category is named «قوالب جاهزة» (shown in English as "Ready-made cakes"); its id and address stay `flavour-cakes` | Owner |
+| Prices, servings and units | 23 products: 22 from the two menus, and the caramel cake (section 7) | Owner's menus; the caramel cake's price in chat (2026-11-28) |
 | Sugar-paste and printed-photo cakes | Made to order from a customer photo ("I want one like this") | Owner |
 | Mini cakes | Made to order | Owner |
 | Revani, Despacito | New items, usually ready in the shop | Owner |
 | Petit four | Always available | Owner |
+| Turkish cake (كيكة تركية) | New item in Sweets, ready in the shop (added 2026-11-27) | Owner |
 | Cheesecake, mousse cake, muffins | Made to order only | Owner |
 | Maamoul | Seasonal | Owner |
 | Dessert trays | Removed from the site | Owner |
@@ -32,19 +34,19 @@
 
 | Item | Current handling | Needed from the owner |
 |---|---|---|
-| Prices for every product and design | `null`, shows "السعر عند الطلب / Price on request" | Price per product and size |
-| Sizes and servings | `null` | Size names and how many each serves |
+| Prices for the 7 products still without one, and for designs | `null`, shows "السعر عند الطلب / Price on request" | Price per product and size (section 7 lists them) |
+| Sizes and servings for those 7, and for the caramel cake | `null` | How many each serves |
 | Preparation time per product | Store default of one day | Lead time per product, if different |
 | Opening days | Shown as every day | Confirm Friday and holiday hours |
 | Delivery areas and fees | Not shown | Areas and fees |
 | Facebook page username | Messenger buttons open the Facebook page | Page username for a direct `m.me` link |
-| Shop story (About page) | Placeholder | Two or three lines of the real story |
+| Shop story (About page) | Not shown. Since 2026-12-05 the About page is built from confirmed facts only: what the shop makes and where, how ordering works, the shop photo | Two or three lines of the real story, to add to the page |
 | Ingredients and allergens | Placeholder | Per product, or a general note |
 | Payment methods | Placeholder | Cash, CliQ, deposit, or other |
 | Change and cancellation policy | Placeholder | Policy and deadline |
 | Maamoul season | Placeholder | When it is available |
 | Brand logo file | Not available; the prototype uses an arch mark and a text wordmark | Original logo file (vector or high-resolution PNG) |
-| Flavour cake names | Inferred from photos | Confirm the 12 names (section 3) |
+| Flavour cake names | Inferred from photos; the menus match 5 of the 12, and the owner named 3 more as menu cakes (section 7) | Confirm berry cake, strawberry and Oreo, and chocolate and cream, and whether the other site names should become the menu names |
 | Despacito photo | Assumed to be the chocolate dessert in a foil tray | Confirm |
 | Red velvet and chocolate slices | Assumed "ready" | Confirm availability |
 | Number and letter cakes | Assumed made to order (gallery) | Confirm |
@@ -71,15 +73,15 @@
 |---|---|---|---|---|
 | 83 | 56d678319f6f1dfb010beba51550f1ad | KitKat cake | OK | |
 | 87 | 51f86d6e09da5d435e97bf3917b0b592 | Lotus cake | OK | |
-| 84 | 717712e804eb5cad47be1b29131b5d03 | Strawberry red velvet | OK | |
+| 84 | 717712e804eb5cad47be1b29131b5d03 | Strawberry red velvet; since 2026-11-28 Royal strawberry cake | OK | |
 | 52 | 45b64b419894010cdc813c32d5a96770 | Fruit cake | OK | |
 | 5 | 76a2e14c6deb4343e5ce57c3bd0767c1 | Oreo cake | OK | |
 | 15 | bc27287fd2eab523cf5c452ed83b0dee | Caramel cake | OK | |
 | 36 | 4dbb9c40472beb84eddb8aaf25425b47 | Berry cake | OK | |
 | 2 | cd90b24fd3c98d228bf3378ec8a081ab | Chocolate cake | OK | |
-| 3 | 25db158a50252b3ec921eaf1842760f2 | Chocolate and nuts | OK | |
+| 3 | 25db158a50252b3ec921eaf1842760f2 | Chocolate and nuts; since 2026-11-28 Chocolate with Snickers | OK | |
 | 12 | 4da68e5b4ab836d8f176f86d989e7eb0 | Strawberry and Oreo | OK | |
-| 39 | 6144108409fee83996bf03f01510f2e4 | Chocolate and strawberry | OK | |
+| 39 | 6144108409fee83996bf03f01510f2e4 | Chocolate and strawberry; since 2026-11-28 Chocolate with Nutella | OK | |
 | 13 | 72d6fe8d97fa57b3b93ba60fc646b31f | Chocolate and cream | OK | |
 | 74 | 6e0b517fa3cedd16c24b46b541eb9d24 | Red velvet slices | OK | |
 | 78 | 28710a680fecffa4f84b688aef3648cd | Chocolate slices | OK | |
@@ -127,13 +129,22 @@
 
 | Product | Handling |
 |---|---|
-| Petit four | Intentional placeholder |
 | Cheesecake | Intentional placeholder |
 | Mousse cake | Intentional placeholder |
 | Muffins | Intentional placeholder |
 | Maamoul | Intentional placeholder |
+| The 8 products added from the menus (section 7) | Intentional placeholder; the menus have no usable product photos |
 
 No other product's photo is reused for these items.
+
+### Photos the owner sent after the prototype
+
+| Date | Product | File | Note |
+|---|---|---|---|
+| 2026-11-27 | Petit four | `/images/products/petit-four.jpg` (675×1200) | Several kinds on one tray; no people, names or watermarks |
+| 2026-11-27 | Turkish cake | `/images/products/turkish-cake.jpg` (900×1200) | Cut tray cake; no people, names or watermarks |
+
+The owner sent them in conversation and asked for them to be published, so they are approved. They are not prototype assets: `sourceAssetId` is `null`, and a test checks that these two are the only such photos. They were resized to 1200 px high and saved as JPEG in sRGB; the originals had no location or camera data. Their descriptions and prices come from the sweets menu (section 7).
 
 ## 5. Assets that cannot be exported or are not available
 
@@ -145,7 +156,7 @@ No other product's photo is reused for these items.
 | HEIC (41) and DNG (24) originals in `D:\Pictures\Cake Photos` | Not converted; no converter for these formats is installed |
 | Videos (6 MP4) | Not used in V1 |
 | Instagram prefilled message | Not possible (platform limitation); the copy-summary button remains |
-| Embedded map | Not used (decision 0007) |
+| Embedded map | On the contact page since 2026-11-28, from the embed code the owner sent (decision 0015). Its labels are in Arabic on the English page too |
 
 ## 6. Phase 2 migration results
 
@@ -168,7 +179,7 @@ Each image keeps its prototype asset id. Pending images live outside anything th
 
 ### Track B
 
-The 5 products in section 4 have `images: []` and will use the placeholder component. No other photo is assigned to them; a test enforces this. Together with Despacito, 6 products currently show the placeholder.
+The 5 products in section 4 have `images: []` and will use the placeholder component. No other photo is assigned to them; a test enforces this. Together with Despacito, 6 products currently show the placeholder. (Since 2026-11-27, petit four has the owner's photo, so 5 products show it: Despacito and the 4 in section 4.)
 
 ### Content decisions made during migration
 
@@ -191,3 +202,74 @@ These were written during the prototype from the photos or as general wording. T
 - FAQ "Is Ready guaranteed?": availability is updated by hand during the day.
 - FAQ "When do seasonal desserts come out?": "We announce them on Instagram."
 - All 30 design titles (descriptive names written for the gallery).
+
+## 7. Price sources: the owner's menus (2026-11-27)
+
+The owner sent two menus as PDFs. Every price, serving count and unit on the site comes from them, except the caramel cake's price, which the owner gave in chat; each size records its source in `source`. Prices are in Jordanian dinars (JOD), as printed. The PDFs are not in Git; they stay on the owner's computer.
+
+| Menu | File | Size | SHA-256 |
+|---|---|---|---|
+| Cake templates «منيو قوالب الكيك المميز» (1 page) | `D:\Downloads\منيو قوالب الكيك المميز (1).pdf` | 14,172,111 bytes | `7f8ffe1fd2695416703a1613eb19e0a09591af0cdab999c33a6f2f042269339b` |
+| Sweets «قائمة الحلويات الفاخرة» (2 pages) | `D:\Downloads\قائمة الحلويات الفاخرة (10).pdf` | 9,990,651 bytes | `6829c05a337894b5f7a763178bdbf4655296e5701a735b9ab1487facc1b1c02b` |
+
+The text was read from the PDFs themselves (it is stored in reverse order and was put back in reading order), and every row was compared with the owner's list in conversation; they agree.
+
+### Cake templates (category «قوالب جاهزة»; sizes are serving counts)
+
+| Menu row | Servings: price | Product on the site |
+|---|---|---|
+| شوكولاتة بالنوتيلا | 12: 9 | `chocolate-and-strawberry` (existing, ready; the owner's match, 2026-11-28) |
+| شوكولاتة بالسنيكرز | 12: 10 | `chocolate-and-nuts` (existing, ready; the owner's match, 2026-11-28) |
+| شوكولاتة شوكليت شيب | 12: 9; 10: 7 | `chocolate-chip` (new, preorder), two sizes |
+| قالب الكتكات | 12: 10 | `kitkat-cake` (existing, ready) |
+| الفانيلا باللوتس | 12: 10 | `lotus-cake` (existing, ready) |
+| قالب السوس | 12: 9 | `sous-cake` (new, preorder). The owner confirmed this exact name; the English shows it as "Al-Sous cake", not translated |
+| قالب الفواكه | 12: 9 | `fruit-cake` (existing, ready) |
+| قالب الفراولة الملكي | 12: 9 | `strawberry-red-velvet` (existing, ready; the owner's match, 2026-11-28). The menu prints this row twice, identically: one product |
+| قالب التشيز كيك | 12: 15 | `cheesecake` (existing, still preorder), moved from Sweets to this category |
+| قالب الأوريو / قالب أوريو | 10: 7; 8: 6 | `oreo-cake` (existing, ready), two sizes |
+| فانيلا بالفراولة / قالب فانيلا بالفراولة | 10: 7; 8: 6 | `vanilla-strawberry` (new, preorder), two sizes |
+| قالب شوكولاتة | 8: 6 | `chocolate-cake` (existing, ready) |
+
+### Sweets (price per unit)
+
+| Menu row | Price | Product on the site |
+|---|---|---|
+| قطايف طازجة | 1.40 per kg | `fresh-qatayef` (new, ready) |
+| تشكيلة بيتي فور | 7.00 per kg | `petit-four` (existing, ready) |
+| كيكة تركية (تريليتشا) | 5.00 per kg | `turkish-cake` (existing, ready); name updated to the menu's |
+| ديسباسيتو كيك | 1.50 per piece | `despacito` (existing, ready) |
+| ريفاني كيك | 1.50 per piece | `orange-revani` (existing, ready) |
+| كاسات تشيز كيك / موس | 1.50 per cup | `cheesecake-mousse-cups` (new, ready) |
+| تشيز كيك توت أزرق | 1.25 per piece | `blueberry-cheesecake` (new, ready) |
+| كيكة ريد فيلڤت | 1.25 per piece | `red-velvet-slices` (existing, ready) |
+| موس كيك فانيلا | 1.25 per piece | `vanilla-mousse-cake` (new, ready) |
+| موس كيك شوكولاتة | 1.25 per piece | `chocolate-mousse-cake` (new, ready) |
+| معمول بالفستق الحلبي، بالجوز، بالتمر | — | Not added (seasonal, by the owner's instruction). The existing `maamoul` item is unchanged |
+
+### How the menus were applied
+
+- Existing products were updated, not duplicated, where the menu names the same item. Their names, photos, availability and order are kept. The Turkish cake takes the menu's full name.
+- The new products are listed after the existing ones (sort 24 to 32), so no existing item moves. The seasonal `maamoul` keeps its exact record, including sort 21.
+
+### The owner's answers in chat (2026-11-28)
+
+- **Three menu cakes are the shop's own photographed cakes:** strawberry red velvet is قالب الفراولة الملكي, chocolate and nuts is شوكولاتة بالسنيكرز, and chocolate and strawberry is the Nutella cake at 9 JOD (شوكولاتة بالنوتيلا). Each pair is now one product. The photographed product keeps its address (`slug`), photo, place in the list and "ready". It takes the menu's name, description and price, and its photo's alt text takes the new name. The menu copies (`royal-strawberry`, `chocolate-snickers`, `chocolate-nutella`, sort 22, 23 and 26) are removed.
+- **Caramel cake: 6 JOD.** Recorded for the whole cake with source "Owner, confirmed in chat 2026-11-28". The owner did not say how many it serves, so no serving count is shown.
+- Their old addresses stay, so `/products/chocolate-and-strawberry` now shows the Nutella cake. The site is not public yet, so no redirect is needed.
+- Descriptions: an empty description takes the menu's own text, word for word, translated into English. Existing descriptions are kept: the KitKat cake and red velvet slices keep their prototype text, and the orange revani its owner-confirmed one.
+- Chocolate chip and vanilla strawberry have no description: the menu describes each of their two sizes differently, and no single text from the menu fits the product. The owner can choose one.
+- No size names were invented: a size is its serving count ("serves 12"), and a sweet's price is per kg, piece or cup.
+
+### Still open for the owner
+
+- **Possible matches the menus do not name exactly.** Their photos look like these menu items, but the site's names were inferred from photos. Confirm and the two can be merged, which would give the menu item its photo:
+  - Berry cake (purple coating with sweets): قالب السوس?
+  - Chocolate and cream (chocolate shavings): شوكولاتة شوكليت شيب?
+  - Strawberry and Oreo (red coating, Oreo): فانيلا بالفراولة?
+  - Chocolate slices: موس كيك شوكولاتة?
+  - Mousse cake (made to order): the same as the two mousse cakes per piece?
+- **Still "Price on request" (7):** berry cake, strawberry and Oreo, chocolate and cream, chocolate slices, mousse cake, muffins, maamoul.
+- **Ready-made cakes copy (reworded 2026-11-27):** the category description, its home-page note and the home featured lede said every cake is in the shop every day, but the new templates are made to order. They now say some cakes are in the shop and some are made to order; the featured lede says the cakes it shows are in the shop and others are made to order. The home intro under the headline now says some flavour cakes are in the shop every day and others are on preorder (the badge word «طلب مسبق» / "Preorder"). Availability itself is unchanged. The owner may want different wording. `content.test.ts` and `scripts/check-routes.mjs` check that copy which says a category is in the shop also names what is made to order, whenever the category has both.
+- **Menu names vs site names:** قالب الكتكات / كيكة كيت كات, الفانيلا باللوتس / كيكة لوتس, قالب الفواكه / كيكة الفواكه, قالب الأوريو / كيكة أوريو, قالب شوكولاتة / كيكة شوكولاتة, قالب التشيز كيك / تشيز كيك, تشكيلة بيتي فور / بيتي فور, ديسباسيتو كيك / ديسباسيتو, ريفاني كيك / ريفاني بالبرتقال, كيكة ريد فيلڤت / قطع ريد فيلفيت. The site names are kept until the owner chooses.
+- **Photos** for the 8 new products.

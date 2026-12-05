@@ -23,12 +23,13 @@ beforeEach(() => setPathname('/'));
 const imgSrc = (img: HTMLElement) => decodeURIComponent(img.getAttribute('src') ?? '');
 
 describe('ProductCard', () => {
-  it('links to the product page and shows category, name, availability and price', () => {
-    renderWithLocale(<ProductCard product={product()} category={flavourCakes} />, 'ar');
+  it('links to the product page and shows name, availability and price, without a category line', () => {
+    renderWithLocale(<ProductCard product={product()} />, 'ar');
     const card = screen.getByRole('link');
     expect(card).toHaveAttribute('href', '/current/products/lotus-cake');
     expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('كيكة لوتس');
-    expect(card).toHaveTextContent('كيك بالنكهات');
+    // The owner asked for no category line under the photo (2026-12-04).
+    expect(card).not.toHaveTextContent(flavourCakes.name.ar);
     expect(card).toHaveTextContent('جاهز');
     expect(card).toHaveTextContent('السعر عند الطلب');
   });
@@ -64,14 +65,60 @@ describe('ProductCard', () => {
           label: { ar: 'صغير', en: 'Small' },
           servings: null,
           priceJod: 12.5,
+          unit: null,
           source: 'owner, 2026-11-24',
           isDefault: true,
         },
       ],
     });
     renderWithLocale(<ProductCard product={priced} />, 'ar');
-    expect(screen.getByRole('link')).toHaveTextContent('12.5');
+    expect(screen.getByRole('link')).toHaveTextContent('12.50');
     expect(screen.getByRole('link').textContent).not.toMatch(/[٠-٩]/);
+  });
+
+  // Intl wraps the Arabic currency in right-to-left marks and puts a no-break space before
+  // it; the words around it are what matter here.
+  const plain = (text: string | null | undefined) =>
+    text?.replace(/[\u200e\u200f\u061c]/g, '').replace(/\s+/g, ' ');
+  const menuSize = (servings: number | null, priceJod: number, unit: 'kg' | 'cup' | null) => ({
+    id: unit ? `per-${unit}` : `serves-${servings}`,
+    label: null,
+    servings,
+    priceJod,
+    unit,
+    source: 'Owner menu',
+    isDefault: false,
+  });
+
+  it('shows each size with the people it serves (both languages)', () => {
+    const twoSizes = product({ variants: [menuSize(8, 6, null), menuSize(12, 9, null)] });
+    const { unmount } = renderWithLocale(<ProductCard product={twoSizes} />, 'ar');
+    const prices = [...screen.getByRole('link').querySelectorAll('[data-price]')].map((p) =>
+      plain(p.textContent),
+    );
+    expect(prices).toEqual(['6 د.أ.، يكفي 8 أشخاص', '9 د.أ.، يكفي 12 شخص']);
+    unmount();
+    renderWithLocale(<ProductCard product={twoSizes} />, 'en');
+    // Screen readers hear the two sizes apart.
+    expect(screen.getByRole('link')).toHaveAccessibleDescription(
+      /^Ready JOD\s6, serves 8 JOD\s9, serves 12$/,
+    );
+  });
+
+  it('shows the unit a price buys (both languages)', () => {
+    const perKg = product({ variants: [menuSize(null, 7, 'kg')] });
+    const { unmount } = renderWithLocale(<ProductCard product={perKg} />, 'ar');
+    expect(plain(screen.getByRole('link').querySelector('[data-price]')?.textContent)).toBe(
+      '7 د.أ. للكيلو',
+    );
+    unmount();
+    renderWithLocale(
+      <ProductCard product={product({ variants: [menuSize(null, 1.5, 'cup')] })} />,
+      'en',
+    );
+    expect(screen.getByRole('link').querySelector('[data-price]')?.textContent).toMatch(
+      /^JOD\s1\.50 per cup$/,
+    );
   });
 
   it.each<Availability>(['ready', 'preorder', 'unavailable', 'seasonal'])(
@@ -85,11 +132,11 @@ describe('ProductCard', () => {
     },
   );
 
-  it('is announced by the product name, with category, availability and price as its description', () => {
-    renderWithLocale(<ProductCard product={product()} category={flavourCakes} />, 'ar');
+  it('is announced by the product name, with availability and price as its description', () => {
+    renderWithLocale(<ProductCard product={product()} />, 'ar');
     const card = screen.getByRole('link', { name: 'كيكة لوتس' });
     expect(card).toHaveAccessibleName('كيكة لوتس');
-    expect(card).toHaveAccessibleDescription('كيك بالنكهات جاهز السعر عند الطلب');
+    expect(card).toHaveAccessibleDescription('جاهز السعر عند الطلب');
   });
 
   it('keeps the name first for a product without a photo, in English too', () => {

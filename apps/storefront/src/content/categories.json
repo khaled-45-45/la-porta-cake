@@ -3,12 +3,12 @@
     "id": "flavour-cakes",
     "slug": "flavour-cakes",
     "name": {
-      "ar": "كيك بالنكهات",
-      "en": "Flavour cakes"
+      "ar": "قوالب جاهزة",
+      "en": "Ready-made cakes"
     },
     "description": {
-      "ar": "جاهز بالفاترينة كل يوم، وسعره ثابت. تعال خده من المحل، أو اطلبه على واتساب ومنجهّزلك ياه.",
-      "en": "Ready in the shop window every day, at a fixed price. Pick one up from the shop, or order on WhatsApp and we’ll have it ready."
+      "ar": "منها جاهز بالفاترينة كل يوم، ومنها بنعمله على الطلب، وسعرها ثابت. الجاهز تعال خده من المحل أو اطلبه على واتساب، واللي عليه «طلب مسبق» احجزه قبل موعد الاستلام.",
+      "en": "Some are ready in the shop window every day and some we make to order, all at a fixed price. Pick up a ready cake from the shop or order it on WhatsApp; book a cake marked Preorder before your pickup day."
     },
     "layout": "flavour-wall",
     "sort": 0

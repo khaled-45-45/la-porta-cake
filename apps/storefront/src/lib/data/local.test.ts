@@ -10,8 +10,8 @@ describeRepositoryContract('local JSON', () => createLocalRepositories());
 describe('local repositories: real content', () => {
   const repos = createLocalRepositories();
 
-  it('return the 21 active products and the 16 published designs', async () => {
-    expect(await repos.catalog.listProducts()).toHaveLength(21);
+  it('return the 29 active products and the 16 published designs', async () => {
+    expect(await repos.catalog.listProducts()).toHaveLength(29);
     expect(await repos.designs.listDesigns()).toHaveLength(16);
     expect(await repos.catalog.listCategories()).toHaveLength(2);
     expect(await repos.designs.listOccasions()).toHaveLength(6);
@@ -21,7 +21,7 @@ describe('local repositories: real content', () => {
     const products = await repos.catalog.listProducts();
     const designs = await repos.designs.listDesigns();
     const images = [...products.flatMap((p) => p.images), ...designs.map((d) => d.image)];
-    expect(images).toHaveLength(31);
+    expect(images).toHaveLength(39);
     expect(images.every((i) => i.review.status === 'approved')).toBe(true);
     expect(images.some((i) => i.src.startsWith('private-assets'))).toBe(false);
     expect(await repos.designs.getDesignBySlug('cartoon-character-batman')).toBeNull();
