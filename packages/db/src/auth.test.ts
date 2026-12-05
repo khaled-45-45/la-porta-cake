@@ -85,6 +85,28 @@ describe('sign-in and sessions', () => {
     ).toBe(true);
   });
 
+  it('counts wrong passwords sent at the same moment', async () => {
+    await createUser(db, null, {
+      email: 'burst@example.test',
+      name: 'Burst',
+      role: 'staff',
+      password: 'burst-password-1',
+    });
+    const now = new Date('2026-12-05T12:00:00Z');
+    const attempts = 20;
+    const results = await Promise.all(
+      Array.from({ length: attempts }, (_, i) =>
+        signIn(db, { email: 'burst@example.test', password: `wrong-password-${i}` }, now),
+      ),
+    );
+    const reasons = results.map((r) => (r.ok ? 'ok' : r.reason));
+    expect(reasons.filter((r) => r === 'invalid')).toHaveLength(MAX_FAILURES);
+    expect(reasons.filter((r) => r === 'locked')).toHaveLength(attempts - MAX_FAILURES);
+    expect(
+      await signIn(db, { email: 'burst@example.test', password: 'burst-password-1' }, now),
+    ).toEqual({ ok: false, reason: 'locked' });
+  });
+
   it('signs out a deactivated account and refuses its sign-in', async () => {
     const owner = await createUser(db, null, {
       email: 'boss@example.test',
