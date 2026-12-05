@@ -182,14 +182,11 @@ export function Notice({ result }: { result: ActionResult | null }) {
     <div role="alert" className="bg-danger-soft text-danger rounded-field px-3 py-2 text-sm">
       <p>{result.error}</p>
       {result.issues && result.issues.length > 0 && (
-        <details className="mt-1">
-          <summary className="cursor-pointer text-xs">التفاصيل</summary>
-          <ul className="mt-1 list-inside list-disc text-xs" dir="ltr">
-            {result.issues.map((issue) => (
-              <li key={issue}>{issue}</li>
-            ))}
-          </ul>
-        </details>
+        <ul className="mt-1 list-inside list-disc">
+          {result.issues.map((issue) => (
+            <li key={issue}>{issue}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
@@ -225,3 +222,30 @@ export function toOptional(value: LocalizedValue): LocalizedValue | null {
 }
 
 export const EMPTY_TEXT: LocalizedValue = { ar: '', en: '' };
+
+/**
+ * Text on the site is shown in both languages, so it is filled in both or (when optional)
+ * in neither. Returns what to tell the user, or null when the value is fine.
+ */
+export function bilingualProblem(
+  label: string,
+  value: LocalizedValue,
+  optional = false,
+): string | null {
+  const ar = value.ar.trim() !== '';
+  const en = value.en.trim() !== '';
+  if (ar && en) return null;
+  if (!ar && !en) return optional ? null : `${label}: اكتبه بالعربي والإنجليزي.`;
+  const missing = ar ? 'بالإنجليزي' : 'بالعربي';
+  return optional
+    ? `${label}: اكتبه ${missing} كمان، أو امسحه من الثنتين.`
+    : `${label}: اكتبه ${missing} كمان.`;
+}
+
+/** Shows the problems found before saving, in the same place as save errors. */
+export function problemsResult(problems: (string | null)[]) {
+  const issues = problems.filter((p): p is string => p !== null);
+  return issues.length > 0
+    ? { ok: false as const, error: 'ما انحفظ، في حقول لازم تتصلّح:', issues }
+    : null;
+}

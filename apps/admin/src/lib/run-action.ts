@@ -4,11 +4,12 @@ import { ForbiddenError, StoreError, type SessionUser } from '@la-porta/db';
 import { revalidatePath } from 'next/cache';
 
 import type { ActionResult } from './action-result';
+import { translateIssue } from './issues';
 import { refreshStorefront } from './revalidate';
 import { getCurrentUser } from './session';
 
 const STORE_MESSAGES: Record<StoreError['code'], string> = {
-  invalid: 'في بيانات ناقصة أو غير صحيحة. راجع الحقول وجرّب مرة ثانية.',
+  invalid: 'ما انحفظ، في حقول لازم تتصلّح:',
   exists: 'المعرّف أو الرابط (slug) مستخدم من قبل. اختار واحد ثاني.',
   'not-found': 'ما لقينا هذا العنصر. يمكن انحذف من شاشة ثانية.',
   'in-use': 'ما بنقدر نحذفه لأنه مستخدم بعناصر ثانية. انقلها أو احذفها أول.',
@@ -30,7 +31,11 @@ export async function runAction(
       return { ok: false, error: 'حسابك ما عنده صلاحية لهذا التعديل.' };
     }
     if (error instanceof StoreError) {
-      return { ok: false, error: STORE_MESSAGES[error.code], issues: error.issues };
+      return {
+        ok: false,
+        error: STORE_MESSAGES[error.code],
+        issues: error.issues.map(translateIssue),
+      };
     }
     if (error instanceof UserFacingError) return { ok: false, error: error.message };
     console.error(error);

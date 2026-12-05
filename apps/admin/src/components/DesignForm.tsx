@@ -9,6 +9,7 @@ import { DECORATION, photoSrc } from '@/lib/labels';
 
 import { PhotoUpload } from './PhotoUpload';
 import {
+  bilingualProblem,
   Button,
   Card,
   Checkbox,
@@ -17,6 +18,7 @@ import {
   Input,
   LocalizedFields,
   Notice,
+  problemsResult,
   Select,
   toSlug,
   useAction,
@@ -50,8 +52,14 @@ export function DesignForm({
   const pendingPhoto = image?.review.status === 'pending';
 
   const save = () => {
-    if (!image) {
-      setResult({ ok: false, error: 'ارفع صورة التصميم أول.' });
+    const problem = problemsResult([
+      image ? null : 'الصورة: ارفع صورة التصميم أول.',
+      bilingualProblem('العنوان', title),
+      slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
+      occasionIds.length === 0 ? 'المناسبات: اختار وحدة على الأقل.' : null,
+    ]);
+    if (problem || !image) {
+      setResult(problem);
       return;
     }
     const record: Design = {

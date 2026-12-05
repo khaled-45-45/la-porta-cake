@@ -6,7 +6,17 @@ import { useState } from 'react';
 
 import { saveFaqAction } from '@/app/actions';
 
-import { Button, Card, EMPTY_TEXT, LocalizedFields, Notice, toOptional, useAction } from './ui';
+import {
+  bilingualProblem,
+  Button,
+  Card,
+  EMPTY_TEXT,
+  LocalizedFields,
+  Notice,
+  problemsResult,
+  toOptional,
+  useAction,
+} from './ui';
 
 interface ItemDraft {
   id: string;
@@ -30,7 +40,7 @@ export function FaqEditor({ faq }: { faq: FaqGroup[] }) {
       items: g.items.map((i) => ({ ...i, answer: i.answer ?? EMPTY_TEXT })),
     })),
   );
-  const { pending, result, run } = useAction();
+  const { pending, result, run, setResult } = useAction();
 
   const updateGroup = (gi: number, change: Partial<GroupDraft>) =>
     setGroups((list) => list.map((g, i) => (i === gi ? { ...g, ...change } : g)));
@@ -47,6 +57,20 @@ export function FaqEditor({ faq }: { faq: FaqGroup[] }) {
   };
 
   const save = () => {
+    const problem = problemsResult(
+      groups.flatMap((g, gi) => [
+        bilingualProblem(`المجموعة ${gi + 1}: العنوان`, g.title),
+        ...g.items.flatMap((item, ii) => [
+          bilingualProblem(`المجموعة ${gi + 1}: السؤال ${ii + 1}`, item.question),
+          bilingualProblem(`المجموعة ${gi + 1}: جواب السؤال ${ii + 1}`, item.answer, true),
+        ]),
+        g.items.length === 0 ? `المجموعة ${gi + 1}: لازم يكون فيها سؤال واحد على الأقل.` : null,
+      ]),
+    );
+    if (problem) {
+      setResult(problem);
+      return;
+    }
     const record: FaqGroup[] = groups.map((g) => ({
       id: g.id,
       title: g.title,
