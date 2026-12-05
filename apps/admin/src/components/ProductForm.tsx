@@ -18,6 +18,8 @@ import {
   LocalizedFields,
   Notice,
   Select,
+  bilingualProblem,
+  problemsResult,
   toOptional,
   toSlug,
   useAction,
@@ -43,8 +45,19 @@ const toDraft = (v: ProductVariant): VariantDraft => ({
 
 const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(value));
 
-const fromDraft = (v: VariantDraft): ProductVariant => ({
-  id: v.id || toSlug(v.label.en),
+/** A size row the user added but never filled in. */
+const isBlank = (v: VariantDraft) =>
+  !v.id && [v.label.ar, v.label.en, v.servings, v.price, v.source].every((f) => f.trim() === '');
+
+const fromDraft = (v: VariantDraft, index: number, all: VariantDraft[]): ProductVariant => ({
+  // New sizes get an id from the English name, or "size-N" when that gives nothing usable.
+  id:
+    v.id ||
+    (() => {
+      const base = toSlug(v.label.en) || `size-${index + 1}`;
+      const taken = all.some((o, i) => i !== index && (o.id || toSlug(o.label.en)) === base);
+      return taken ? `${base}-${index + 1}` : base;
+    })(),
   label: v.label,
   servings: numberOrNull(v.servings),
   priceJod: numberOrNull(v.price),
@@ -84,7 +97,7 @@ export function ProductForm({
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [variants, setVariants] = useState<VariantDraft[]>(product?.variants.map(toDraft) ?? []);
   const [images, setImages] = useState<ImageRef[]>(product?.images ?? []);
-  const { pending, result, run } = useAction();
+  const { pending, result, run, setResult } = useAction();
 
   const updateVariant = (index: number, change: Partial<VariantDraft>) =>
     setVariants((list) =>
@@ -94,6 +107,22 @@ export function ProductForm({
     );
 
   const save = () => {
+    const filled = variants.filter((v) => !isBlank(v));
+    const problem = problemsResult([
+      bilingualProblem('الاسم', name),
+      bilingualProblem('الوصف', description, true),
+      slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
+      ...filled.flatMap((v, i) => [
+        bilingualProblem(`الحجم ${i + 1}: اسم الحجم`, v.label),
+        (v.price.trim() !== '' || v.servings.trim() !== '') && v.source.trim() === ''
+          ? `الحجم ${i + 1}: اكتب مين أكّد السعر ومتى (المصدر).`
+          : null,
+      ]),
+    ]);
+    if (problem) {
+      setResult(problem);
+      return;
+    }
     const record: Product = {
       id: product?.id ?? slug,
       slug,
@@ -102,7 +131,7 @@ export function ProductForm({
       description: toOptional(description),
       availability,
       prepLeadHours: numberOrNull(leadHours),
-      variants: variants.map(fromDraft),
+      variants: filled.map(fromDraft),
       images,
       sort: Number(sort),
       isActive,
@@ -111,7 +140,10 @@ export function ProductForm({
       () => saveProductAction(creating ? 'create' : 'update', record),
       () => {
         if (creating) router.push(`/products/${record.id}`);
-        else router.refresh();
+        else {
+          setVariants(filled);
+          router.refresh();
+        }
       },
     );
   };

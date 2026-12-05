@@ -22,6 +22,8 @@ import {
   LocalizedFields,
   Notice,
   Select,
+  bilingualProblem,
+  problemsResult,
   toOptional,
   toSlug,
   useAction,
@@ -33,6 +35,7 @@ function RecordPanel({
   open,
   children,
   onSave,
+  check,
   onDelete,
   saveLabel,
 }: {
@@ -40,11 +43,18 @@ function RecordPanel({
   open?: boolean;
   children: React.ReactNode;
   onSave: () => Promise<ActionResult>;
+  /** Problems to fix before saving; nothing is sent while there are any. */
+  check?: () => (string | null)[];
   onDelete?: { confirm: string; run: () => Promise<ActionResult> };
   saveLabel: string;
 }) {
   const router = useRouter();
-  const { pending, result, run } = useAction();
+  const { pending, result, run, setResult } = useAction();
+  const save = () => {
+    const problem = problemsResult(check?.() ?? []);
+    if (problem) setResult(problem);
+    else run(onSave, () => router.refresh());
+  };
   return (
     <details open={open} className="rounded-card border border-line bg-paper">
       <summary className="cursor-pointer px-4 py-3 font-medium">{title}</summary>
@@ -52,7 +62,7 @@ function RecordPanel({
         {children}
         <Notice result={result} />
         <div className="flex flex-wrap gap-2">
-          <Button disabled={pending} onClick={() => run(onSave, () => router.refresh())}>
+          <Button disabled={pending} onClick={save}>
             {pending ? 'عم يحفظ…' : saveLabel}
           </Button>
           {onDelete && (
@@ -128,6 +138,11 @@ function CategoryPanel({ category, nextSort }: { category: Category | null; next
       title={creating ? '+ قسم جديد' : category.name.ar}
       saveLabel={creating ? 'إضافة القسم' : 'حفظ'}
       onSave={() => saveCategoryAction(creating ? 'create' : 'update', record())}
+      check={() => [
+        bilingualProblem('الاسم', name),
+        bilingualProblem('الوصف', description, true),
+        slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
+      ]}
       onDelete={
         creating
           ? undefined
@@ -194,6 +209,10 @@ function OccasionPanel({ occasion, nextSort }: { occasion: Occasion | null; next
       title={creating ? '+ مناسبة جديدة' : occasion.name.ar}
       saveLabel={creating ? 'إضافة المناسبة' : 'حفظ'}
       onSave={() => saveOccasionAction(creating ? 'create' : 'update', record())}
+      check={() => [
+        bilingualProblem('الاسم', name),
+        slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
+      ]}
       onDelete={
         creating
           ? undefined

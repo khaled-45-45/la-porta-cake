@@ -8,6 +8,7 @@ import { saveSettingsAction } from '@/app/actions';
 import { DAYS } from '@/lib/labels';
 
 import {
+  bilingualProblem,
   Button,
   Card,
   Checkbox,
@@ -16,6 +17,7 @@ import {
   Input,
   LocalizedFields,
   Notice,
+  problemsResult,
   Select,
   toOptional,
   useAction,
@@ -33,7 +35,7 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
   const [s, setS] = useState(settings);
   const [areas, setAreas] = useState(settings.delivery.areas ?? EMPTY_TEXT);
   const [fees, setFees] = useState(settings.delivery.fees ?? EMPTY_TEXT);
-  const { pending, result, run } = useAction();
+  const { pending, result, run, setResult } = useAction();
   const set = <K extends keyof StoreSettings>(key: K, value: StoreSettings[K]) =>
     setS((current) => ({ ...current, [key]: value }));
   const setHours = (index: number, change: Partial<OpeningHours>) =>
@@ -43,6 +45,15 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
     );
 
   const save = () => {
+    const problem = problemsResult([
+      bilingualProblem('العنوان', s.address),
+      bilingualProblem('مناطق التوصيل', areas, true),
+      bilingualProblem('أجور التوصيل', fees, true),
+    ]);
+    if (problem) {
+      setResult(problem);
+      return;
+    }
     const record: StoreSettings = {
       ...s,
       delivery: { ...s.delivery, areas: toOptional(areas), fees: toOptional(fees) },
