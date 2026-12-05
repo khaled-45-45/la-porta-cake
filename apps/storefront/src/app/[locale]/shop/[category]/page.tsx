@@ -12,8 +12,11 @@ interface PageProps {
   params: Promise<{ locale: string; category: string }>;
 }
 
-/** Every category is built ahead of time; any other slug answers "page not found". */
-export const dynamicParams = false;
+/**
+ * Every category is built ahead of time. One added later from the dashboard is built on
+ * its first visit (decision 0014); any other slug answers "page not found".
+ */
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return (await categorySlugs(getRepositories())).map((category) => ({ category }));

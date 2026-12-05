@@ -17,3 +17,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0011](0011-self-hosted-fonts.md) | Self-hosted fonts | Approved | 2026-11-25 |
 | [0012](0012-locale-redirect-and-detection.md) | Temporary root redirect and no language detection | Approved | 2026-11-25 |
 | [0013](0013-custom-order-inquiries-over-whatsapp.md) | Custom-order inquiries prepared on the server, sent over WhatsApp | Proposed | 2026-11-26 |
+| [0014](0014-dashboard-and-postgres.md) | Dashboard and PostgreSQL, without a separate API | Proposed | 2026-12-05 |

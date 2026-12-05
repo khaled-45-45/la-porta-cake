@@ -2,13 +2,15 @@
 
 Website for La Porta Cake, a cake shop in Al-Tatweer Al-Hadari, Russeifa, Zarqa, Jordan.
 
-**Status:** Phase 1 (scaffold). The workspace, shared config, domain package and an empty Next.js storefront are in place. Pages and content arrive in later phases.
+**Status:** V1 storefront built (phases 1–6). V2 adds a dashboard and a PostgreSQL database (decision 0014).
 
 ## Workspace
 
 | Package | Path | Purpose |
 |---|---|---|
 | `@la-porta/storefront` | `apps/storefront` | Next.js public website |
+| `@la-porta/admin` | `apps/admin` | Next.js dashboard (Arabic): products, prices, gallery, settings, accounts |
+| `@la-porta/db` | `packages/db` | PostgreSQL schema, migrations, seed, repositories, dashboard writes, accounts |
 | `@la-porta/domain` | `packages/domain` | Schemas, types and pure business functions |
 | `@la-porta/config` | `packages/config` | Shared TypeScript, ESLint and Prettier settings |
 
@@ -24,6 +26,23 @@ pnpm test             # Vitest
 pnpm build            # production build
 pnpm check            # all of the above in order
 ```
+
+## Dashboard and database
+
+The storefront reads the JSON files by default. To run it from the database with the dashboard:
+
+```sh
+cp .env.example .env.local     # then set DATA_SOURCE=db and a REVALIDATE_SECRET
+pnpm db:dev                    # local PostgreSQL (PGlite) on port 5433; keep it running
+pnpm db:migrate                # create the tables
+pnpm db:seed --yes             # copy the JSON content into the database
+pnpm db:create-owner -- --email you@example.com --name "Your name"   # asks for a password
+pnpm dev                       # storefront: http://localhost:3000
+pnpm dev:admin                 # dashboard:  http://localhost:3300
+```
+
+Changing the database: edit `packages/db/src/schema.ts`, run `pnpm db:generate`, then `pnpm db:migrate`.
+For production you need a Neon database, a Vercel Blob store for photos and a shared `REVALIDATE_SECRET` (decision 0014).
 
 ## Requirements
 
