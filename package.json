@@ -2,7 +2,7 @@
   "name": "la-porta-cake",
   "version": "0.0.0",
   "private": true,
-  "description": "La Porta Cake: public storefront (V1), with admin and API planned for V2.",
+  "description": "La Porta Cake: public storefront, dashboard and PostgreSQL database.",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {
@@ -19,7 +19,13 @@
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:routes",
     "verify:review-assets": "node scripts/verify-review-assets.mjs",
-    "test:routes": "node scripts/check-routes.mjs"
+    "test:routes": "node scripts/check-routes.mjs",
+    "dev:admin": "pnpm --filter @la-porta/admin dev",
+    "db:dev": "pnpm --filter @la-porta/db db:dev",
+    "db:generate": "pnpm --filter @la-porta/db db:generate",
+    "db:migrate": "pnpm --filter @la-porta/db db:migrate",
+    "db:seed": "pnpm --filter @la-porta/db db:seed",
+    "db:create-owner": "pnpm --filter @la-porta/db db:create-owner"
   },
   "devDependencies": {
     "@la-porta/config": "workspace:*",

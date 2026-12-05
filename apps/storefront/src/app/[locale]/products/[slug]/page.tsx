@@ -13,10 +13,11 @@ interface PageProps {
 }
 
 /**
- * Only public products have a page (rendered per request, for the CSP nonce); any other
- * slug, including an inactive product's, answers "page not found".
+ * Pages render per request (for the CSP nonce, decision 0014), so a record added later
+ * from the dashboard has a page at once (decision 0017); any other slug, including
+ * a hidden record's, answers "page not found".
  */
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return (await productSlugs(getRepositories())).map((slug) => ({ slug }));

@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+
+/* La Porta Cake brand colours, the same values as the storefront (apps/storefront/src/app/globals.css). */
+@theme {
+  --color-*: initial;
+  --color-cream: #f7efe8;
+  --color-paper: #fffbf7;
+  --color-sand: #ede0d5;
+  --color-blush: #efd9d6;
+  --color-ink: #0a0a0a;
+  --color-ink-hover: #2a2422;
+  --color-muted: #5a504d;
+  --color-line: #dfcfc3;
+  --color-rose: #c98790;
+  --color-rose-dark: #b56e78;
+  --color-rose-ink: #8a4550;
+  --color-ok: #2e6a3e;
+  --color-ok-soft: #e3efe5;
+  --color-pre: #8a570c;
+  --color-pre-soft: #f6ead6;
+  --color-off: #6b6360;
+  --color-danger: #a2302a;
+  --color-danger-soft: #f8e1df;
+  --color-white: #ffffff;
+
+  --font-body: var(--font-plex-sans-arabic), 'Segoe UI', Tahoma, sans-serif;
+  --font-display: var(--font-reem-kufi), var(--font-plex-sans-arabic), Tahoma, sans-serif;
+
+  --radius-field: 10px;
+  --radius-card: 14px;
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-rose-dark);
+  outline-offset: 2px;
+}

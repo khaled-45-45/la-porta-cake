@@ -28,11 +28,14 @@ pnpm --filter @la-porta/storefront start -p 3000      # next start, NODE_ENV=pro
 
 ## 3. Environment variables
 
-No variable is required. `.env.example` lists them; `src/instrumentation.ts` checks the settings when the server starts and stops it on a wrong value.
+No variable is required for the storefront alone (the dashboard needs the database ones). `.env.example` lists them; `src/instrumentation.ts` checks the settings when the server starts and stops it on a wrong value.
 
 | Variable | When | Value |
 |---|---|---|
-| `DATA_SOURCE` | Optional | `local` (default). `api` is V2 and refused for now |
+| `DATA_SOURCE` | Optional | `local` (default, the JSON files) or `db` (PostgreSQL, decision 0017) |
+| `DATABASE_URL` | With `DATA_SOURCE=db` and for the dashboard | The PostgreSQL address, kept in the host's secret settings |
+| `REVALIDATE_SECRET` | With the dashboard | At least 32 characters, the same in both apps. Without it `/api/revalidate` answers 404 |
+| `BLOB_READ_WRITE_TOKEN` | Dashboard only, for photo uploads | The Vercel Blob store's token |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Only with more than one server instance | A random key, the same on every instance, kept in the host's secret settings. Without it, instances reject each other's form posts after a redeploy |
 
 No `NEXT_PUBLIC_` variable exists; anything with that prefix would be copied into the browser bundle.
@@ -59,8 +62,8 @@ Neither contains markup or details from the server.
 
 | Header | Sent by | Responses |
 |---|---|---|
-| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images` and `/favicon.ico`: pages, 404 pages (including `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses |
-| `Content-Security-Policy: default-src 'none'; …` (no scripts) | `next.config.ts` | Built assets (`/_next/static`), public photos (`/images`) and `/favicon.ico`; a missing photo and the missing icon get a plain-text 404 |
+| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images` and `/favicon.ico`: pages, 404 pages (including unknown `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses |
+| `Content-Security-Policy: default-src 'none'; …` (no scripts) | `next.config.ts` | Built assets (`/_next/static`), public photos (`/images`), `/favicon.ico` and the dashboard's refresh call `/api/revalidate`; a missing photo and the missing icon get a plain-text 404 |
 | `Content-Security-Policy: script-src 'none'; frame-src 'none'; sandbox;` | Next.js image optimizer | `/_next/image` |
 | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` | `next.config.ts` | All of the above |
 | `Strict-Transport-Security` | **The HTTPS host** | All responses, once HTTPS is confirmed |

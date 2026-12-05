@@ -5,8 +5,10 @@ export { productSearchFields } from './product-search';
 export { matchesSearch, normalizeSearchText } from './text-search';
 
 export {
+  LOCAL_IMAGE_PATTERN,
   PRIVATE_REVIEW_IMAGE_PATTERN,
   PUBLIC_IMAGE_PATTERN,
+  UPLOADED_IMAGE_PATTERN,
   assetIdSchema,
   idSchema,
   imageRefSchema,

@@ -1,7 +1,15 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 import { FILE_CONTENT_SECURITY_POLICY } from './src/lib/security/csp';
+
+// One settings file for the whole repository: .env.local at the root. Values already set
+// in the environment (for example on Vercel) win, because loadEnvFile does not override.
+const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -11,9 +19,9 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
  *
  * The Content-Security-Policy is not in this list: pages get a per-request policy with a
  * nonce from `src/proxy.ts`. Responses the proxy does not see (built assets, public
- * photos, /favicon.ico) get the no-script file policy below; the image optimizer sends
- * its own sandbox policy. So every page, redirect and file response carries exactly one
- * policy. Only two kinds of plain-text error carry none: the image optimizer's error
+ * photos, /favicon.ico, /api/revalidate) get the no-script file policy below; the image
+ * optimizer sends its own sandbox policy. So every page, redirect and file response
+ * carries exactly one policy. Only two kinds of plain-text error carry none: the image optimizer's error
  * answers (they keep these headers) and a path with broken percent-encoding, which
  * Next.js rejects before any of this runs (docs/deployment.md, section 5).
  *
@@ -37,12 +45,24 @@ const fileHeaders = [{ key: 'Content-Security-Policy', value: FILE_CONTENT_SECUR
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // The domain package ships TypeScript source; Next compiles it.
-  transpilePackages: ['@la-porta/domain'],
+  // The workspace packages ship TypeScript source; Next compiles them.
+  transpilePackages: ['@la-porta/domain', '@la-porta/db'],
+  // The PostgreSQL driver runs as a normal Node.js module, not bundled.
+  serverExternalPackages: ['pg'],
   images: {
     // The optimizer serves the public photos only, without query strings; any other
-    // path answers 400 (private review files are outside public/ as well, decision 0010).
+    // local path answers 400 (private review files are outside public/ as well,
+    // decision 0010).
     localPatterns: [{ pathname: '/images/**', search: '' }],
+    // Photos uploaded from the dashboard (decision 0017). Only the shop's own folders.
+    // Browsers load them through the optimizer (/_next/image), so the page policy's
+    // `img-src 'self'` covers them. A photo shown without next/image would need the
+    // Blob host added to img-src in src/lib/security/csp.ts.
+    remotePatterns: [
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/products/**' },
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/designs/**' },
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/site/**' },
+    ],
   },
   experimental: {
     serverActions: {
@@ -58,6 +78,8 @@ const nextConfig: NextConfig = {
       { source: '/_next/static/:path*', headers: fileHeaders },
       { source: '/images/:path*', headers: fileHeaders },
       { source: '/favicon.ico', headers: fileHeaders },
+      // The dashboard's refresh call (decision 0017) answers JSON, outside the proxy.
+      { source: '/api/revalidate', headers: fileHeaders },
     ];
   },
 };

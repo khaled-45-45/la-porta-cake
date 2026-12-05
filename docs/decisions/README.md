@@ -20,3 +20,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0014](0014-nonce-csp-and-per-request-rendering.md) | Nonce-based Content Security Policy and per-request rendering | Proposed | 2026-11-26 |
 | [0015](0015-embedded-google-map-on-contact-page.md) | The shop's Google map embedded on the contact page | Proposed | 2026-11-28 |
 | [0016](0016-night-mode.md) | Night mode: follows the device, with a switch in the header | Proposed | 2026-11-28 |
+| [0017](0017-dashboard-and-postgres.md) | Dashboard and PostgreSQL, without a separate API | Proposed | 2026-12-05 |

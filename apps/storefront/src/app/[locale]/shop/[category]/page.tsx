@@ -12,8 +12,12 @@ interface PageProps {
   params: Promise<{ locale: string; category: string }>;
 }
 
-/** Only existing categories have a page; any other slug answers "page not found". */
-export const dynamicParams = false;
+/**
+ * Pages render per request (for the CSP nonce, decision 0014), so a category added later
+ * from the dashboard has a page at once (decision 0017); any other slug
+ * answers "page not found".
+ */
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return (await categorySlugs(getRepositories())).map((category) => ({ category }));

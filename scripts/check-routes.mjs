@@ -998,6 +998,30 @@ async function checkContentSecurityPolicy() {
     );
   }
 
+  // An address under a record page that is not a valid slug renders the localized 404
+  // (decision 0017), with the nonce policy like every other page.
+  for (const path of ['/en/products/KITKAT-CAKE', '/ar/shop/%E2%80%8Bcakes']) {
+    const res = await fetch(BASE + path);
+    const problems = cspProblems(res.headers, await res.text());
+    check(
+      res.status === 404 && problems.length === 0,
+      `${path} (not a slug) answers the localized 404 with the nonce policy${report(problems)}`,
+    );
+  }
+
+  // The dashboard's refresh call (decision 0017) is outside the proxy: no locale redirect,
+  // the no-script file policy and the security headers. Without the right secret it
+  // answers 404 (no secret configured) or 401, and never refreshes anything.
+  const refresh = await fetch(`${BASE}/api/revalidate`, { method: 'POST', redirect: 'manual' });
+  const refreshPolicy = refresh.headers.get('content-security-policy') ?? '';
+  check(
+    [401, 404].includes(refresh.status) &&
+      refreshPolicy.includes("default-src 'none'") &&
+      !refreshPolicy.includes('nonce-') &&
+      missingSecurityHeaders(refresh.headers).length === 0,
+    `POST /api/revalidate without the secret is refused under the file policy (got ${refresh.status})`,
+  );
+
   // A form post without JavaScript renders the page again: same policy, nonce applied.
   const page = '/en/custom-order';
   const hidden = actionFields((await get(page)).body);

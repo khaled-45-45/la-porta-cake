@@ -45,6 +45,16 @@ describe('proxy', () => {
     expect(forwarded(response, 'accept-language')).toBe('ar');
   });
 
+  it('sends an address that is not a valid slug to the localized 404, with the policy', () => {
+    const response = proxy(new NextRequest('http://localhost/en/products/KITKAT-CAKE'));
+    const policy = response.headers.get('content-security-policy') ?? '';
+    expect(new URL(response.headers.get('x-middleware-rewrite') ?? '').pathname).toBe(
+      '/en/_not-a-slug',
+    );
+    expect(policy).toMatch(NONCE);
+    expect(forwarded(response, 'Content-Security-Policy')).toBe(policy);
+  });
+
   it('runs for every page path, file-like ones included, but not for built files or photos', () => {
     const matcher = new RegExp(`^${config.matcher[0]}$`);
     for (const path of [
@@ -55,6 +65,8 @@ describe('proxy', () => {
       '/ar/products/a.b',
       '/ar/favicon.ico',
       '/api/x',
+      '/api/revalidate/x',
+      '/api/revalidates',
     ]) {
       expect(matcher.test(path), path).toBe(true);
     }
@@ -63,6 +75,8 @@ describe('proxy', () => {
       '/_next/image',
       '/images/products/a.jpg',
       '/favicon.ico',
+      // The dashboard's refresh call must not get a locale prefix (decision 0017).
+      '/api/revalidate',
     ]) {
       expect(matcher.test(path), path).toBe(false);
     }
