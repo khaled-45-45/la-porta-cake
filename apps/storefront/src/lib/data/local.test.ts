@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describeRepositoryContract } from '@la-porta/domain/testing';
 
-import { readServerEnv } from '../env';
+import { readRevalidateSecret, readServerEnv } from '../env';
 import { getRepositories } from './index';
 import { createLocalRepositories } from './local';
 
@@ -44,8 +44,17 @@ describe('data source setting', () => {
     });
   });
 
-  it('rejects "api" until V2, with a clear message', () => {
-    expect(() => readServerEnv({ DATA_SOURCE: 'api' })).toThrow(/planned for V2/);
+  it('reads the database when DATA_SOURCE=db, and requires DATABASE_URL for it', () => {
+    expect(
+      readServerEnv({ DATA_SOURCE: 'db', DATABASE_URL: 'postgres://localhost/laporta' }),
+    ).toEqual({ dataSource: 'db', databaseUrl: 'postgres://localhost/laporta' });
+    expect(() => readServerEnv({ DATA_SOURCE: 'db' })).toThrow(/needs DATABASE_URL/);
+  });
+
+  it('accepts no revalidation secret, or one of at least 32 characters', () => {
+    expect(readRevalidateSecret({})).toBeUndefined();
+    expect(() => readRevalidateSecret({ REVALIDATE_SECRET: 'short' })).toThrow(/32/);
+    expect(readRevalidateSecret({ REVALIDATE_SECRET: 'x'.repeat(32) })).toBe('x'.repeat(32));
   });
 
   it('rejects unknown values with a clear message', () => {

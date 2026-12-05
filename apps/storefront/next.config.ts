@@ -1,5 +1,13 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+
+// One settings file for the whole repository: .env.local at the root. Values already set
+// in the environment (for example on Vercel) win, because loadEnvFile does not override.
+const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
+if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -26,8 +34,18 @@ export const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // The domain package ships TypeScript source; Next compiles it.
-  transpilePackages: ['@la-porta/domain'],
+  // The workspace packages ship TypeScript source; Next compiles them.
+  transpilePackages: ['@la-porta/domain', '@la-porta/db'],
+  // The PostgreSQL driver runs as a normal Node.js module, not bundled.
+  serverExternalPackages: ['pg'],
+  images: {
+    // Photos uploaded from the dashboard (decision 0014). Only the shop's own folders.
+    remotePatterns: [
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/products/**' },
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/designs/**' },
+      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/site/**' },
+    ],
+  },
   experimental: {
     serverActions: {
       // The only server action is the custom-order form: about 1,200 characters of

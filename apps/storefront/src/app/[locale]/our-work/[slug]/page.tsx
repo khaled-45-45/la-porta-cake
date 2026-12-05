@@ -13,10 +13,11 @@ interface PageProps {
 }
 
 /**
- * Every published design is built ahead of time; any other slug, including an
- * unpublished design's, answers "page not found".
+ * Every public record is built ahead of time. A record added later from the dashboard is
+ * built on its first visit (decision 0014); any other slug, including a hidden record's,
+ * answers "page not found".
  */
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   return (await designSlugs(getRepositories())).map((slug) => ({ slug }));

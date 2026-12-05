@@ -13,3 +13,6 @@ engineStrict: true
 allowBuilds:
   '@parcel/watcher': false
   '@swc/core': false
+  # tsx and drizzle-kit (packages/db scripts) use esbuild's prebuilt binary; its install
+  # script only checks that binary.
+  esbuild: false

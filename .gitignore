@@ -44,3 +44,6 @@ next-env.d.ts
 # lets Git keep tracking the manifest.
 /private-assets/review/*
 !/private-assets/review/manifest.json
+
+# Local development database (pnpm db:dev)
+.data/
