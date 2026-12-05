@@ -10,7 +10,7 @@ import { createLocalRepositories } from './local';
 let repositories: Repositories | undefined;
 
 /**
- * The repositories for the configured data source (decisions 0004 and 0014).
+ * The repositories for the configured data source (decisions 0004 and 0017).
  * Pages and components get all data from here, never from data files directly.
  */
 export function getRepositories(): Repositories {

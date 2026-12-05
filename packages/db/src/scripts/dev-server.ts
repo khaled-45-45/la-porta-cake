@@ -9,7 +9,7 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
  * to WebAssembly) behind the normal PostgreSQL protocol. Data is kept in `.data/pglite`
  * at the repository root (ignored by Git). Use it with
  *   DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres
- * For production use a managed PostgreSQL such as Neon (decision 0014).
+ * For production use a managed PostgreSQL such as Neon (decision 0017).
  */
 const PORT = Number(process.env.DEV_DB_PORT ?? 5433);
 const dataDir = fileURLToPath(new URL('../../../../.data/pglite', import.meta.url));

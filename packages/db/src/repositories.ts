@@ -12,7 +12,7 @@ export interface DbRepositoriesOptions {
 }
 
 /**
- * Repositories over PostgreSQL (decision 0014).
+ * Repositories over PostgreSQL (decision 0017).
  *
  * The whole catalogue is a few dozen records, so each call reads a validated snapshot
  * and answers it with the in-memory implementation. Visibility rules, sorting and the

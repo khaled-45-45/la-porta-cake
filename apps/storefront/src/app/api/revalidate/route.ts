@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { readRevalidateSecret } from '@/lib/env';
 
 /**
- * Called by the dashboard after every saved change (decision 0014):
+ * Called by the dashboard after every saved change (decision 0017):
  *   POST /api/revalidate  with  Authorization: Bearer <REVALIDATE_SECRET>
  * Marks every page as stale, so the next visit rebuilds it from the database.
  * The whole catalogue is small, so refreshing everything is simpler and safer than

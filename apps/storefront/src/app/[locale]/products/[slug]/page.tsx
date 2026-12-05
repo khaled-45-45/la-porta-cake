@@ -14,7 +14,7 @@ interface PageProps {
 
 /**
  * Every public record is built ahead of time. A record added later from the dashboard is
- * built on its first visit (decision 0014); any other slug, including a hidden record's,
+ * built on its first visit (decision 0017); any other slug, including a hidden record's,
  * answers "page not found".
  */
 export const dynamicParams = true;

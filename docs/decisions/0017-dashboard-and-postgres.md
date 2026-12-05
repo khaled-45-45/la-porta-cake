@@ -1,4 +1,4 @@
-# 0014. Dashboard and PostgreSQL, without a separate API
+# 0017. Dashboard and PostgreSQL, without a separate API
 
 - **Status:** Proposed, 2026-12-05. Awaiting the owner's review.
 - **Supersedes:** the "admin + API" part of 0001 and the `DATA_SOURCE=api` plan in 0004. Builds on 0004, 0005, 0006 and 0008.

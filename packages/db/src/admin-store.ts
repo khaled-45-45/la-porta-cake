@@ -46,7 +46,7 @@ import {
 } from './schema';
 
 /**
- * Every change made from the dashboard (decision 0014).
+ * Every change made from the dashboard (decision 0017).
  *
  * Each write: checks the actor's permission, validates the record with the domain
  * schema, applies it in a transaction, re-reads all content and checks it with the same

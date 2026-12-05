@@ -33,7 +33,7 @@ export type ImageReview = z.infer<typeof imageReviewSchema>;
 /**
  * Where an image file lives.
  * - Approved images are served by the website from `apps/storefront/public`: `/images/...`,
- *   or, when uploaded from the dashboard, from the shop's Vercel Blob store (decision 0014).
+ *   or, when uploaded from the dashboard, from the shop's Vercel Blob store (decision 0017).
  * - Pending images are kept outside anything the website serves, in the repository-level
  *   folder `private-assets/review/...` (decision 0006).
  */
