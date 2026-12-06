@@ -277,6 +277,7 @@ function recordedSource(
     before !== undefined &&
     before.source !== null &&
     toJod(before.priceFils) === variant.priceJod &&
+    before.unit === variant.unit &&
     before.servings === variant.servings;
   return unchanged ? before.source : author;
 }

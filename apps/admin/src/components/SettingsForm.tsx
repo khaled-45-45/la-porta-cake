@@ -23,6 +23,15 @@ import {
   useAction,
 } from './ui';
 
+/**
+ * Google Maps gives a whole <iframe> under Share → Embed a map. Pasting it all is fine:
+ * only its src is kept (decision 0015). Empty means no map, just the link.
+ */
+function mapEmbedSrc(pasted: string): string | null {
+  const value = pasted.trim();
+  return (value.match(/ssrc="([^"]+)"/)?.[1] ?? value) || null;
+}
+
 /** 0788890049 → +962788890049 and 962788890049 (Jordanian mobile numbers). */
 function jordanNumbers(local: string) {
   const digits = local.replace(/\D/g, '');
@@ -140,6 +149,19 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
                 dir="ltr"
                 value={s.mapsUrl}
                 onChange={(e) => set('mapsUrl', e.target.value.trim())}
+              />
+            )}
+          </Field>
+          <Field
+            label="الخريطة بصفحة التواصل"
+            hint="من Google Maps: Share ثم Embed a map، والصق الكود. فاضي = رابط الخريطة بس."
+          >
+            {(id) => (
+              <Input
+                id={id}
+                dir="ltr"
+                value={s.mapEmbedUrl ?? ''}
+                onChange={(e) => set('mapEmbedUrl', mapEmbedSrc(e.target.value))}
               />
             )}
           </Field>

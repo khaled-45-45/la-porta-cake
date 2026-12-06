@@ -104,3 +104,20 @@ export function InstagramIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+/** A crescent moon: the night-mode switch (filled by CSS at night, fill-night). */
+export function MoonIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+    </svg>
+  );
+}

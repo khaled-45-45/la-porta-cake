@@ -5,3 +5,6 @@ export { ShopView } from './ShopView';
 export { CustomOrderView } from './CustomOrderView';
 export { DesignView } from './DesignView';
 export { GalleryView } from './GalleryView';
+export { AboutView } from './AboutView';
+export { ContactView } from './ContactView';
+export { FaqView } from './FaqView';

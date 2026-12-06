@@ -13,7 +13,8 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   dark: 'border-ink bg-ink text-paper hover:border-ink-hover hover:bg-ink-hover',
   line: 'border-ink bg-transparent text-ink hover:bg-paper',
-  rose: 'border-rose bg-rose text-ink hover:border-rose-dark hover:bg-rose-dark',
+  // Dark text on rose in both palettes (at night ink is light).
+  rose: 'border-rose bg-rose text-on-rose hover:border-rose-dark hover:bg-rose-dark',
   light: 'border-paper bg-paper text-ink hover:bg-cream',
 };
 

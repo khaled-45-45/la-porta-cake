@@ -31,6 +31,11 @@ describe('formatPriceJod', () => {
   it('keeps up to three decimal places (fils)', () => {
     expect(formatPriceJod(0.125, 'en')).toContain('0.125');
   });
+
+  it('writes amounts as the menus print them: 9, 1.50, 1.25, 1.40', () => {
+    const digits = (value: number) => formatPriceJod(value, 'en').replace(/[^\d.]/g, '');
+    expect([9, 1.5, 1.25, 1.4, 15].map(digits)).toEqual(['9', '1.50', '1.25', '1.40', '15']);
+  });
 });
 
 describe('formatDate', () => {

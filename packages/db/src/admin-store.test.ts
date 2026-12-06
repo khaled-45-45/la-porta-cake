@@ -64,6 +64,7 @@ describe('saving from the dashboard', () => {
       label: { ar: 'كبير', en: 'Large' },
       servings: 12,
       priceJod: 18.125,
+      unit: null,
       source: null,
       isDefault: true,
     };
@@ -74,6 +75,24 @@ describe('saving from the dashboard', () => {
     ]);
   });
 
+  it('stores a size that is only a price per unit, without a name', async () => {
+    const kitkat = await product('kitkat-cake');
+    const variant = {
+      id: 'per-kg',
+      label: null,
+      servings: null,
+      priceJod: 14,
+      unit: 'kg',
+      source: null,
+      isDefault: true,
+    };
+    const now = new Date('2026-12-05T10:00:00Z');
+    await saveProduct(db, owner, { ...kitkat, variants: [variant] }, 'update', now);
+    expect((await product('kitkat-cake')).variants).toEqual([
+      { ...variant, source: 'Owner, 2026-12-05' },
+    ]);
+  });
+
   it('records who set a price from the account, never from the form', async () => {
     const kitkat = await product('kitkat-cake');
     const typed = {
@@ -81,6 +100,7 @@ describe('saving from the dashboard', () => {
       label: { ar: 'كبير', en: 'Large' },
       servings: null,
       priceJod: 10,
+      unit: null,
       source: 'Someone else, 2020-01-01',
       isDefault: true,
     };
@@ -111,6 +131,17 @@ describe('saving from the dashboard', () => {
     );
     expect((await product('kitkat-cake')).variants[0]!.source).toBe('Owner, 2026-12-09');
 
+    // So is the same amount for a different unit (a whole cake → per kg).
+    const perKg = new Date('2026-12-10T10:00:00Z');
+    await saveProduct(
+      db,
+      owner,
+      { ...saved, variants: [{ ...typed, priceJod: 11, unit: 'kg' }] },
+      'update',
+      perKg,
+    );
+    expect((await product('kitkat-cake')).variants[0]!.source).toBe('Owner, 2026-12-10');
+
     // Without a price or serving size there is nothing to record.
     await saveProduct(db, owner, { ...saved, variants: [{ ...typed, priceJod: null }] }, 'update');
     expect((await product('kitkat-cake')).variants[0]!.source).toBeNull();
@@ -126,6 +157,7 @@ describe('saving from the dashboard', () => {
           label: { ar: 'واحد', en: 'One' },
           servings: null,
           priceJod: 5,
+          unit: null,
           source: 'Owner',
           isDefault: true,
         },

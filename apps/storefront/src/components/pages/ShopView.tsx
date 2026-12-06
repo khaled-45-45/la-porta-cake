@@ -1,13 +1,14 @@
 import { useTranslations } from 'next-intl';
 
-import { AvailabilityLegend, ProductCatalog } from '@/components/catalog';
+import { ProductCatalog } from '@/components/catalog';
 import { Container } from '@/components/ui';
 import type { ShopData } from '@/lib/storefront';
 
 /**
  * The shop (prototype Shop): every public product, with search, section chips and
  * "Ready only". The cards are rendered on the server, so the list is readable without
- * JavaScript; search and filters need it.
+ * JavaScript; search and filters need it. The list ends the page: the availability
+ * legend was removed at the owner's request (2026-12-04) and stays on the FAQ page.
  */
 export function ShopView({ data }: { data: ShopData }) {
   const t = useTranslations('Shop');
@@ -25,7 +26,6 @@ export function ShopView({ data }: { data: ShopData }) {
             </>
           }
         />
-        <AvailabilityLegend className="pt-12" />
       </Container>
     </main>
   );

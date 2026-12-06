@@ -15,7 +15,6 @@ import {
 import { WorkGallery } from '@/components/designs';
 import { Breadcrumbs, CardGrid, CardGridSkeleton, CtaBand, EmptyState } from '@/components/shared';
 import { Button, Container } from '@/components/ui';
-import { categoriesById } from '@/lib/catalog';
 import { getRepositories } from '@/lib/data';
 import { routes } from '@/lib/routes';
 
@@ -62,7 +61,6 @@ export default async function CompositesPage({ params }: PageProps) {
     designs.listDesigns(),
     designs.listOccasions(),
   ]);
-  const byId = categoriesById(categories);
   const samples = SAMPLE_PRODUCTS.map((slug) => products.find((p) => p.slug === slug)).filter(
     (p) => p !== undefined,
   );
@@ -98,11 +96,7 @@ export default async function CompositesPage({ params }: PageProps) {
           <CardGrid variant="products">
             {samples.map((product) => (
               <li key={product.id}>
-                <ProductCard
-                  product={product}
-                  category={byId.get(product.categoryId)}
-                  headingLevel={3}
-                />
+                <ProductCard product={product} headingLevel={3} />
               </li>
             ))}
           </CardGrid>

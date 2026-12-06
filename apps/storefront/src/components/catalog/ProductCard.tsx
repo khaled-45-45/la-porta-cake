@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import type { Category, Product } from '@la-porta/domain';
+import type { Product } from '@la-porta/domain';
 
 import { AvailabilityBadge } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
@@ -14,8 +14,6 @@ import { ProductPrice } from './ProductPrice';
 
 interface ProductCardProps {
   product: Product;
-  /** The product's category; its name is shown above the product name. */
-  category?: Category;
   headingLevel?: 2 | 3;
   /** Load the photo straight away, for cards in the first row (no preload). */
   eager?: boolean;
@@ -24,30 +22,29 @@ interface ProductCardProps {
 
 /**
  * A product in a grid (prototype .card-link.pcard): photo or placeholder with the
- * availability badge, category, name and price. The whole card links to the product page.
+ * availability badge, then the name and price. The whole card links to the product page.
+ * No category line: the owner found «قوالب جاهزة» under the photo a repeat of the green
+ * «جاهز» badge (2026-12-04). The shop's section chips and the category pages group them.
  *
- * Screen readers hear the product name as the link's name, then the category,
- * availability and price as its description.
+ * Screen readers hear the product name as the link's name, then the availability and
+ * price as its description.
  *
  * Server component: it reads the visibility rules, which never reach the browser, and
  * draws nothing for an inactive product even if a data source passes one by mistake.
  */
 export function ProductCard({
   product,
-  category,
   headingLevel = 2,
   eager = false,
   className,
 }: ProductCardProps) {
   const locale = useSiteLocale();
-  const ids = { name: useId(), category: useId(), availability: useId(), price: useId() };
+  const ids = { name: useId(), availability: useId(), price: useId() };
   if (!isPublicProduct(product)) return null;
 
   const name = product.name[locale];
   const Heading = `h${headingLevel}` as const;
-  const describedBy = [category ? ids.category : null, ids.availability, ids.price]
-    .filter(Boolean)
-    .join(' ');
+  const describedBy = `${ids.availability} ${ids.price}`;
 
   return (
     <Link
@@ -70,11 +67,6 @@ export function ProductCard({
         </span>
       </div>
       <div className="flex flex-col gap-0.5">
-        {category ? (
-          <p id={ids.category} className="m-0 text-small text-muted">
-            {category.name[locale]}
-          </p>
-        ) : null}
         <Heading
           id={ids.name}
           className="m-0 font-display text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl"

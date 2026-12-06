@@ -8,6 +8,17 @@ const approvedImageRefSchema = imageRefSchema.refine(
 );
 
 const httpsUrl = z.url({ protocol: /^https$/ });
+
+/**
+ * The `src` of the embed code Google Maps gives for a place (Share, then Embed a map).
+ * Only Google's embed address is accepted: the page's security policy allows framing that
+ * address and nothing else (decisions 0014 and 0015).
+ */
+export const GOOGLE_MAP_EMBED_URL = /^https:\/\/www\.google\.com\/maps\/embed\?pb=[\w!.%-]+$/;
+const googleMapEmbedUrl = z
+  .string()
+  .regex(GOOGLE_MAP_EMBED_URL, "Use the src of Google Maps' embed code.");
+
 const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use 24-hour HH:MM.');
 
 export const openingHoursSchema = z.strictObject({
@@ -35,8 +46,10 @@ export const storeSettingsSchema = z.strictObject({
   /** Direct Messenger link. Null until the Facebook page username is known. */
   messenger: z.strictObject({ url: httpsUrl.nullable() }),
   address: localizedTextSchema,
-  /** Link only; no embedded map (decision 0007). */
+  /** The shop on Google Maps, opened from the address. */
   mapsUrl: httpsUrl,
+  /** The map shown on the contact page (decision 0015). Null shows the link only. */
+  mapEmbedUrl: googleMapEmbedUrl.nullable(),
   hours: z.array(openingHoursSchema).min(1),
   delivery: z.strictObject({
     available: z.boolean(),

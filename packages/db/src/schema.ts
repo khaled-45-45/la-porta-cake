@@ -73,10 +73,13 @@ export const productVariants = pgTable(
       .notNull()
       .references(() => products.id, { onDelete: 'cascade' }),
     id: text('id').notNull(),
-    labelAr: text('label_ar').notNull(),
-    labelEn: text('label_en').notNull(),
+    /** Null in both when the size is just its serving count or price unit. */
+    labelAr: text('label_ar'),
+    labelEn: text('label_en'),
     servings: integer('servings'),
     priceFils: integer('price_fils'),
+    /** Null when the price is for the whole item; otherwise per kg, piece or cup. */
+    unit: text('unit', { enum: ['kg', 'piece', 'cup'] }),
     source: text('source'),
     isDefault: boolean('is_default').notNull(),
     sort: integer('sort').notNull(),
@@ -84,6 +87,8 @@ export const productVariants = pgTable(
   (t) => [
     primaryKey({ columns: [t.productId, t.id] }),
     check('price_fils_positive', sql`${t.priceFils} IS NULL OR ${t.priceFils} > 0`),
+    check('label_both_or_neither', sql`(${t.labelAr} IS NULL) = (${t.labelEn} IS NULL)`),
+    check('unit_needs_price', sql`${t.unit} IS NULL OR ${t.priceFils} IS NOT NULL`),
   ],
 );
 

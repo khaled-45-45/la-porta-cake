@@ -1,34 +1,132 @@
 @import 'tailwindcss';
 
 /*
- * La Porta Cake design tokens, unchanged from the approved prototype (lp.css).
- * src/design/tokens.ts holds the same colour values; a test keeps both in sync.
+ * La Porta Cake colours (src/design/tokens.ts holds the same values; a test keeps them in
+ * sync and checks their contrast).
+ *
+ * - The day palette is unchanged from the approved prototype (lp.css).
+ * - The night palette (decision 0016) gives every colour the same role on a dark page:
+ *   ink stays the text colour, so ink areas (dark buttons, the CTA band) turn light.
+ * - Night applies when the visitor chose it (<html data-theme="dark">, a cookie set by the
+ *   header switch), or when the device prefers dark and the visitor has not chosen day.
+ *
+ * Utilities read the palette variables directly (@theme inline), so an element can bring
+ * back the day palette for everything inside it: the footer stays as it is (palette-day).
  */
-@theme {
+@theme inline {
   /* Only brand colours are available: Tailwind's default palette is removed. */
   --color-*: initial;
-  --color-cream: #f7efe8;
-  --color-paper: #fffbf7;
-  --color-sand: #ede0d5;
-  --color-blush: #efd9d6;
-  --color-ink: #0a0a0a;
-  --color-ink-hover: #2a2422;
-  --color-muted: #5a504d;
-  --color-line: #dfcfc3;
-  --color-rose: #c98790;
-  --color-rose-dark: #b56e78;
-  --color-rose-ink: #8a4550;
-  --color-rose-soft: #e7b9bf;
-  --color-ok: #2e6a3e;
-  --color-pre: #8a570c;
-  --color-off: #6b6360;
-  --color-white: #ffffff;
-  /* Footer (prototype .ft): text and rules on the ink background. */
-  --color-on-ink: #e9e0da;
-  --color-on-ink-muted: #cfc4be;
-  --color-on-ink-faint: #a99e98;
-  --color-ink-line: #2b2523;
+  --color-cream: var(--lp-cream);
+  --color-paper: var(--lp-paper);
+  --color-sand: var(--lp-sand);
+  --color-blush: var(--lp-blush);
+  --color-ink: var(--lp-ink);
+  --color-ink-hover: var(--lp-ink-hover);
+  --color-muted: var(--lp-muted);
+  --color-line: var(--lp-line);
+  --color-rose: var(--lp-rose);
+  --color-rose-dark: var(--lp-rose-dark);
+  --color-rose-ink: var(--lp-rose-ink);
+  --color-rose-soft: var(--lp-rose-soft);
+  --color-ok: var(--lp-ok);
+  --color-pre: var(--lp-pre);
+  --color-off: var(--lp-off);
+  --color-white: var(--lp-white);
+  --color-on-rose: var(--lp-on-rose);
+  --color-on-ink: var(--lp-on-ink);
+  --color-on-ink-muted: var(--lp-on-ink-muted);
+  --color-on-ink-faint: var(--lp-on-ink-faint);
+  --color-ink-line: var(--lp-ink-line);
+}
 
+/* Day: the prototype's colours. */
+:root,
+.palette-day {
+  color-scheme: light;
+  --lp-cream: #f7efe8;
+  --lp-paper: #fffbf7;
+  --lp-sand: #ede0d5;
+  --lp-blush: #efd9d6;
+  --lp-ink: #0a0a0a;
+  --lp-ink-hover: #2a2422;
+  --lp-muted: #5a504d;
+  --lp-line: #dfcfc3;
+  --lp-rose: #c98790;
+  --lp-rose-dark: #b56e78;
+  --lp-rose-ink: #8a4550;
+  --lp-rose-soft: #e7b9bf;
+  --lp-ok: #2e6a3e;
+  --lp-pre: #8a570c;
+  --lp-off: #6b6360;
+  --lp-white: #ffffff;
+  /* Text on rose buttons: dark in both palettes. */
+  --lp-on-rose: #0a0a0a;
+  /* Footer (prototype .ft): text and rules on the ink background. */
+  --lp-on-ink: #e9e0da;
+  --lp-on-ink-muted: #cfc4be;
+  --lp-on-ink-faint: #a99e98;
+  --lp-ink-line: #2b2523;
+  /* The night-mode switch's moon: outlined by day. */
+  --lp-night-fill: none;
+}
+
+/* Night, chosen with the header switch. Keep in step with the block below. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --lp-cream: #0e0c0b;
+  --lp-paper: #1a1615;
+  --lp-sand: #27201e;
+  --lp-blush: #3a2a2c;
+  --lp-ink: #f2e9e3;
+  --lp-ink-hover: #d9cdc5;
+  --lp-muted: #b3a7a1;
+  --lp-line: #3b322e;
+  --lp-rose: #c98790;
+  --lp-rose-dark: #b56e78;
+  --lp-rose-ink: #e9a5b0;
+  --lp-rose-soft: #8a4550;
+  --lp-ok: #73c48a;
+  --lp-pre: #e2a85a;
+  --lp-off: #a9a09c;
+  --lp-white: #ffffff;
+  --lp-on-rose: #0a0a0a;
+  --lp-on-ink: #2a2422;
+  --lp-on-ink-muted: #514744;
+  --lp-on-ink-faint: #685d59;
+  --lp-ink-line: #d3c6bd;
+  --lp-night-fill: currentColor;
+}
+
+/* Night, from the device's setting, unless the visitor chose day. Same values as above. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --lp-cream: #0e0c0b;
+    --lp-paper: #1a1615;
+    --lp-sand: #27201e;
+    --lp-blush: #3a2a2c;
+    --lp-ink: #f2e9e3;
+    --lp-ink-hover: #d9cdc5;
+    --lp-muted: #b3a7a1;
+    --lp-line: #3b322e;
+    --lp-rose: #c98790;
+    --lp-rose-dark: #b56e78;
+    --lp-rose-ink: #e9a5b0;
+    --lp-rose-soft: #8a4550;
+    --lp-ok: #73c48a;
+    --lp-pre: #e2a85a;
+    --lp-off: #a9a09c;
+    --lp-white: #ffffff;
+    --lp-on-rose: #0a0a0a;
+    --lp-on-ink: #2a2422;
+    --lp-on-ink-muted: #514744;
+    --lp-on-ink-faint: #685d59;
+    --lp-ink-line: #d3c6bd;
+    --lp-night-fill: currentColor;
+  }
+}
+
+@theme {
   --font-body: var(--font-plex-sans-arabic), 'Segoe UI', Tahoma, sans-serif;
   --font-latin: var(--font-marcellus), Georgia, serif;
 
@@ -96,12 +194,18 @@
   }
 }
 /*
- * Focus rings inside dark areas (footer, ink bands): rose-ink is 2.87:1 on ink, below the
- * 3:1 needed for a focus indicator (WCAG 1.4.11); rose-soft is 11.4:1. tokens.test.ts checks
- * every ring colour against its background.
+ * Focus rings inside ink areas (footer, ink bands): rose-ink is 2.87:1 on ink, below the
+ * 3:1 needed for a focus indicator (WCAG 1.4.11); rose-soft is 11.4:1. At night ink areas
+ * are light and the two swap roles. tokens.test.ts checks every ring colour against its
+ * background in both palettes.
  */
 @utility focus-ring-on-dark {
-  --focus-ring: var(--color-rose-soft);
+  --focus-ring: var(--lp-rose-soft);
+}
+
+/* Filled at night only (the night-mode switch), whatever the page has hydrated. */
+@utility fill-night {
+  fill: var(--lp-night-fill);
 }
 
 @utility text-small {
@@ -111,16 +215,16 @@
 
 @layer base {
   html {
-    background-color: var(--color-cream);
-    color: var(--color-ink);
+    background-color: var(--lp-cream);
+    color: var(--lp-ink);
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.75;
   }
 
-  /* Rose-ink on light backgrounds; dark areas switch it with focus-ring-on-dark. */
+  /* Rose-ink on the page and cards; ink areas switch it with focus-ring-on-dark. */
   :focus-visible {
-    outline: 3px solid var(--focus-ring, var(--color-rose-ink));
+    outline: 3px solid var(--focus-ring, var(--lp-rose-ink));
     outline-offset: 3px;
     border-radius: 6px;
   }

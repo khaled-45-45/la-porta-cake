@@ -32,7 +32,13 @@ export function ProductView({ data }: { data: ProductPageData }) {
   const name = product.name[locale];
   const [mainImage, ...moreImages] = images;
   const variants = product.variants;
-  const showServings = variants.some((v) => v.servings !== null);
+  const named = variants.some((v) => v.label !== null);
+  // One size without a name ("serves 12", "per kg"): the single price box says it all.
+  const onlySize = variants.length === 1 && !named ? variants[0] : undefined;
+  const showTable = variants.length > 0 && !onlySize;
+  // Named sizes get a servings column; unnamed sizes are their servings (the menus' sizes).
+  const showServings = named && variants.some((v) => v.servings !== null);
+  const servingsText = (count: number) => t('servings', { count, n: formatNumber(count, locale) });
   const orderUrl = whatsappOrderUrl(settings.whatsapp.number, t('whatsappMessage', { name }));
 
   return (
@@ -106,13 +112,13 @@ export function ProductView({ data }: { data: ProductPageData }) {
               ) : null}
             </div>
 
-            {variants.length > 0 ? (
+            {showTable ? (
               <table className="w-full border-collapse overflow-hidden rounded-card bg-paper text-start tabular-nums">
                 <caption className="pb-2.5 text-start font-semibold">{t('sizesTitle')}</caption>
                 <thead>
                   <tr className="bg-sand">
                     <th scope="col" className="px-4.5 py-3.5 text-start font-semibold">
-                      {t('sizeColumn')}
+                      {named ? t('sizeColumn') : t('servingsColumn')}
                     </th>
                     {showServings ? (
                       <th scope="col" className="px-4.5 py-3.5 text-start font-semibold">
@@ -128,17 +134,20 @@ export function ProductView({ data }: { data: ProductPageData }) {
                   {variants.map((variant) => (
                     <tr key={variant.id} className="border-t border-line">
                       <th scope="row" className="px-4.5 py-3.5 text-start font-medium">
-                        {variant.label[locale]}
+                        {variant.label?.[locale] ??
+                          (variant.servings === null ? '–' : servingsText(variant.servings))}
                       </th>
                       {showServings ? (
                         <td className="px-4.5 py-3.5">
-                          {variant.servings === null
-                            ? '–'
-                            : t('servings', { n: formatNumber(variant.servings, locale) })}
+                          {variant.servings === null ? '–' : servingsText(variant.servings)}
                         </td>
                       ) : null}
                       <td className="px-4.5 py-3.5">
-                        <PriceTag priceJod={variant.priceJod} />
+                        <PriceTag
+                          priceJod={variant.priceJod}
+                          unit={variant.unit}
+                          className="text-base text-ink"
+                        />
                       </td>
                     </tr>
                   ))}
@@ -148,7 +157,19 @@ export function ProductView({ data }: { data: ProductPageData }) {
               // One price for the product. With sizes, the table above carries the prices.
               <div className="flex flex-col gap-1.5 rounded-card border border-line bg-paper px-5.5 py-5">
                 <span className="text-small text-muted">{t('priceLabel')}</span>
-                <PriceTag priceJod={priceJod} className="text-display-m text-ink" />
+                <PriceTag
+                  priceJod={priceJod}
+                  unit={onlySize?.unit}
+                  className="text-display-m text-ink"
+                />
+                {onlySize?.servings ? (
+                  <span className="font-medium">
+                    {t('serves', {
+                      count: onlySize.servings,
+                      n: formatNumber(onlySize.servings, locale),
+                    })}
+                  </span>
+                ) : null}
                 {priceJod === null ? (
                   <span className="text-small text-muted">{t('priceOnRequestNote')}</span>
                 ) : null}
@@ -185,7 +206,7 @@ export function ProductView({ data }: { data: ProductPageData }) {
             <CardGrid variant="products">
               {related.map((item) => (
                 <li key={item.id}>
-                  <ProductCard product={item} category={category} headingLevel={3} />
+                  <ProductCard product={item} headingLevel={3} />
                 </li>
               ))}
             </CardGrid>

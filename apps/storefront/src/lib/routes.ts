@@ -1,7 +1,6 @@
 /**
  * Site paths without the language prefix; the i18n Link adds /ar or /en.
- * Route plan from the V1 blueprint (section 8). About, FAQ and contact arrive in a later phase,
- * so until then those links answer with the localized "page not found".
+ * Route plan from the V1 blueprint (section 8).
  */
 export const routes = {
   home: '/',
@@ -20,7 +19,9 @@ export const routes = {
 
 export type NavKey = 'shop' | 'customOrder' | 'ourWork' | 'about' | 'faq' | 'contact';
 
-/** The main navigation, in the prototype's order. Labels live in messages (Nav.*). */
+/**
+ * The main navigation, in the prototype's order. Labels live in messages (Nav.*).
+ */
 export const MAIN_NAV: readonly { key: NavKey; href: string }[] = [
   { key: 'shop', href: routes.shop },
   { key: 'customOrder', href: routes.customOrder },

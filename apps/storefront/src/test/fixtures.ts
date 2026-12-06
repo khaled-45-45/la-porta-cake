@@ -97,6 +97,7 @@ export const settings: StoreSettings = {
     en: 'Al-Tatweer Al-Hadari, Russeifa, Zarqa, Jordan',
   },
   mapsUrl: 'https://maps.app.goo.gl/MRRZ49LmJsrivkUa6',
+  mapEmbedUrl: 'https://www.google.com/maps/embed?pb=!1m2!2sLaporta%20cake',
   hours: [{ days: 'daily', opens: '11:00', closes: '23:00' }],
   delivery: { available: true, areas: null, fees: null },
   defaultLeadHours: 24,

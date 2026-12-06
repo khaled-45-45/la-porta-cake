@@ -13,8 +13,9 @@ interface PageProps {
 }
 
 /**
- * Every category is built ahead of time. One added later from the dashboard is built on
- * its first visit (decision 0017); any other slug answers "page not found".
+ * Pages render per request (for the CSP nonce, decision 0014), so a category added later
+ * from the dashboard has a page at once (decision 0017); any other slug
+ * answers "page not found".
  */
 export const dynamicParams = true;
 

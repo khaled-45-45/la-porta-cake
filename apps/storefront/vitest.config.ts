@@ -15,5 +15,12 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    server: {
+      deps: {
+        // next-intl's middleware imports 'next/server' without a file extension, which
+        // only a bundler resolves; letting Vitest process it makes proxy.ts testable.
+        inline: ['next-intl'],
+      },
+    },
   },
 });

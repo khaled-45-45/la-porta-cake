@@ -4,12 +4,13 @@ Inventory of the storefront's reusable components (Phases 3 and 4). Each compone
 
 Rules that apply to all of them:
 
-- Server components by default. The only client components are those that hold state: `LanguageSwitcher`, `MainNav`, `MobileMenu`, `CatalogBrowser`, `DesignGallery`, `CustomOrderForm`.
+- Server components by default. The only client components are those that hold state: `LanguageSwitcher`, `ThemeToggle`, `MainNav`, `MobileMenu`, `CatalogBrowser`, `DesignGallery`, `CustomOrderForm`.
 - No component reads content files. Data comes from the repositories (`getRepositories()` in `@/lib/data`) and is passed in as props. A lint rule enforces this.
 - Presentation rules live in `src/lib`, not in components: visibility and price (`lib/catalog.ts`, server only), filtering (`lib/filters.ts`), routes (`lib/routes.ts`), formatting (`lib/format.ts`).
 - Browser code imports only types from `@la-porta/domain`, plus the zod-free entries `@la-porta/domain/locale` and `@la-porta/domain/search`. A lint rule and the bundle check in `pnpm test:routes` enforce this.
 - Logical direction classes only (`ms-`, `ps-`, `start-`), so Arabic and English share one layout. Tests check every component in both directions.
-- Focus rings are rose-ink on light backgrounds; dark areas (the footer, ink sections) add `focus-ring-on-dark` for rose-soft, so every ring reaches 3:1 (WCAG 1.4.11). `tokens.test.ts` checks each ring colour against its background.
+- Focus rings are rose-ink on the page and cards; ink areas (the footer, ink sections) add `focus-ring-on-dark` for rose-soft, so every ring reaches 3:1 (WCAG 1.4.11). `tokens.test.ts` checks each ring colour against its background, in both palettes.
+- Colours come from the day or night palette (decision 0016). Use the colour utilities (`bg-cream`, `text-ink`, …), never hex values, so both palettes apply. `palette-day` keeps an element and everything in it in the day palette (the footer). Rose buttons use `text-on-rose`, dark in both palettes.
 
 ## Primitives (`components/ui`, Phase 3)
 
@@ -18,20 +19,21 @@ Rules that apply to all of them:
 | `Button`, `buttonClassName` | Dark, line, rose and light buttons; renders a link when given `href` |
 | `Chip`, `chipClassName` | Selectable filter option (`aria-pressed`); chip-styled links |
 | `AvailabilityBadge` | Ready, preorder, unavailable, seasonal: told apart by shape and word |
-| `PriceTag` | Confirmed price with Western digits, or "Price on request" |
+| `PriceTag` | Confirmed price with Western digits ("9", "1.50", as the menus print them), with its unit ("JOD 7 per kg") or the people it serves ("JOD 9, serves 12") when recorded; or "Price on request" |
 | `ImagePlaceholder` | Labelled "no photo yet" frame |
 | `ArchFrame` | The doorway arch, optionally outlined |
 | `Container`, `Section`, `SectionHeading` | Page width, bands, section titles (with an optional action) |
 | `Field`, `Label`, `Input`, `Textarea` | Form controls with linked hints and errors |
 | `SkipLink`, `VisuallyHidden` | Accessibility helpers |
-| `LanguageSwitcher` | Same page in the other language |
+| `LanguageSwitcher` | Same page in the other language, keeping the query (the custom-order form keeps its chosen design) |
+| `ThemeToggle` | Night mode on or off: a toggle button with `aria-pressed`; stores the choice in the `theme` cookie, or clears it when the choice matches the device (decision 0016) |
 | `TextLink`, `textLinkClassName` | Inline link with the rose underline (prototype `.tlink`); internal paths keep the language (Phase 5) |
 
 ## Site shell (`components/site`, Phase 4)
 
 | Component | Purpose |
 |---|---|
-| `SiteHeader` | Logo, main navigation, language switch, WhatsApp button. Not sticky, as in the prototype |
+| `SiteHeader` | Logo, main navigation, night-mode and language switches, WhatsApp button. Not sticky, as in the prototype |
 | `BrandLink` | Doorway mark and "La Porta", linking home |
 | `MainNav` | Desktop links from 1100px; `aria-current` on the current section |
 | `MobileMenu` | Menu button and panel below 1100px: a disclosure with `aria-expanded`, Escape to close, closes on navigation |
@@ -44,7 +46,7 @@ Rules that apply to all of them:
 |---|---|
 | `ProductCard` | Photo or placeholder, availability, category, name, price; links to the product page. The link is named by the product name, with category, availability and price as its description. Draws nothing for an inactive product |
 | `ProductImage` | Photo in a fixed-ratio frame via `next/image`, or the placeholder |
-| `ProductPrice` | The confirmed price of the default size, or "Price on request" |
+| `ProductPrice` | A card's prices (`cardPrices` in `lib/catalog.ts`): the default size, or else every priced size on its own line, so a cake in two sizes shows both; or "Price on request" |
 | `ProductAvailability` | Badge, optionally with what it means |
 | `AvailabilityLegend` | All states and their meaning |
 | `CategoryNav` | Chip-styled links between the shop and its categories |
@@ -96,24 +98,27 @@ Pending images, unpublished designs, inactive products and internal fields must 
 
 ## Pages (`components/pages`, `app/[locale]`, Phase 5)
 
-Each route is a thin server component: it loads data through a loader in `lib/storefront.ts` (repositories in, plain data out, visibility checked again, products reduced to their public photos) and renders a view from `components/pages`. Views only present: the product loader prepares the photos, the price to show and the lead time. Unknown categories and products, inactive products included, answer the localized "page not found"; all of them are built ahead of time (`dynamicParams = false`).
+Each route is a thin server component: it loads data through a loader in `lib/storefront.ts` (repositories in, plain data out, visibility checked again, products reduced to their public photos) and renders a view from `components/pages`. Views only present: the product loader prepares the photos, the price to show and the lead time. Unknown categories and products, inactive products included, answer the localized "page not found": only the slugs listed by `generateStaticParams` exist (`dynamicParams = false`). Since Phase 7 every page renders per request, for the CSP nonce (decision 0014).
 
 | Route | View | Contents |
 |---|---|---|
 | `/ar`, `/en` | `HomeView` | Hero (prototype cakes), four ready flavour cakes, shop-window band, four published designs, sugar paste or printed photo, category doors, visit details |
-| `/[locale]/shop` | `ShopView` | Every public product with search, section chips and "Ready only"; availability legend |
+| `/[locale]/shop` | `ShopView` | Every public product with search, section chips and "Ready only". No availability legend (removed 2026-12-04; it stays on the FAQ page). Cards show no category line |
 | `/[locale]/shop/[category]` | `CategoryView` | Breadcrumbs, description, WhatsApp question, section links; `flavour-wall` categories use the searchable grid, `menu-list` categories the availability menu |
-| `/[locale]/products/[slug]` | `ProductView` | Breadcrumbs, photo or placeholder, category, availability, description, lead time (made-to-order items), sizes table (only when sizes are recorded), price or "Price on request", WhatsApp and Instagram, related products |
+| `/[locale]/products/[slug]` | `ProductView` | Breadcrumbs, photo or placeholder, category, availability, description, lead time (made-to-order items), one price box (no size, or a single size given by its servings or unit) or a sizes table (several sizes; unnamed sizes are listed by the people they serve), price or "Price on request", WhatsApp and Instagram, related products |
 | `/[locale]/our-work` | `GalleryView` | Phase 6. Breadcrumbs, the three kinds of decoration, every published design with decoration, occasion and "Mini" filters, empty state, custom-order band |
 | `/[locale]/our-work/[slug]` | `DesignView` | Phase 6. Breadcrumbs, photo, title, decoration type, occasions, "I want one like this", up to four related designs (same decoration first, then a shared occasion). Built ahead for published designs only |
 | `/[locale]/custom-order` | `CustomOrderView` | Phase 6. Rendered per request. What happens (a WhatsApp message, no payment), the chosen design from `?design=` (re-checked as published), the inquiry form (decision 0013) |
+| `/[locale]/faq` | `FaqView` | Phase 7 review. How ordering works (4 steps from confirmed facts), the availability labels, and the FAQ questions whose answers are stored in the content, as native disclosure elements. Unanswered questions, and the outdated "reference image" answer, are left out (`loadFaqPage`) |
+| `/[locale]/contact` | `ContactView` | Phase 7 review. WhatsApp, phone, Instagram and Facebook (Messenger once its link is known), address with a Google Maps link, opening hours, delivery available. Verified store settings only; delivery areas and fees are not stated |
+| `/[locale]/about` | `AboutView` | 2026-12-05. Confirmed facts only: what the shop is and where, the sections with their own descriptions, custom orders and the gallery, how ordering works, the visit details and the shop photo. No history or claims; the owner's story is added when sent |
 
 Content decisions, made from the data only (decision 0005):
 
 - Featured products: no "featured" flag exists, so the home page shows the first ready flavour cakes with a photo, in the shop's order, leaving out the two hero cakes (as the prototype does).
 - Featured designs: the first published designs, in order.
 - Lead time: shown for made-to-order items only, from the product's own value or the store default (24 hours, verified).
-- Sizes, servings, prices, ingredients and storage: none are recorded yet, so the prototype's sizes table and accordions are left out and prices read "Price on request".
+- Prices, servings and units come only from the owner's two menus of 2026-11-27 (`docs/content-gaps.md`, section 7). Cake sizes are serving counts with no size names; sweets are priced per kg, piece or cup. Products the menus don't price read "Price on request". Ingredients and storage are not recorded, so the prototype's accordions are left out.
 - The WhatsApp order message is localized and carries the product name: "مرحبا لابورتا، بدي أطلب: {name}" / "Hello La Porta, I’d like to order: {name}".
 
 Phase 6 content decisions, from the data only:
@@ -122,14 +127,18 @@ Phase 6 content decisions, from the data only:
 - The prototype's decoration comparison table is left out: its rows (notice needed, prices) are not confirmed.
 - A design records no price, size or flavour, so its page states none; the custom-order form asks for flavour as free text and offers no sizes.
 
-Still left out: the prototype's occasion circles and "see all our work" links on the home page, the flavour page's "custom design" band and the shop's gallery banner. The header's links to About, FAQ and Contact lead to "page not found" until those pages are built.
+Still left out: the prototype's occasion circles and "see all our work" links on the home page, the flavour page's "custom design" band and the shop's gallery banner. The About page (2026-12-05) uses confirmed facts only; the shop's story is added when the owner sends it (docs/content-gaps.md, section 2).
 
 ## Security headers
 
-`next.config.ts` sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, a `Permissions-Policy` that turns off camera, microphone, location, payment, USB and topics, and a Content-Security-Policy limited to `frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`. The CSP does not restrict scripts or styles, so it works with static pages; a script policy needs per-request nonces and is planned for Phase 7. The site therefore does not have a complete script and style CSP yet.
+Since Phase 7 (decision 0014), every page response carries a Content Security Policy with a per-request nonce (`src/proxy.ts`, built in `src/lib/security/csp.ts`). Scripts and `<style>` elements run only with that nonce (`'strict-dynamic'`, no `'unsafe-inline'` and no `'unsafe-eval'` in production). The one framework exception is `style-src-attr 'unsafe-inline'`, for the inline style attributes of `next/image`. Pages therefore render per request. Built assets and public photos get a no-script policy from `next.config.ts`, and the image optimizer keeps its own sandbox policy.
+
+`next.config.ts` also sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off camera, microphone, location, payment, USB and topics. HSTS belongs to the HTTPS host. `docs/deployment.md` lists which layer sends what.
+
+The image optimizer serves `/images/**` only, without query strings (`images.localPatterns`). A missing photo under `/images` and `/favicon.ico` (no icon yet) answer a plain-text 404 with `no-store` (`lib/plain-not-found.ts`), and the proxy covers every other path, `/api/…` included.
 
 The custom-order server action (Phase 6) is accepted only from the site's own pages (Next.js compares `Origin` with `Host`), its request body is limited to 32 KB (`experimental.serverActions.bodySizeLimit`), and it stores and sends nothing.
 
 ## Routes
 
-Links use the route plan in `lib/routes.ts` (blueprint section 8): `/shop`, `/shop/[category]`, `/products/[slug]`, `/our-work`, `/our-work/[slug]`, `/custom-order`, `/about`, `/faq`, `/contact`. Phase 5 built the shop, category and product pages; Phase 6 the gallery, design and custom-order pages (`routes.customOrderFor(slug)` adds `?design=`). About, FAQ and contact show the localized "page not found" until they are built.
+Links use the route plan in `lib/routes.ts` (blueprint section 8): `/shop`, `/shop/[category]`, `/products/[slug]`, `/our-work`, `/our-work/[slug]`, `/custom-order`, `/faq`, `/contact`. Phase 5 built the shop, category and product pages; Phase 6 the gallery, design and custom-order pages (`routes.customOrderFor(slug)` adds `?design=`); the Phase 7 review the FAQ and contact pages. `/about` is planned but has no page and no link until the owner provides the shop's story. `pnpm test:routes` crawls every page reachable from `/ar` and `/en` and fails if any internal link does not answer 200.

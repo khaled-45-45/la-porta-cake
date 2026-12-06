@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { FILE_CONTENT_SECURITY_POLICY } from './src/lib/security/csp';
+
 // One settings file for the whole repository: .env.local at the root. Values already set
 // in the environment (for example on Vercel) win, because loadEnvFile does not override.
 const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
@@ -12,16 +14,21 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 /**
- * Security headers for every response. The Content-Security-Policy only uses directives
- * that do not restrict scripts or styles (framing, base URL, form targets, plugins), so it
- * works with statically generated pages. A script policy needs per-request nonces and is
- * planned with the Phase 7 launch work. `scripts/check-routes.mjs` checks these headers.
+ * Security headers for every response (decision 0014; `scripts/check-routes.mjs` checks
+ * them on pages, redirects, 404s, Server Action responses, images and files).
+ *
+ * The Content-Security-Policy is not in this list: pages get a per-request policy with a
+ * nonce from `src/proxy.ts`. Responses the proxy does not see (built assets, public
+ * photos, /favicon.ico, /api/revalidate) get the no-script file policy below; the image
+ * optimizer sends its own sandbox policy. So every page, redirect and file response
+ * carries exactly one policy. Only two kinds of plain-text error carry none: the image optimizer's error
+ * answers (they keep these headers) and a path with broken percent-encoding, which
+ * Next.js rejects before any of this runs (docs/deployment.md, section 5).
+ *
+ * Strict-Transport-Security is not sent here: it belongs to the HTTPS host and is
+ * configured there once HTTPS is confirmed (docs/deployment.md).
  */
 export const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
-  },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -29,7 +36,11 @@ export const securityHeaders = [
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
   },
+  // No other site's window may keep a reference to ours (WhatsApp links open as usual).
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
 ];
+
+const fileHeaders = [{ key: 'Content-Security-Policy', value: FILE_CONTENT_SECURITY_POLICY }];
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -39,7 +50,14 @@ const nextConfig: NextConfig = {
   // The PostgreSQL driver runs as a normal Node.js module, not bundled.
   serverExternalPackages: ['pg'],
   images: {
+    // The optimizer serves the public photos only, without query strings; any other
+    // local path answers 400 (private review files are outside public/ as well,
+    // decision 0010).
+    localPatterns: [{ pathname: '/images/**', search: '' }],
     // Photos uploaded from the dashboard (decision 0017). Only the shop's own folders.
+    // Browsers load them through the optimizer (/_next/image), so the page policy's
+    // `img-src 'self'` covers them. A photo shown without next/image would need the
+    // Blob host added to img-src in src/lib/security/csp.ts.
     remotePatterns: [
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/products/**' },
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/designs/**' },
@@ -55,7 +73,14 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }];
+    return [
+      { source: '/:path*', headers: securityHeaders },
+      { source: '/_next/static/:path*', headers: fileHeaders },
+      { source: '/images/:path*', headers: fileHeaders },
+      { source: '/favicon.ico', headers: fileHeaders },
+      // The dashboard's refresh call (decision 0017) answers JSON, outside the proxy.
+      { source: '/api/revalidate', headers: fileHeaders },
+    ];
   },
 };
 

@@ -1,11 +1,11 @@
 'use client';
 
-import type { ImageRef, Product, ProductVariant } from '@la-porta/domain';
+import type { ImageRef, PriceUnit, Product, ProductVariant } from '@la-porta/domain';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { deleteProductAction, saveProductAction } from '@/app/actions';
-import { AVAILABILITY, photoSrc } from '@/lib/labels';
+import { AVAILABILITY, PRICE_UNITS, photoSrc } from '@/lib/labels';
 
 import { PhotoUpload } from './PhotoUpload';
 import {
@@ -30,14 +30,17 @@ interface VariantDraft {
   label: { ar: string; en: string };
   servings: string;
   price: string;
+  /** Empty when the price is for the whole item. */
+  unit: PriceUnit | '';
   isDefault: boolean;
 }
 
 const toDraft = (v: ProductVariant): VariantDraft => ({
   id: v.id,
-  label: v.label,
+  label: v.label ?? EMPTY_TEXT,
   servings: v.servings === null ? '' : String(v.servings),
   price: v.priceJod === null ? '' : String(v.priceJod),
+  unit: v.unit ?? '',
   isDefault: v.isDefault,
 });
 
@@ -45,7 +48,7 @@ const numberOrNull = (value: string) => (value.trim() === '' ? null : Number(val
 
 /** A size row the user added but never filled in. */
 const isBlank = (v: VariantDraft) =>
-  !v.id && [v.label.ar, v.label.en, v.servings, v.price].every((f) => f.trim() === '');
+  !v.id && [v.label.ar, v.label.en, v.servings, v.price, v.unit].every((f) => f.trim() === '');
 
 const fromDraft = (v: VariantDraft, index: number, all: VariantDraft[]): ProductVariant => ({
   // New sizes get an id from the English name, or "size-N" when that gives nothing usable.
@@ -56,9 +59,11 @@ const fromDraft = (v: VariantDraft, index: number, all: VariantDraft[]): Product
       const taken = all.some((o, i) => i !== index && (o.id || toSlug(o.label.en)) === base);
       return taken ? `${base}-${index + 1}` : base;
     })(),
-  label: v.label,
+  // Optional: a size can be just its serving count or its price per unit, as on the menus.
+  label: toOptional(v.label),
   servings: numberOrNull(v.servings),
   priceJod: numberOrNull(v.price),
+  unit: v.unit || null,
   // Recorded by the server from the signed-in account; whatever is sent here is ignored.
   source: null,
   isDefault: v.isDefault,
@@ -113,7 +118,19 @@ export function ProductForm({
       bilingualProblem('الاسم', name),
       bilingualProblem('الوصف', description, true),
       slug.trim() === '' ? 'الرابط (slug): فاضي، لازم يتعبّى.' : null,
-      ...filled.map((v, i) => bilingualProblem(`الحجم ${i + 1}: اسم الحجم`, v.label)),
+      ...filled.map((v, i) => bilingualProblem(`الحجم ${i + 1}: اسم الحجم`, v.label, true)),
+      ...filled.map((v, i) =>
+        v.unit && v.price.trim() === ''
+          ? `الحجم ${i + 1}: السعر لـ: اختار وحدة بس إذا في سعر.`
+          : null,
+      ),
+      ...(filled.length > 1
+        ? filled.map((v, i) =>
+            toOptional(v.label) === null && v.servings.trim() === ''
+              ? `الحجم ${i + 1}: لما يكون في أكثر من حجم، كل حجم بدو اسم أو عدد أشخاص.`
+              : null,
+          )
+        : []),
     ]);
     if (problem) {
       setResult(problem);
@@ -264,6 +281,7 @@ export function ProductForm({
                     label: EMPTY_TEXT,
                     servings: '',
                     price: '',
+                    unit: '',
                     isDefault: list.length === 0,
                   },
                 ])
@@ -286,11 +304,11 @@ export function ProductForm({
           >
             <legend className="px-1 text-xs text-muted">حجم {index + 1}</legend>
             <LocalizedFields
-              label="اسم الحجم"
+              label="اسم الحجم (اختياري)"
               value={v.label}
               onChange={(label) => updateVariant(index, { label })}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <Field label="السعر (دينار)" hint="لحد 3 خانات عشرية. فاضي = غير معروف.">
                 {(id) => (
                   <Input
@@ -299,6 +317,18 @@ export function ProductForm({
                     dir="ltr"
                     value={v.price}
                     onChange={(e) => updateVariant(index, { price: e.target.value })}
+                  />
+                )}
+              </Field>
+              <Field label="السعر لـ">
+                {(id) => (
+                  <Select
+                    id={id}
+                    value={v.unit}
+                    onChange={(e) =>
+                      updateVariant(index, { unit: e.target.value as VariantDraft['unit'] })
+                    }
+                    options={PRICE_UNITS}
                   />
                 )}
               </Field>

@@ -21,6 +21,20 @@ describe('save errors in Arabic', () => {
     ).toBe('المجموعة 2: السؤال 3: السؤال (عربي): فاضي، لازم يتعبّى');
   });
 
+  it('explains the menu and map rules', () => {
+    expect(translateIssue('variants.0.unit: A price unit needs a price.')).toBe(
+      'الحجم 1: السعر لـ: اختار وحدة السعر بس إذا في سعر',
+    );
+    expect(
+      translateIssue(
+        'variants: When a product has several sizes, each needs a label or a serving count.',
+      ),
+    ).toBe('الأحجام: لما يكون في أكثر من حجم، كل حجم بدو اسم أو عدد أشخاص');
+    expect(translateIssue("mapEmbedUrl: Use the src of Google Maps' embed code.")).toBe(
+      'الخريطة بصفحة التواصل: الصق كود Embed a map من Google Maps',
+    );
+  });
+
   it('explains consistency problems', () => {
     expect(translateIssue('Duplicate product slug: kitkat-cake')).toBe(
       'الرابط «kitkat-cake» مستخدم من قبل',

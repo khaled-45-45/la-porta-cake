@@ -103,7 +103,7 @@ Mock repositories read and validate `src/content/*.json`: 2 categories, 21 produ
 | `/[locale]/our-work` | Decorations | Filters in the URL |
 | `/[locale]/our-work/[slug]` | Decorations detail view | Design page with the order form |
 | `/[locale]/custom-order` | Custom | Accepts `?design=` |
-| `/[locale]/about`, `/contact`, `/faq` | About, Contact, FAQ | Contact uses a Google Maps link only |
+| `/[locale]/about`, `/contact`, `/faq` | About, Contact, FAQ | Contact uses a Google Maps link (since 2026-11-28 also the embedded map, decision 0015) |
 | `/sitemap.xml`, `/robots.txt` | none | Both locales with hreflang |
 
 ## 6. Components

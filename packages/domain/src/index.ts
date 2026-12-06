@@ -23,6 +23,7 @@ export {
   availabilitySchema,
   categoryLayoutSchema,
   categorySchema,
+  priceUnitSchema,
   productSchema,
   productVariantSchema,
 } from './schemas/catalog';
@@ -30,6 +31,7 @@ export type {
   Availability,
   Category,
   CategoryLayout,
+  PriceUnit,
   Product,
   ProductVariant,
 } from './schemas/catalog';
@@ -40,6 +42,7 @@ export type { DecorationType, Design, Occasion } from './schemas/designs';
 export {
   faqGroupSchema,
   faqItemSchema,
+  GOOGLE_MAP_EMBED_URL,
   openingHoursSchema,
   storeSettingsSchema,
 } from './schemas/site';

@@ -7,6 +7,14 @@ export const AVAILABILITY = [
   { value: 'unavailable', label: 'غير متوفر حالياً' },
 ] as const;
 
+/** What a size's price buys (same wording as the storefront's "per kg" labels). */
+export const PRICE_UNITS = [
+  { value: '', label: 'القالب كامل' },
+  { value: 'kg', label: 'الكيلو' },
+  { value: 'piece', label: 'القطعة' },
+  { value: 'cup', label: 'الكاسة' },
+] as const;
+
 export const DECORATION = [
   { value: 'sugar', label: 'عجينة سكر' },
   { value: 'print', label: 'طباعة' },
