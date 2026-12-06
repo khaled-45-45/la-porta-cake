@@ -47,3 +47,9 @@ next-env.d.ts
 
 # Local development database (pnpm db:dev)
 .data/
+
+# Local working files that stay on this computer: photo theme samples, pages rendered from
+# the menu PDFs, and a session's notes (the project summary is docs/work-summary.md).
+/theme-options/
+/tmp/
+/work-summary.md
