@@ -33,9 +33,10 @@ function Offer({ title, body, href }: OfferProps) {
 }
 
 /**
- * About (prototype About), from confirmed facts only: what the shop is and where, what it
- * makes (the sections and their own descriptions), how ordering works, and the shop photo.
- * No history, founding year or quality claims: the owner's story is added when it is sent
+ * About (prototype About): the shop's intro, what it makes (the sections and their own
+ * descriptions), how ordering works, and the shop photo. The intro is the store settings'
+ * `aboutIntro`, which the owner edits in the dashboard; until the owner writes the shop's
+ * story it states confirmed facts only, with no history, founding year or quality claims
  * (docs/content-gaps.md, section 2; decision 0005).
  */
 export function AboutView({ data }: { data: AboutPageData }) {
@@ -54,7 +55,9 @@ export function AboutView({ data }: { data: AboutPageData }) {
         <div className="grid grid-cols-1 items-center gap-10 pt-6 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16">
           <header className="flex flex-col gap-4">
             <h1 className="m-0 text-display-xl">{t('title')}</h1>
-            <p className="m-0 max-w-[34em] text-lede text-muted">{t('lede')}</p>
+            <p className="m-0 max-w-[34em] text-lede whitespace-pre-line text-muted">
+              {settings.aboutIntro[locale]}
+            </p>
           </header>
           <Image
             src={photo.src}

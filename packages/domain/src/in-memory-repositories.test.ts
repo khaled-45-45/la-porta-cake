@@ -112,6 +112,7 @@ const fixture: ContentBundle = {
     facebook: { url: 'https://www.facebook.com/share/19r78WtxnX/' },
     messenger: { url: null },
     address: text('الرصيفة', 'Russeifa'),
+    aboutIntro: text('نبذة', 'Intro'),
     mapsUrl: 'https://maps.app.goo.gl/MRRZ49LmJsrivkUa6',
     mapEmbedUrl: null,
     hours: [{ days: 'daily', opens: '11:00', closes: '23:00' }],

@@ -1,6 +1,6 @@
 # Content gaps and image review
 
-- **Last updated:** 2026-11-27: the owner added the Turkish cake, sent photos for it and for petit four (section 4), and sent two menus with prices (section 7). Phase 2 migration: 2026-11-24.
+- **Last updated:** 2026-12-06: the owner enters the missing prices, sizes and servings in the dashboard, and asked for the other text gaps to be filled without new facts (section 8). Earlier: 2026-11-27, the Turkish cake, photos for it and for petit four (section 4), and two menus with prices (section 7). Phase 2 migration: 2026-11-24.
 - **Source:** the La Porta Cake prototype on the Claude Design canvas, information confirmed by the owner in conversation, and the owner's two menus (section 7).
 - **Rule:** nothing in this file is invented. Items marked unconfirmed stay `null` or unpublished until the owner confirms them.
 
@@ -34,16 +34,16 @@
 
 | Item | Current handling | Needed from the owner |
 |---|---|---|
-| Prices for the 7 products still without one, and for designs | `null`, shows "السعر عند الطلب / Price on request" | Price per product and size (section 7 lists them) |
-| Sizes and servings for those 7, and for the caramel cake | `null` | How many each serves |
+| Prices for the 7 products still without one, and for designs | `null`, shows "السعر عند الطلب / Price on request" and the product's WhatsApp button | The owner enters them in the dashboard (2026-12-06) |
+| Sizes and servings for those 7, and for the caramel cake | `null` | The owner enters them in the dashboard (2026-12-06) |
 | Preparation time per product | Store default of one day | Lead time per product, if different |
 | Opening days | Shown as every day | Confirm Friday and holiday hours |
 | Delivery areas and fees | Not shown | Areas and fees |
-| Facebook page username | Messenger buttons open the Facebook page | Page username for a direct `m.me` link |
-| Shop story (About page) | Not shown. Since 2026-12-05 the About page is built from confirmed facts only: what the shop makes and where, how ordering works, the shop photo | Two or three lines of the real story, to add to the page |
-| Ingredients and allergens | Placeholder | Per product, or a general note |
-| Payment methods | Placeholder | Cash, CliQ, deposit, or other |
-| Change and cancellation policy | Placeholder | Policy and deadline |
+| Messenger link | Hidden: Messenger appears in the footer and on the contact page only once a link is entered in the dashboard settings («رابط ماسنجر») | Nothing needed; the owner can add an `m.me` link any time |
+| Shop story (About page) | The About page's intro is the setting `aboutIntro`, filled with confirmed facts only, editable in the dashboard settings («صفحة من نحن») since 2026-12-06 | Nothing needed; the owner can write the story there any time |
+| Ingredients and allergens | FAQ answer sends the customer to WhatsApp to ask about the item's ingredients (section 8); no allergen claims | Per product, or a general note, if the owner wants one |
+| Payment methods | FAQ answer: the payment method is agreed in the WhatsApp chat (section 8); no method named | Cash, CliQ, deposit, or other, if the owner wants them listed |
+| Change and cancellation policy | FAQ answer sends the customer to WhatsApp to ask (section 8); no deadline or fee stated | Policy and deadline, if the owner wants one stated |
 | Maamoul season | Placeholder | When it is available |
 | Brand logo file | Not available; the prototype uses an arch mark and a text wordmark | Original logo file (vector or high-resolution PNG) |
 | Flavour cake names | Inferred from photos; the menus match 5 of the 12, and the owner named 3 more as menu cakes (section 7) | Confirm berry cake, strawberry and Oreo, and chocolate and cream, and whether the other site names should become the menu names |
@@ -189,7 +189,7 @@ The 5 products in section 4 have `images: []` and will use the placeholder compo
 | Flavour cakes description | "Fixed price for each size" shortened to "fixed price", since sizes are unconfirmed |
 | Maamoul | Availability `seasonal` (the prototype showed "unavailable" plus "(seasonal)" in the name) |
 | FAQ, reference photo answer | Arabic now lists Messenger too, matching the English |
-| FAQ answers that were only placeholders | Stored as unanswered (`null`): cancellation policy, allergies, payment methods |
+| FAQ answers that were only placeholders | Stored as unanswered (`null`): cancellation policy, allergies, payment methods. Answered on 2026-12-06 by sending the customer to WhatsApp (section 8) |
 | FAQ delivery answer | Kept "delivery is available"; the "xx" for areas and fees removed |
 | FAQ seasonal answer | The bracketed placeholder removed; "we announce them on Instagram" kept |
 
@@ -273,3 +273,19 @@ The text was read from the PDFs themselves (it is stored in reverse order and wa
 - **Ready-made cakes copy (reworded 2026-11-27):** the category description, its home-page note and the home featured lede said every cake is in the shop every day, but the new templates are made to order. They now say some cakes are in the shop and some are made to order; the featured lede says the cakes it shows are in the shop and others are made to order. The home intro under the headline now says some flavour cakes are in the shop every day and others are on preorder (the badge word «طلب مسبق» / "Preorder"). Availability itself is unchanged. The owner may want different wording. `content.test.ts` and `scripts/check-routes.mjs` check that copy which says a category is in the shop also names what is made to order, whenever the category has both.
 - **Menu names vs site names:** قالب الكتكات / كيكة كيت كات, الفانيلا باللوتس / كيكة لوتس, قالب الفواكه / كيكة الفواكه, قالب الأوريو / كيكة أوريو, قالب شوكولاتة / كيكة شوكولاتة, قالب التشيز كيك / تشيز كيك, تشكيلة بيتي فور / بيتي فور, ديسباسيتو كيك / ديسباسيتو, ريفاني كيك / ريفاني بالبرتقال, كيكة ريد فيلڤت / قطع ريد فيلفيت. The site names are kept until the owner chooses.
 - **Photos** for the 8 new products.
+
+## 8. Gaps filled without new facts (2026-12-06)
+
+The owner said the remaining text gaps are "not important" and asked for them to be filled without waiting ("الباقي حطهم من عندك"). Prices, sizes and servings are entered by the owner in the dashboard, so they stay `null` here. Decision 0005 still holds: no policy, deadline, fee, payment method, ingredient or history is invented (see its 2026-12-06 amendment). Everything below can be changed in the dashboard.
+
+| Gap | What the site shows now | Where to change it |
+|---|---|---|
+| «بقدر ألغي أو أعدّل الطلب؟» | «راسلنا على واتساب بأقرب وقت، ومنحكيلك شو ممكن نعمل بطلبك.» / "Message us on WhatsApp as soon as you can, and we’ll tell you what we can do with your order." | Dashboard, الأسئلة الشائعة |
+| «بتعملوا كيك لحساسية معينة؟» | «احكيلنا عن الحساسية على واتساب قبل ما تطلب، ومنجاوبك عن مكونات الصنف اللي بدك إياه.» / "Tell us about the allergy on WhatsApp before you order, and we’ll answer about the ingredients of the item you want." | Dashboard, الأسئلة الشائعة |
+| «كيف بدفع؟» | «بنتفق معك على طريقة الدفع بمحادثة واتساب لما نأكد الطلب.» / "We agree on how you pay in the WhatsApp chat when we confirm your order." | Dashboard, الأسئلة الشائعة |
+| «كيف أرسل الصورة المرجعية؟» (was hidden: it named Instagram and Messenger, but the order form opens WhatsApp only, decision 0013) | «بعد ما تنفتح محادثة واتساب من نموذج الطلب، ابعت الصورة بنفس المحادثة.» / "Once the WhatsApp chat opens from the order form, send the photo in the same chat." The site no longer hides this question in code, so what the dashboard holds is what shows | Dashboard, الأسئلة الشائعة |
+| About page intro | The text the page already showed (what the shop is and where, ready and made-to-order items), moved from the site's built-in text to the store settings (`aboutIntro`) | Dashboard, الإعدادات, صفحة «من نحن» |
+| Messenger link | Hidden (no link) | Dashboard, الإعدادات, رابط ماسنجر |
+| Products without a price | "السعر عند الطلب / Price on request", with the note that the price is given on WhatsApp, and the WhatsApp order button | Dashboard, المنتجات |
+
+**Existing databases:** migration `0002_about_intro_and_faq_answers` (run `pnpm db:migrate`) adds the About intro to the settings and fills the three answers only where they are still empty, and replaces the reference-photo answer only where it still has the old text. Answers already written in the dashboard, and prices, are kept. Re-seeding is not needed, and would replace prices entered in the dashboard.

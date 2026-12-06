@@ -17,3 +17,12 @@
 
 - Content tests fail when a price, serving size or option has a value without a recorded source, or when a text field is missing in either language.
 - Product pages remain correct before the owner supplies prices.
+
+## Amendment, 2026-12-06
+
+The owner asked for the remaining text gaps to be filled without waiting ("fill them yourself"), and enters prices in the dashboard. Policies are still never invented, so:
+
+- An FAQ question whose policy the owner has not given (changes and cancellation, allergies, payment methods) is answered by sending the customer to WhatsApp to ask. The answer states no deadline, fee, method or promise.
+- The About page's intro is a store setting (`aboutIntro`) the owner edits in the dashboard. Until the owner writes the shop's story there, it holds confirmed facts only.
+- The Messenger link stays hidden until the owner enters it in the dashboard.
+- These answers are editable in the dashboard; whatever the owner writes there replaces them.

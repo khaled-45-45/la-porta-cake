@@ -36,11 +36,6 @@ describe('loadFaqPage', () => {
         items: [question('one', 'one'), question('two', null)],
       },
       { id: 'empty', title: { ar: 'فاضي', en: 'Empty' }, items: [question('three', null)] },
-      {
-        id: 'stale',
-        title: { ar: 'قديم', en: 'Stale' },
-        items: [question('reference-photo', 'old')],
-      },
     ];
     const source: Repositories = {
       ...real,
@@ -51,12 +46,12 @@ describe('loadFaqPage', () => {
     expect(data.groups[0]?.items.map((i) => i.id)).toEqual(['one']);
   });
 
-  it('with the real content: 8 answered questions in 4 groups', () => {
+  it('with the real content: 12 answered questions in 4 groups', () => {
     expect(faq.groups.map((g) => [g.id, g.items.map((i) => i.id)])).toEqual([
-      ['preorders', ['how-far-ahead', 'same-day']],
+      ['preorders', ['how-far-ahead', 'same-day', 'cancel-or-change']],
       ['availability', ['ready-guaranteed', 'seasonal']],
-      ['custom-orders', ['sugar-vs-print', 'like-a-photo']],
-      ['payment-and-pickup', ['pay-online', 'delivery']],
+      ['custom-orders', ['sugar-vs-print', 'like-a-photo', 'reference-photo', 'allergies']],
+      ['payment-and-pickup', ['pay-online', 'how-to-pay', 'delivery']],
     ]);
     expect(faq.groups.flatMap((g) => g.items).every((i) => i.answer !== null)).toBe(true);
   });
@@ -71,21 +66,31 @@ describe('FaqView', () => {
     );
     expect(steps).toHaveLength(4);
     expect(screen.getByRole('group', { name: 'معنى حالات التوفر' })).toBeInTheDocument();
-    expect(container.querySelectorAll('details')).toHaveLength(8);
+    expect(container.querySelectorAll('details')).toHaveLength(12);
     expect(container).toHaveTextContent('قبل يوم على الأقل');
   });
 
-  it('never shows an unanswered or outdated question (English)', () => {
+  it('answers changes, allergies, payment and photos by sending to WhatsApp, with no policy (English)', () => {
     const { container } = renderWithLocale(<FaqView data={faq} />, 'en');
-    for (const hidden of [
+    const answers = new Map(
+      [...container.querySelectorAll('details')].map((d) => [
+        d.querySelector('summary span')?.textContent,
+        d.querySelector('p')?.textContent,
+      ]),
+    );
+    for (const question of [
       'Can I cancel or change my order?',
       'Do you make cakes for specific allergies?',
       'How do I pay?',
       'How do I send a reference image?',
     ]) {
-      expect(container).not.toHaveTextContent(hidden);
+      expect(answers.get(question)).toMatch(/WhatsApp/);
     }
-    expect(container).not.toHaveTextContent(/Messenger|xx/);
+    // No channel the order form does not open, no deadlines, fees, payment methods or
+    // allergy promises the owner has not given.
+    expect(container).not.toHaveTextContent(
+      /Messenger|xx|hours? before|refund|deposit|cash|CliQ|card|gluten|nut-free|allergy-free/i,
+    );
   });
 
   it('works without JavaScript: questions are native disclosure elements', () => {
@@ -221,6 +226,20 @@ describe('AboutView (confirmed facts only)', () => {
       'href',
       '/current/contact',
     );
+  });
+
+  it('shows the intro from the store settings, which the dashboard edits', () => {
+    const aboutIntro = { ar: 'سطر أول\nسطر ثاني', en: 'First line\nSecond line' };
+    renderWithLocale(
+      <AboutView data={{ ...about, settings: { ...about.settings, aboutIntro } }} />,
+      'en',
+    );
+    const header = screen.getByRole('heading', { level: 1 }).parentElement!;
+    const intro = within(header).getByText(/First line/);
+    expect(intro.textContent).toBe('First line\nSecond line');
+    // Line breaks the owner types show as line breaks.
+    expect(intro).toHaveClass('whitespace-pre-line');
+    expect(header).not.toHaveTextContent('La Porta Cake is a cake and dessert shop');
   });
 
   it('makes no claims the owner has not confirmed (no history, years or superlatives)', () => {

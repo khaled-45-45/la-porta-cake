@@ -788,7 +788,8 @@ async function checkInfoPagesAndLinks() {
   const unpublished = content('designs.json').filter((d) => !d.isPublished);
   const faq = content('faq.json');
   const items = faq.flatMap((g) => g.items);
-  const hiddenItems = items.filter((i) => i.answer === null || i.id === 'reference-photo');
+  const hiddenItems = items.filter((i) => i.answer === null);
+  const settings = content('settings.json');
 
   for (const [locale, dir] of [
     ['ar', 'rtl'],
@@ -800,18 +801,22 @@ async function checkInfoPagesAndLinks() {
     const faqPath = `/${locale}/faq`;
     const faqPage = await get(faqPath);
     const faqProblems = pageProblems(faqPath, faqPage, { ...expect, h1: m.Faq.title }, unpublished);
-    // Only stored answers are shown: no unanswered question, and not the outdated
-    // "reference image" answer (lib/storefront.ts, FAQ_ANSWERS_TO_UPDATE).
-    if (hiddenItems.length !== 4) faqProblems.push(`expected 4 hidden questions in faq.json`);
-    for (const item of hiddenItems) {
-      if (faqPage.body.includes(item.question[locale]))
-        faqProblems.push(`shows "${item.question[locale]}"`);
+    // Only stored answers are shown. Since 2026-12-06 every question in faq.json is answered:
+    // the answers the owner had not given send the customer to WhatsApp (decision 0005).
+    if (hiddenItems.length !== 0) faqProblems.push(`expected no unanswered question in faq.json`);
+    const faqText = visibleHtml(faqPage.body);
+    for (const item of items) {
+      for (const text of [item.question[locale], item.answer?.[locale] ?? ''])
+        if (!text || !faqText.includes(text)) faqProblems.push(`no "${text}"`);
     }
     const details = (faqPage.body.match(/<details\b/g) ?? []).length;
-    if (details !== 8) faqProblems.push(`${details} questions instead of 8`);
+    if (details !== items.length || details !== 12)
+      faqProblems.push(`${details} questions instead of ${items.length}`);
+    if (/Messenger|ماسنجر/.test(faqText))
+      faqProblems.push('names Messenger, which the order form does not open');
     check(
       faqProblems.length === 0,
-      `${faqPath}: answered questions only, security headers, nonce CSP${report(faqProblems)}`,
+      `${faqPath}: all ${items.length} questions answered, no Messenger, security headers, nonce CSP${report(faqProblems)}`,
     );
 
     const contactPath = `/${locale}/contact`;
@@ -855,7 +860,8 @@ async function checkInfoPagesAndLinks() {
       `${contactPath}: verified contact links, the shop's Google map (sandboxed, lazy, allowed by frame-src), security headers${report(contactProblems)}`,
     );
 
-    // About (built 2026-12-05 from confirmed facts only; the owner's story comes later).
+    // About (built 2026-12-05 from confirmed facts only). Its intro is the store settings'
+    // aboutIntro since 2026-12-06, so the owner can replace it with the shop's story.
     const aboutPath = `/${locale}/about`;
     const about = await get(aboutPath);
     const aboutProblems = pageProblems(
@@ -864,8 +870,9 @@ async function checkInfoPagesAndLinks() {
       { ...expect, h1: m.About.title },
       unpublished,
     );
+    if (!visibleHtml(about.body).includes(settings.aboutIntro[locale]))
+      aboutProblems.push(`no intro from settings.json aboutIntro`);
     for (const required of [
-      m.About.lede,
       `href="/${locale}/shop/flavour-cakes"`,
       `href="/${locale}/custom-order"`,
       `href="/${locale}/contact"`,

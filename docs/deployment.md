@@ -109,11 +109,11 @@ Rules for the host:
 - [ ] `pnpm check`, `pnpm test:routes` and `pnpm verify:review-assets` pass on the release commit
 - [ ] Production headers checked on the real domain (pages, a 404, an image, a built file)
 - [ ] Uptime check and log retention in place
-- [ ] Business details confirmed (prices for the 7 products still without one, and servings for the caramel cake, Messenger link, FAQ answers, the shop's story for the About page, Phase 6 questions) and `noindex` removed at launch
+- [ ] Business details confirmed (prices for the 7 products still without one, and servings for the caramel cake, which the owner enters in the dashboard; Phase 6 questions) and `noindex` removed at launch. The Messenger link, the FAQ answers and the About intro are editable in the dashboard and no longer block launch (2026-12-06)
 
 ## Blockers (need the owner)
 
 - Hosting provider, domain name and DNS access.
 - Confirmation that the final domain is HTTPS-only, before HSTS is turned on.
 - Monitoring choices: error tracking and CSP violation reporting.
-- Open business content: prices and sizes for the 7 products still without a price, and the caramel cake's servings (content-gaps, section 7), the Messenger link, the three unanswered FAQ questions and the outdated reference-image answer, the shop's story (the About page shows confirmed facts only until then), and the custom-order questions from Phase 6 (decision 0013).
+- Open business content: prices and sizes for the 7 products still without a price, and the caramel cake's servings (content-gaps, section 7), and the custom-order questions from Phase 6 (decision 0013). Since 2026-12-06 the owner enters prices in the dashboard; the Messenger link stays hidden until it is added there, the FAQ answers the owner had not given send customers to WhatsApp, and the About intro can be rewritten in the dashboard settings.

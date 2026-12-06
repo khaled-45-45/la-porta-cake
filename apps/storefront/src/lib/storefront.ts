@@ -305,13 +305,6 @@ export async function designSlugs(repositories: Repositories): Promise<string[]>
   return publicDesigns(await repositories.designs.listDesigns()).map((d) => d.slug);
 }
 
-/**
- * FAQ items whose stored answer no longer matches the site; they stay hidden until the owner
- * updates them. "reference-photo" says WhatsApp, Instagram or Messenger opens from the order
- * form, but the custom-order form opens WhatsApp only (Phase 6, decision 0013).
- */
-const FAQ_ANSWERS_TO_UPDATE: ReadonlySet<string> = new Set(['reference-photo']);
-
 export interface FaqPageData {
   /** Groups with at least one answered question; unanswered questions are left out. */
   groups: FaqGroup[];
@@ -332,9 +325,7 @@ export async function loadFaqPage(repositories: Repositories): Promise<FaqPageDa
     groups: groups
       .map((group) => ({
         ...group,
-        items: group.items.filter(
-          (item) => item.answer !== null && !FAQ_ANSWERS_TO_UPDATE.has(item.id),
-        ),
+        items: group.items.filter((item) => item.answer !== null),
       }))
       .filter((group) => group.items.length > 0),
     settings,
@@ -347,8 +338,8 @@ export interface AboutPageData {
 }
 
 /**
- * The About page: the store settings and the sections, all confirmed. The shop's story is
- * added once the owner sends it (docs/content-gaps.md, section 2).
+ * The About page: the store settings, whose `aboutIntro` the owner edits in the dashboard,
+ * and the sections (docs/content-gaps.md, section 2).
  */
 export async function loadAboutPage(repositories: Repositories): Promise<AboutPageData> {
   const [settings, categories] = await Promise.all([

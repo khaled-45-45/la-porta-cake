@@ -40,6 +40,7 @@ const FIELDS: Record<string, string> = {
   messenger: 'رابط ماسنجر',
   url: '',
   address: 'العنوان',
+  aboutIntro: 'نص صفحة «من نحن»',
   mapsUrl: 'رابط الخريطة',
   mapEmbedUrl: 'الخريطة بصفحة التواصل',
   hours: 'ساعات الدوام',

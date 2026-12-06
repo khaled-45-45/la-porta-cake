@@ -34,7 +34,10 @@
           "ar": "بقدر ألغي أو أعدّل الطلب؟",
           "en": "Can I cancel or change my order?"
         },
-        "answer": null
+        "answer": {
+          "ar": "راسلنا على واتساب بأقرب وقت، ومنحكيلك شو ممكن نعمل بطلبك.",
+          "en": "Message us on WhatsApp as soon as you can, and we’ll tell you what we can do with your order."
+        }
       }
     ]
   },
@@ -105,8 +108,8 @@
           "en": "How do I send a reference image?"
         },
         "answer": {
-          "ar": "بعد ما ينفتح واتساب أو إنستغرام أو ماسنجر من نموذج الطلب، أرسل الصورة بنفس المحادثة.",
-          "en": "After WhatsApp, Instagram or Messenger opens from the order form, send the photo in the same chat."
+          "ar": "بعد ما تنفتح محادثة واتساب من نموذج الطلب، ابعت الصورة بنفس المحادثة.",
+          "en": "Once the WhatsApp chat opens from the order form, send the photo in the same chat."
         }
       },
       {
@@ -115,7 +118,10 @@
           "ar": "بتعملوا كيك لحساسية معينة؟",
           "en": "Do you make cakes for specific allergies?"
         },
-        "answer": null
+        "answer": {
+          "ar": "احكيلنا عن الحساسية على واتساب قبل ما تطلب، ومنجاوبك عن مكونات الصنف اللي بدك إياه.",
+          "en": "Tell us about the allergy on WhatsApp before you order, and we’ll answer about the ingredients of the item you want."
+        }
       }
     ]
   },
@@ -143,7 +149,10 @@
           "ar": "كيف بدفع؟",
           "en": "How do I pay?"
         },
-        "answer": null
+        "answer": {
+          "ar": "بنتفق معك على طريقة الدفع بمحادثة واتساب لما نأكد الطلب.",
+          "en": "We agree on how you pay in the WhatsApp chat when we confirm your order."
+        }
       },
       {
         "id": "delivery",
