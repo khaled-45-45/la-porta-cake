@@ -46,6 +46,12 @@ export const storeSettingsSchema = z.strictObject({
   /** Direct Messenger link. Null until the Facebook page username is known. */
   messenger: z.strictObject({ url: httpsUrl.nullable() }),
   address: localizedTextSchema,
+  /**
+   * The opening paragraph of the About page, in the shop's own words. Edited in the
+   * dashboard; until the owner writes the shop's story it holds confirmed facts only
+   * (decision 0005).
+   */
+  aboutIntro: localizedTextSchema,
   /** The shop on Google Maps, opened from the address. */
   mapsUrl: httpsUrl,
   /** The map shown on the contact page (decision 0015). Null shows the link only. */

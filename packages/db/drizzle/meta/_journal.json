@@ -15,6 +15,13 @@
       "when": 1796512808743,
       "tag": "0001_menu_units_and_map",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796585060710,
+      "tag": "0002_about_intro_and_faq_answers",
+      "breakpoints": true
     }
   ]
 }

@@ -109,9 +109,9 @@ Each route is a thin server component: it loads data through a loader in `lib/st
 | `/[locale]/our-work` | `GalleryView` | Phase 6. Breadcrumbs, the three kinds of decoration, every published design with decoration, occasion and "Mini" filters, empty state, custom-order band |
 | `/[locale]/our-work/[slug]` | `DesignView` | Phase 6. Breadcrumbs, photo, title, decoration type, occasions, "I want one like this", up to four related designs (same decoration first, then a shared occasion). Built ahead for published designs only |
 | `/[locale]/custom-order` | `CustomOrderView` | Phase 6. Rendered per request. What happens (a WhatsApp message, no payment), the chosen design from `?design=` (re-checked as published), the inquiry form (decision 0013) |
-| `/[locale]/faq` | `FaqView` | Phase 7 review. How ordering works (4 steps from confirmed facts), the availability labels, and the FAQ questions whose answers are stored in the content, as native disclosure elements. Unanswered questions, and the outdated "reference image" answer, are left out (`loadFaqPage`) |
+| `/[locale]/faq` | `FaqView` | Phase 7 review. How ordering works (4 steps from confirmed facts), the availability labels, and the FAQ questions whose answers are stored in the content, as native disclosure elements. Unanswered questions are left out (`loadFaqPage`); since 2026-12-06 every question in the content is answered |
 | `/[locale]/contact` | `ContactView` | Phase 7 review. WhatsApp, phone, Instagram and Facebook (Messenger once its link is known), address with a Google Maps link, opening hours, delivery available. Verified store settings only; delivery areas and fees are not stated |
-| `/[locale]/about` | `AboutView` | 2026-12-05. Confirmed facts only: what the shop is and where, the sections with their own descriptions, custom orders and the gallery, how ordering works, the visit details and the shop photo. No history or claims; the owner's story is added when sent |
+| `/[locale]/about` | `AboutView` | 2026-12-05. Confirmed facts only: what the shop is and where, the sections with their own descriptions, custom orders and the gallery, how ordering works, the visit details and the shop photo. No history or claims. Its intro is the store settings' `aboutIntro` (2026-12-06), which the owner edits in the dashboard to tell the shop's story |
 
 Content decisions, made from the data only (decision 0005):
 
@@ -127,7 +127,7 @@ Phase 6 content decisions, from the data only:
 - The prototype's decoration comparison table is left out: its rows (notice needed, prices) are not confirmed.
 - A design records no price, size or flavour, so its page states none; the custom-order form asks for flavour as free text and offers no sizes.
 
-Still left out: the prototype's occasion circles and "see all our work" links on the home page, the flavour page's "custom design" band and the shop's gallery banner. The About page (2026-12-05) uses confirmed facts only; the shop's story is added when the owner sends it (docs/content-gaps.md, section 2).
+Still left out: the prototype's occasion circles and "see all our work" links on the home page, the flavour page's "custom design" band and the shop's gallery banner. The About page (2026-12-05) uses confirmed facts only; its intro is editable in the dashboard settings, where the owner can write the shop's story (docs/content-gaps.md, section 2).
 
 ## Security headers
 
@@ -141,4 +141,4 @@ The custom-order server action (Phase 6) is accepted only from the site's own pa
 
 ## Routes
 
-Links use the route plan in `lib/routes.ts` (blueprint section 8): `/shop`, `/shop/[category]`, `/products/[slug]`, `/our-work`, `/our-work/[slug]`, `/custom-order`, `/faq`, `/contact`. Phase 5 built the shop, category and product pages; Phase 6 the gallery, design and custom-order pages (`routes.customOrderFor(slug)` adds `?design=`); the Phase 7 review the FAQ and contact pages. `/about` is planned but has no page and no link until the owner provides the shop's story. `pnpm test:routes` crawls every page reachable from `/ar` and `/en` and fails if any internal link does not answer 200.
+Links use the route plan in `lib/routes.ts` (blueprint section 8): `/shop`, `/shop/[category]`, `/products/[slug]`, `/our-work`, `/our-work/[slug]`, `/custom-order`, `/faq`, `/contact`. Phase 5 built the shop, category and product pages; Phase 6 the gallery, design and custom-order pages (`routes.customOrderFor(slug)` adds `?design=`); the Phase 7 review the FAQ and contact pages. `/about` was added on 2026-12-05 from confirmed facts. `pnpm test:routes` crawls every page reachable from `/ar` and `/en` and fails if any internal link does not answer 200.
