@@ -9,22 +9,41 @@ export type { Role } from './schema';
 export { can, ForbiddenError, requirePermission } from './permissions';
 export type { Actor, Permission } from './permissions';
 export {
+  cancelSignInCode,
+  CODE_STEP_MINUTES,
+  confirmTwoStepSetup,
   createUser,
   emailSchema,
   getSessionUser,
+  getTwoStepStatus,
   hashPassword,
   listUsers,
+  MAX_ADDRESS_ATTEMPTS,
   MAX_FAILURES,
+  mustSetUpTwoStep,
   newUserSchema,
   PASSWORD_MIN_LENGTH,
   passwordSchema,
+  renewRecoveryCodes,
+  resetTwoStep,
+  restartOwnTwoStep,
   SESSION_DAYS,
   signIn,
   signOut,
+  startTwoStepSetup,
   updateUser,
   verifyPassword,
+  verifySignInCode,
 } from './auth';
-export type { NewUser, SessionUser, SignInResult } from './auth';
+export type {
+  CodeRefusal,
+  CodeResult,
+  NewUser,
+  SessionUser,
+  SignInResult,
+  TwoStepStatus,
+} from './auth';
+export { otpauthUri, RECOVERY_CODE_COUNT } from './totp';
 export {
   deleteCategory,
   deleteDesign,

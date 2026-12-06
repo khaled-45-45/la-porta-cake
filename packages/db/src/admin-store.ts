@@ -236,6 +236,7 @@ export async function listAudit(db: Database, actor: Actor, limit = 100) {
       action: auditLog.action,
       entity: auditLog.entity,
       entityId: auditLog.entityId,
+      detail: auditLog.detail,
       userName: users.name,
     })
     .from(auditLog)

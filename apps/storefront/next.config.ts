@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { parseBlobHost } from '@la-porta/domain/blob-host';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -12,6 +13,9 @@ const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+// The shop's own Blob store (decision 0017). Without it, no remote photo is optimized.
+const blobHost = parseBlobHost(process.env.BLOB_PUBLIC_HOST);
 
 /**
  * Security headers for every response (decision 0014; `scripts/check-routes.mjs` checks
@@ -54,15 +58,21 @@ const nextConfig: NextConfig = {
     // local path answers 400 (private review files are outside public/ as well,
     // decision 0010).
     localPatterns: [{ pathname: '/images/**', search: '' }],
-    // Photos uploaded from the dashboard (decision 0017). Only the shop's own folders.
-    // Browsers load them through the optimizer (/_next/image), so the page policy's
-    // `img-src 'self'` covers them. A photo shown without next/image would need the
-    // Blob host added to img-src in src/lib/security/csp.ts.
-    remotePatterns: [
-      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/products/**' },
-      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/designs/**' },
-      { protocol: 'https', hostname: '*.public.blob.vercel-storage.com', pathname: '/site/**' },
-    ],
+    // Photos uploaded from the dashboard (decision 0017): only the shop's own Blob store
+    // (BLOB_PUBLIC_HOST) and only its photo folders, without query strings. Any other
+    // address, including other Vercel Blob stores, answers 400, so the optimizer cannot be
+    // used to serve someone else's files from this domain. Browsers load the photos
+    // through the optimizer (/_next/image), so the page policy's `img-src 'self'` covers
+    // them. A photo shown without next/image would need the Blob host added to img-src in
+    // src/lib/security/csp.ts.
+    remotePatterns: blobHost
+      ? (['products', 'designs', 'site'] as const).map((folder) => ({
+          protocol: 'https' as const,
+          hostname: blobHost,
+          pathname: `/${folder}/**`,
+          search: '',
+        }))
+      : [],
   },
   experimental: {
     serverActions: {

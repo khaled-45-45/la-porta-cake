@@ -6,8 +6,10 @@ import { signInAction, type SignInState } from '@/app/actions';
 
 import { Button, Field, Input } from './ui';
 
-export function SignInForm() {
-  const [state, action, pending] = useActionState<SignInState, FormData>(signInAction, {});
+export function SignInForm({ notice }: { notice?: string }) {
+  const [state, action, pending] = useActionState<SignInState, FormData>(signInAction, {
+    error: notice,
+  });
   return (
     <form action={action} className="flex flex-col gap-4">
       <Field label="الإيميل">

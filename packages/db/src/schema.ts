@@ -176,7 +176,39 @@ export const users = pgTable('users', {
   /** scrypt hash, see auth.ts. */
   passwordHash: text('password_hash').notNull(),
   isActive: boolean('is_active').notNull().default(true),
+  /**
+   * Two-step sign-in (TOTP, see totp.ts). The key is set when setup starts and counts only
+   * once a code from it was confirmed (`totpEnabledAt`). Required for owners.
+   */
+  totpSecret: text('totp_secret'),
+  totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+  /** The 30-second step of the last code used, so no code is accepted twice. */
+  totpLastStep: integer('totp_last_step'),
   createdAt: created(),
+});
+
+/** Unused one-time recovery codes for a lost phone, as SHA-256 hashes (see totp.ts). */
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.codeHash] })],
+);
+
+/**
+ * A right password for an account with two-step sign-in waits here, for a few minutes,
+ * until its code is typed. Looked up by the SHA-256 of the cookie token, like sessions.
+ */
+export const signInChallenges = pgTable('sign_in_challenges', {
+  tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
 });
 
 /** Sessions are looked up by the SHA-256 of the cookie token; the token itself is never stored. */
@@ -193,7 +225,10 @@ export const sessions = pgTable(
   (t) => [index('sessions_user_idx').on(t.userId)],
 );
 
-/** Failed sign-ins per e-mail address, to slow down password guessing. */
+/**
+ * Sign-in attempts per e-mail address (`key` is the address) and per network address
+ * (`key` starts with "ip:"), to slow down password and code guessing.
+ */
 export const loginAttempts = pgTable('login_attempts', {
   key: text('key').primaryKey(),
   failures: integer('failures').notNull(),
@@ -209,6 +244,8 @@ export const auditLog = pgTable(
     action: text('action', { enum: ['create', 'update', 'delete'] }).notNull(),
     entity: text('entity').notNull(),
     entityId: text('entity_id').notNull(),
+    /** What changed, for account changes: e.g. "role:staff", "password", "two-step:on". */
+    detail: text('detail'),
     at: created(),
   },
   (t) => [index('audit_log_at_idx').on(t.at)],

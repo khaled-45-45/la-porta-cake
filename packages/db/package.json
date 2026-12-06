@@ -18,6 +18,7 @@
     "db:migrate": "tsx src/scripts/migrate.ts",
     "db:seed": "tsx src/scripts/seed.ts",
     "db:create-owner": "tsx src/scripts/create-owner.ts",
+    "db:reset-two-step": "tsx src/scripts/reset-two-step.ts",
     "db:dev": "tsx src/scripts/dev-server.ts"
   },
   "dependencies": {

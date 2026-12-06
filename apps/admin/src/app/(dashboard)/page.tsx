@@ -2,6 +2,7 @@ import { can, getAdminContent, listAudit } from '@la-porta/db';
 import Link from 'next/link';
 
 import { getDb } from '@/lib/db';
+import { auditDetail } from '@/lib/labels';
 import { requireUser } from '@/lib/session';
 
 const ENTITY: Record<string, string> = {
@@ -11,6 +12,7 @@ const ENTITY: Record<string, string> = {
   occasion: 'مناسبة',
   settings: 'إعدادات المحل',
   faq: 'الأسئلة الشائعة',
+  user: 'حساب',
 };
 const ACTION: Record<string, string> = { create: 'إضافة', update: 'تعديل', delete: 'حذف' };
 
@@ -98,9 +100,14 @@ export default async function HomePage({
                     <span dir="ltr" className="text-muted">
                       {entry.entityId}
                     </span>
+                    {entry.detail && (
+                      <span className="text-muted"> ({auditDetail(entry.detail)})</span>
+                    )}
                   </span>
                   <span className="text-muted">
-                    {entry.userName ?? 'حساب محذوف'} · {dateFormat.format(entry.at)}
+                    {entry.userName ??
+                      (entry.detail?.includes('command-line') ? 'سطر الأوامر' : 'حساب محذوف')}{' '}
+                    · {dateFormat.format(entry.at)}
                   </span>
                 </li>
               ))}

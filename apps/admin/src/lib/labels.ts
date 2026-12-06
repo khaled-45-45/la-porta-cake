@@ -37,6 +37,29 @@ export const DAYS = [
   { value: 'fri', label: 'الجمعة' },
 ] as const;
 
+/** What changed in an account, as written to the audit log by packages/db auth.ts. */
+const AUDIT_DETAIL: Record<string, string> = {
+  'role:owner': 'صلاحية مالك',
+  'role:staff': 'صلاحية موظف',
+  activated: 'تفعيل الحساب',
+  deactivated: 'إيقاف الحساب',
+  password: 'كلمة سر جديدة',
+  'two-step:on': 'تشغيل التحقق بخطوتين',
+  'two-step:reset': 'إلغاء التحقق بخطوتين',
+  'two-step:new-phone': 'نقل التحقق بخطوتين لجوال جديد',
+  'recovery-codes:new': 'رموز احتياطية جديدة',
+  'recovery-code-used': 'دخول برمز احتياطي',
+  'command-line': 'من سطر الأوامر',
+};
+
+export function auditDetail(detail: string | null): string | null {
+  if (!detail) return null;
+  return detail
+    .split(', ')
+    .map((part) => AUDIT_DETAIL[part] ?? part)
+    .join('، ');
+}
+
 export function labelOf(list: readonly { value: string; label: string }[], value: string) {
   return list.find((o) => o.value === value)?.label ?? value;
 }

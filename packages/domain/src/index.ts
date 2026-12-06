@@ -3,6 +3,7 @@ export type { Locale } from './locale';
 export { localeSchema } from './schemas/locale';
 export { productSearchFields } from './product-search';
 export { matchesSearch, normalizeSearchText } from './text-search';
+export { BLOB_HOST_PATTERN, isOnBlobHost, parseBlobHost } from './blob-host';
 
 export {
   LOCAL_IMAGE_PATTERN,

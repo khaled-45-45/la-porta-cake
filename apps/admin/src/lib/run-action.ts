@@ -1,12 +1,12 @@
 import 'server-only';
 
-import { ForbiddenError, StoreError, type SessionUser } from '@la-porta/db';
+import { ForbiddenError, mustSetUpTwoStep, StoreError, type SessionUser } from '@la-porta/db';
 import { revalidatePath } from 'next/cache';
 
 import type { ActionResult } from './action-result';
 import { translateIssue } from './issues';
 import { refreshStorefront } from './revalidate';
-import { getCurrentUser } from './session';
+import { getCurrentUser, TWO_STEP_FIRST } from './session';
 
 const STORE_MESSAGES: Record<StoreError['code'], string> = {
   invalid: 'ما انحفظ، في حقول لازم تتصلّح:',
@@ -24,6 +24,7 @@ export async function runAction(
 ): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  if (mustSetUpTwoStep(user)) return { ok: false, error: TWO_STEP_FIRST };
   try {
     await change(user);
   } catch (error) {
