@@ -56,6 +56,7 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
   const save = () => {
     const problem = problemsResult([
       bilingualProblem('العنوان', s.address),
+      bilingualProblem('نص صفحة «من نحن»', s.aboutIntro),
       bilingualProblem('مناطق التوصيل', areas, true),
       bilingualProblem('أجور التوصيل', fees, true),
     ]);
@@ -167,6 +168,18 @@ export function SettingsForm({ settings }: { settings: StoreSettings }) {
           </Field>
         </div>
         <LocalizedFields label="العنوان" value={s.address} onChange={(v) => set('address', v)} />
+      </Card>
+
+      <Card title="صفحة «من نحن»">
+        <p className="m-0 text-xs text-muted">
+          أول فقرة بصفحة «من نحن». اكتب فيها قصة المحل بكلامك. السطر الجديد بيظهر سطر جديد بالموقع.
+        </p>
+        <LocalizedFields
+          label="نص الصفحة"
+          value={s.aboutIntro}
+          onChange={(v) => set('aboutIntro', v)}
+          multiline
+        />
       </Card>
 
       <Card

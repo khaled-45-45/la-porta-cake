@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1796584942918,
-      "tag": "0002_two_step_sign_in_and_audit_detail",
+      "when": 1796585060710,
+      "tag": "0002_about_intro_and_faq_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796587719027,
+      "tag": "0003_two_step_sign_in_and_audit_detail",
       "breakpoints": true
     }
   ]

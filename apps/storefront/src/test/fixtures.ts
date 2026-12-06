@@ -96,6 +96,7 @@ export const settings: StoreSettings = {
     ar: 'التطوير الحضري، الرصيفة، الزرقاء، الأردن',
     en: 'Al-Tatweer Al-Hadari, Russeifa, Zarqa, Jordan',
   },
+  aboutIntro: { ar: 'نبذة عن المحل', en: 'About the shop' },
   mapsUrl: 'https://maps.app.goo.gl/MRRZ49LmJsrivkUa6',
   mapEmbedUrl: 'https://www.google.com/maps/embed?pb=!1m2!2sLaporta%20cake',
   hours: [{ days: 'daily', opens: '11:00', closes: '23:00' }],
