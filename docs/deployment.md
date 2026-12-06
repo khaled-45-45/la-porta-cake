@@ -35,7 +35,9 @@ No variable is required for the storefront alone (the dashboard needs the databa
 | `DATA_SOURCE` | Optional | `local` (default, the JSON files) or `db` (PostgreSQL, decision 0017) |
 | `DATABASE_URL` | With `DATA_SOURCE=db` and for the dashboard | The PostgreSQL address, kept in the host's secret settings |
 | `REVALIDATE_SECRET` | With the dashboard | At least 32 characters, the same in both apps. Without it `/api/revalidate` answers 404 |
+| `STOREFRONT_URL` | Dashboard, required in production | The storefront's https origin, e.g. `https://laportacake.com`. The dashboard refuses to start in production without it or with `http://` (except localhost), because the refresh call carries `REVALIDATE_SECRET` |
 | `BLOB_READ_WRITE_TOKEN` | Dashboard only, for photo uploads | The Vercel Blob store's token |
+| `BLOB_PUBLIC_HOST` | Both apps, with photo uploads | The Blob store's public host, e.g. `abc123.public.blob.vercel-storage.com` (not secret). The storefront's image optimizer accepts photos from this host only, and the dashboard saves photos from it only. Without it no uploaded photo is shown and uploads stay off |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Only with more than one server instance | A random key, the same on every instance, kept in the host's secret settings. Without it, instances reject each other's form posts after a redeploy |
 
 No `NEXT_PUBLIC_` variable exists; anything with that prefix would be copied into the browser bundle.

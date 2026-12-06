@@ -41,7 +41,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         nextSort={product.sort}
         canEditPrices={can(user.role, 'catalog.prices')}
         canDelete={can(user.role, 'catalog.structure')}
-        uploadsEnabled={Boolean(env.blobToken)}
+        uploadsEnabled={env.uploadsEnabled}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

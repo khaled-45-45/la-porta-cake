@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./blob-host": "./src/blob-host.ts",
     "./locale": "./src/locale.ts",
     "./search": "./src/search.ts",
     "./testing": "./src/testing/index.ts"

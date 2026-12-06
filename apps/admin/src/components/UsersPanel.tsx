@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { createUserAction, updateUserAction } from '@/app/actions';
+import { createUserAction, resetUserTwoStepAction, updateUserAction } from '@/app/actions';
 import { labelOf, ROLE } from '@/lib/labels';
 
 import { Button, Card, Field, Input, Notice, Select, useAction } from './ui';
@@ -14,6 +14,8 @@ export interface UserRow {
   name: string;
   role: 'owner' | 'staff';
   isActive: boolean;
+  /** Signs in with a code from an authenticator app too. */
+  twoStep: boolean;
 }
 
 function UserItem({ user, isMe }: { user: UserRow; isMe: boolean }) {
@@ -40,6 +42,9 @@ function UserItem({ user, isMe }: { user: UserRow; isMe: boolean }) {
                 موقوف
               </span>
             )}
+            <span className="ms-2 rounded-full bg-sand px-2 py-0.5 text-xs text-muted">
+              {user.twoStep ? 'تحقق بخطوتين ✓' : 'بدون تحقق بخطوتين'}
+            </span>
           </p>
           <p className="text-sm text-muted" dir="ltr">
             {user.email}
@@ -54,6 +59,26 @@ function UserItem({ user, isMe }: { user: UserRow; isMe: boolean }) {
             options={ROLE.map((r) => ({ value: r.value, label: r.label.split(':')[0]! }))}
             className="w-auto"
           />
+          {!isMe && user.twoStep && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                if (
+                  confirm(
+                    `إلغاء التحقق بخطوتين لـ«${user.name}»؟ استعمله إذا ضاع جواله. رح يطلع من كل الأجهزة، والمالك لازم يفعّله من جديد.`,
+                  )
+                ) {
+                  run(
+                    () => resetUserTwoStepAction(user.id),
+                    () => router.refresh(),
+                  );
+                }
+              }}
+            >
+              إلغاء التحقق بخطوتين
+            </Button>
+          )}
           {!isMe && (
             <Button
               variant={user.isActive ? 'danger' : 'secondary'}
@@ -101,7 +126,11 @@ export function UsersPanel({ users, meId }: { users: UserRow[]; meId: string }) 
       <section className="rounded-card border border-line bg-paper">
         <ul className="divide-y divide-line">
           {users.map((u) => (
-            <UserItem key={`${u.id}-${u.role}-${u.isActive}`} user={u} isMe={u.id === meId} />
+            <UserItem
+              key={`${u.id}-${u.role}-${u.isActive}-${u.twoStep}`}
+              user={u}
+              isMe={u.id === meId}
+            />
           ))}
         </ul>
       </section>

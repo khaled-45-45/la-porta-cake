@@ -15,12 +15,13 @@ export default async function UsersPage() {
       <h1 className="font-display text-2xl">الحسابات</h1>
       <UsersPanel
         meId={me.id}
-        users={users.map(({ id, email, name, role, isActive }) => ({
+        users={users.map(({ id, email, name, role, isActive, twoStep }) => ({
           id,
           email,
           name,
           role,
           isActive,
+          twoStep,
         }))}
       />
     </div>

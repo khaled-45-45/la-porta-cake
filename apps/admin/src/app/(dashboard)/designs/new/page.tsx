@@ -19,7 +19,7 @@ export default async function NewDesignPage() {
         design={null}
         occasions={occasions.map((o) => ({ id: o.id, name: o.name.ar }))}
         nextSort={Math.max(-1, ...designs.map((d) => d.sort)) + 1}
-        uploadsEnabled={Boolean(env.blobToken)}
+        uploadsEnabled={env.uploadsEnabled}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

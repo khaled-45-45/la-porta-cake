@@ -4,11 +4,17 @@ import { randomBytes } from 'node:crypto';
 
 import {
   can,
+  cancelSignInCode,
+  confirmTwoStepSetup,
   createUser,
   deleteCategory,
   deleteDesign,
   deleteOccasion,
   deleteProduct,
+  mustSetUpTwoStep,
+  renewRecoveryCodes,
+  resetTwoStep,
+  restartOwnTwoStep,
   ROLES,
   saveCategory,
   saveDesign,
@@ -18,21 +24,34 @@ import {
   saveSettings,
   signIn,
   signOut,
+  startTwoStepSetup,
   StoreError,
   updateUser,
+  verifySignInCode,
   type Mode,
 } from '@la-porta/db';
-import { slugSchema, UPLOADED_IMAGE_PATTERN } from '@la-porta/domain';
-import { put } from '@vercel/blob';
-import { cookies } from 'next/headers';
+import { isOnBlobHost, slugSchema, UPLOADED_IMAGE_PATTERN } from '@la-porta/domain';
+import { del, put } from '@vercel/blob';
+import { revalidatePath } from 'next/cache';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import type { ActionResult } from '@/lib/action-result';
+import { clientAddress } from '@/lib/client-address';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
+import { readImageInfo } from '@/lib/image-info';
+import { foreignPhotos } from '@/lib/photos';
 import { runAction, UserFacingError } from '@/lib/run-action';
-import { getCurrentUser, SESSION_COOKIE } from '@/lib/session';
+import {
+  CODE_COOKIE,
+  cookieOptions,
+  getCurrentUser,
+  SECURITY_PATH,
+  SESSION_COOKIE,
+  TWO_STEP_FIRST,
+} from '@/lib/session';
 
 // Server actions are public endpoints: every argument is checked here or in @la-porta/db.
 
@@ -47,27 +66,56 @@ export interface SignInState {
   email?: string;
 }
 
+const TOO_MANY = 'محاولات كثيرة غلط. استنى ربع ساعة وجرّب مرة ثانية.';
+
 export async function signInAction(_prev: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get('email') ?? '');
   const password = String(form.get('password') ?? '');
-  const result = await signIn(getDb(), { email, password });
+  const address = clientAddress(await headers());
+  const result = await signIn(getDb(), { email, password, address });
+  const jar = await cookies();
   if (!result.ok) {
-    return {
-      email,
-      error:
-        result.reason === 'locked'
-          ? 'محاولات كثيرة غلط. استنى ربع ساعة وجرّب مرة ثانية.'
-          : 'الإيميل أو كلمة السر غلط.',
-    };
+    if (result.reason === 'code') {
+      // Right password: the same page now asks for the code from the app.
+      jar.set(CODE_COOKIE, result.challenge, cookieOptions(result.expiresAt));
+      redirect('/login');
+    }
+    return { email, error: result.reason === 'locked' ? TOO_MANY : 'الإيميل أو كلمة السر غلط.' };
   }
-  (await cookies()).set(SESSION_COOKIE, result.token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    expires: result.expiresAt,
-  });
+  jar.set(SESSION_COOKIE, result.token, cookieOptions(result.expiresAt));
   redirect('/');
+}
+
+export interface CodeState {
+  error?: string;
+}
+
+export async function signInCodeAction(_prev: CodeState, form: FormData): Promise<CodeState> {
+  const code = String(form.get('code') ?? '');
+  const jar = await cookies();
+  const result = await verifySignInCode(getDb(), {
+    challenge: jar.get(CODE_COOKIE)?.value,
+    code,
+    address: clientAddress(await headers()),
+  });
+  if (!result.ok) {
+    if (result.reason === 'invalid') {
+      return { error: 'الرمز غلط أو انستخدم قبل. استنى الرمز الجاي بالتطبيق وجرّب.' };
+    }
+    jar.delete(CODE_COOKIE);
+    redirect(result.reason === 'locked' ? '/login?notice=locked' : '/login?notice=expired');
+  }
+  jar.delete(CODE_COOKIE);
+  jar.set(SESSION_COOKIE, result.token, cookieOptions(result.expiresAt));
+  redirect('/');
+}
+
+/** "Back" from the code step to the password form. */
+export async function cancelSignInCodeAction(): Promise<void> {
+  const jar = await cookies();
+  await cancelSignInCode(getDb(), jar.get(CODE_COOKIE)?.value);
+  jar.delete(CODE_COOKIE);
+  redirect('/login');
 }
 
 export async function signOutAction(): Promise<void> {
@@ -77,10 +125,90 @@ export async function signOutAction(): Promise<void> {
   redirect('/login');
 }
 
+// ---------------------------------------------------------------- two-step sign-in
+
+export type CodesResult = { ok: true; codes: string[] } | { ok: false; error: string };
+
+const codeArg = z.string().max(50);
+const WRONG_CODE = 'الرمز غلط. اكتب الرمز اللي ظاهر هسة بالتطبيق (6 أرقام).';
+
+/** Shows a new QR code for the signed-in account. */
+export async function startTwoStepAction(): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  try {
+    await startTwoStepSetup(getDb(), user);
+  } catch (error) {
+    if (error instanceof StoreError) return { ok: false, error: 'التحقق بخطوتين مفعّل من قبل.' };
+    throw error;
+  }
+  revalidatePath(SECURITY_PATH);
+  return { ok: true };
+}
+
+/** Confirms setup with a code from the app; returns the recovery codes to show once. */
+export async function confirmTwoStepAction(code: unknown): Promise<CodesResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  try {
+    const codes = await confirmTwoStepSetup(getDb(), user, codeArg.parse(code), token);
+    return codes ? { ok: true, codes } : { ok: false, error: WRONG_CODE };
+  } catch (error) {
+    if (error instanceof StoreError || error instanceof z.ZodError) {
+      return { ok: false, error: 'ابدأ التفعيل من جديد واقرأ رمز QR الجديد.' };
+    }
+    throw error;
+  }
+}
+
+export async function renewRecoveryCodesAction(code: unknown): Promise<CodesResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  const result = await renewRecoveryCodes(getDb(), user, codeArg.parse(code));
+  if (result === 'locked') return { ok: false, error: TOO_MANY };
+  if (result === 'wrong') return { ok: false, error: WRONG_CODE };
+  return { ok: true, codes: result };
+}
+
+/** For a new phone: after a code from the old one, or a recovery code, setup starts again. */
+export async function restartTwoStepAction(code: unknown): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  const result = await restartOwnTwoStep(getDb(), user, codeArg.parse(code));
+  if (result === 'locked') return { ok: false, error: TOO_MANY };
+  if (result === 'wrong') {
+    return {
+      ok: false,
+      error: 'الرمز غلط. اكتب رمز التطبيق (6 أرقام) أو واحد من الرموز الاحتياطية.',
+    };
+  }
+  revalidatePath(SECURITY_PATH);
+  return { ok: true };
+}
+
+/** An owner turns off someone else's two-step sign-in, for a lost phone. */
+export async function resetUserTwoStepAction(id: unknown): Promise<ActionResult> {
+  return runAction((user) => resetTwoStep(getDb(), user, z.uuid().parse(id)));
+}
+
 // ---------------------------------------------------------------- content
 
+/** Photos must be the shop's own (see lib/photos.ts). */
+function checkPhotos(input: unknown) {
+  const foreign = foreignPhotos(input, readAdminEnv().blobHost);
+  if (foreign.length > 0) {
+    throw new UserFacingError(
+      `في صورة مش من مخزن صور المحل، فما انحفظ. ارفعها من جديد من هون: ${foreign.join('، ')}`,
+    );
+  }
+}
+
 export async function saveProductAction(m: unknown, input: unknown): Promise<ActionResult> {
-  return runAction((user) => saveProduct(getDb(), user, input, mode(m)));
+  return runAction((user) => {
+    checkPhotos(input);
+    return saveProduct(getDb(), user, input, mode(m));
+  });
 }
 export async function deleteProductAction(id: unknown): Promise<ActionResult> {
   return runAction((user) => deleteProduct(getDb(), user, idArg.parse(id)));
@@ -98,7 +226,10 @@ export async function deleteOccasionAction(id: unknown): Promise<ActionResult> {
   return runAction((user) => deleteOccasion(getDb(), user, idArg.parse(id)));
 }
 export async function saveDesignAction(m: unknown, input: unknown): Promise<ActionResult> {
-  return runAction((user) => saveDesign(getDb(), user, input, mode(m)));
+  return runAction((user) => {
+    checkPhotos(input);
+    return saveDesign(getDb(), user, input, mode(m));
+  });
 }
 export async function deleteDesignAction(id: unknown): Promise<ActionResult> {
   return runAction((user) => deleteDesign(getDb(), user, idArg.parse(id)));
@@ -161,11 +292,8 @@ export async function updateUserAction(id: unknown, changes: unknown): Promise<A
 // ---------------------------------------------------------------- photos
 
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
-const PHOTO_TYPES: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
+const MIN_SIDE = 200;
+const MAX_SIDE = 10_000;
 
 export type UploadResult =
   { ok: true; src: string; width: number; height: number } | { ok: false; error: string };
@@ -173,15 +301,17 @@ export type UploadResult =
 /**
  * Stores a photo in the shop's Vercel Blob store and returns its public address.
  * The photo becomes part of the site only when the record that uses it is saved.
+ *
+ * Nothing the browser says about the file is trusted: the format and the size come from
+ * the file's own bytes (lib/image-info.ts), and the stored type and extension follow them.
  */
 export async function uploadPhotoAction(form: FormData): Promise<UploadResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
+  if (mustSetUpTwoStep(user)) return { ok: false, error: TWO_STEP_FIRST };
 
   const folder = z.enum(['products', 'designs']).safeParse(form.get('folder'));
   const slug = slugSchema.safeParse(form.get('slug'));
-  const width = z.coerce.number().int().min(200).max(10_000).safeParse(form.get('width'));
-  const height = z.coerce.number().int().min(200).max(10_000).safeParse(form.get('height'));
   const file = form.get('file');
   if (!folder.success || !slug.success) {
     return { ok: false, error: 'اكتب رابط (slug) صحيح قبل رفع الصورة.' };
@@ -189,31 +319,55 @@ export async function uploadPhotoAction(form: FormData): Promise<UploadResult> {
   if (!can(user.role, folder.data === 'products' ? 'catalog.edit' : 'gallery.edit')) {
     return { ok: false, error: 'حسابك ما عنده صلاحية لهذا التعديل.' };
   }
-  if (!(file instanceof File) || !PHOTO_TYPES[file.type]) {
-    return { ok: false, error: 'الصورة لازم تكون JPG أو PNG أو WebP.' };
-  }
+  if (!(file instanceof File)) return { ok: false, error: 'اختار صورة أول.' };
   if (file.size > MAX_PHOTO_BYTES) return { ok: false, error: 'الصورة أكبر من 4 ميغا.' };
-  if (!width.success || !height.success) {
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const image = readImageInfo(bytes);
+  if (!image) return { ok: false, error: 'الملف مش صورة JPG أو PNG أو WebP سليمة.' };
+  if (image.width < MIN_SIDE || image.height < MIN_SIDE) {
     return { ok: false, error: 'الصورة صغيرة كثير. لازم تكون 200 بكسل أو أكثر بكل اتجاه.' };
   }
+  if (image.width > MAX_SIDE || image.height > MAX_SIDE) {
+    return { ok: false, error: 'الصورة كبيرة كثير. لازم تكون 10,000 بكسل أو أقل بكل اتجاه.' };
+  }
 
-  const { blobToken } = readAdminEnv();
-  if (!blobToken) {
+  const { blobToken, blobHost } = readAdminEnv();
+  if (!blobToken || !blobHost) {
     return {
       ok: false,
-      error: 'رفع الصور مش مفعّل: لازم BLOB_READ_WRITE_TOKEN من Vercel Blob بملف الإعدادات.',
+      error:
+        'رفع الصور مش مفعّل: لازم BLOB_READ_WRITE_TOKEN و BLOB_PUBLIC_HOST من Vercel Blob بالإعدادات.',
     };
   }
 
-  const pathname = `${folder.data}/${slug.data}-${randomBytes(4).toString('hex')}.${PHOTO_TYPES[file.type]}`;
-  const blob = await put(pathname, file, {
-    access: 'public',
-    token: blobToken,
-    contentType: file.type,
-    addRandomSuffix: false,
-  });
-  if (!UPLOADED_IMAGE_PATTERN.test(blob.url)) {
-    return { ok: false, error: 'انرفعت الصورة على عنوان غير متوقع، فما رح نستخدمها.' };
+  const pathname = `${folder.data}/${slug.data}-${randomBytes(4).toString('hex')}.${image.extension}`;
+  // Gives up after 30 seconds instead of keeping the form waiting when the store cannot be
+  // reached. A plain abort() is needed: the Blob client retries on AbortSignal.timeout()'s
+  // TimeoutError instead of stopping.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 30_000);
+  let blob;
+  try {
+    blob = await put(pathname, Buffer.from(bytes), {
+      access: 'public',
+      token: blobToken,
+      contentType: image.mime,
+      addRandomSuffix: false,
+      abortSignal: abort.signal,
+    });
+  } catch (error) {
+    console.error(error);
+    return { ok: false, error: 'ما قدرنا نرفع الصورة على مخزن الصور. جرّب كمان شوي.' };
+  } finally {
+    clearTimeout(timer);
   }
-  return { ok: true, src: blob.url, width: width.data, height: height.data };
+  if (!UPLOADED_IMAGE_PATTERN.test(blob.url) || !isOnBlobHost(blob.url, blobHost)) {
+    await del(blob.url, { token: blobToken }).catch(() => undefined);
+    return {
+      ok: false,
+      error: 'انرفعت الصورة على عنوان غير متوقع، فما رح نستخدمها. تأكد إنه BLOB_PUBLIC_HOST صح.',
+    };
+  }
+  return { ok: true, src: blob.url, width: image.width, height: image.height };
 }

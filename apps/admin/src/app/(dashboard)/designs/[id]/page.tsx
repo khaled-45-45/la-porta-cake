@@ -27,7 +27,7 @@ export default async function EditDesignPage({ params }: { params: Promise<{ id:
         design={design}
         occasions={occasions.map((o) => ({ id: o.id, name: o.name.ar }))}
         nextSort={design.sort}
-        uploadsEnabled={Boolean(env.blobToken)}
+        uploadsEnabled={env.uploadsEnabled}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

@@ -21,7 +21,7 @@ export default async function NewProductPage() {
         nextSort={Math.max(-1, ...products.map((p) => p.sort)) + 1}
         canEditPrices={can(user.role, 'catalog.prices')}
         canDelete={false}
-        uploadsEnabled={Boolean(env.blobToken)}
+        uploadsEnabled={env.uploadsEnabled}
         storefrontUrl={env.storefrontUrl}
       />
     </div>
