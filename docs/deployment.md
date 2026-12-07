@@ -11,7 +11,7 @@ Status (Phase 7, 2026-11-26): the storefront builds and runs as a production ser
 | pnpm | 12.23.0 (`packageManager`; `engineStrict: true`) |
 | Memory and CPU | Small: one process serves the whole site. Local median response 18–28 ms per page |
 | Database, storage, accounts, payment | None in V1 |
-| Outbound network | None at runtime. WhatsApp, Instagram, Facebook and Maps are links the visitor opens |
+| Outbound network | None for the site itself: WhatsApp, Instagram, Facebook and Maps are links the visitor opens. With error tracking on (section 6, decision 0018), the server and visitors' browsers send error reports to Sentry |
 
 ## 2. Build and start
 
@@ -23,6 +23,7 @@ pnpm --filter @la-porta/storefront start -p 3000      # next start, NODE_ENV=pro
 ```
 
 - Run `pnpm check` and `pnpm verify:review-assets` before every release; both must pass.
+- GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`, without secrets, in three jobs: `pnpm check` as above; the database path (every migration on an empty PGlite database, the seed, the migrations again, then the site built from the database and the route checks against it); and both apps built with error tracking on, with the route checks again. Merge only with all three green.
 - The build is reproducible from Git alone: a fresh copy of the tracked files installs offline from the lockfile and passes `pnpm check` (checked in Phases 3–7).
 - **Do not upload `private-assets/`.** It is outside `public/` and outside Git (decision 0010). Deploying from Git cannot include it; deploying from a local folder must exclude it.
 
@@ -39,8 +40,10 @@ No variable is required for the storefront alone (the dashboard needs the databa
 | `BLOB_READ_WRITE_TOKEN` | Dashboard only, for photo uploads | The Vercel Blob store's token |
 | `BLOB_PUBLIC_HOST` | Both apps, with photo uploads | The Blob store's public host, e.g. `abc123.public.blob.vercel-storage.com` (not secret). The storefront's image optimizer accepts photos from this host only, and the dashboard saves photos from it only. Without it no uploaded photo is shown and uploads stay off |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Only with more than one server instance | A random key, the same on every instance, kept in the host's secret settings. Without it, instances reject each other's form posts after a redeploy |
+| `NEXT_PUBLIC_SENTRY_DSN` | Optional, both apps, **at build time** | The DSN of that app's Sentry project (section 6). Empty: error tracking off. It is written into the build, so a change needs a new deployment, and a malformed value stops the build. Not a secret |
+| `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` | Optional, build time only | All three: the build uploads its source maps to Sentry for readable stack traces. The token is a build secret (an organization token with source map upload rights), kept in the host's build settings. Source maps are removed from the public build with or without it |
 
-No `NEXT_PUBLIC_` variable exists; anything with that prefix would be copied into the browser bundle.
+`NEXT_PUBLIC_SENTRY_DSN` is the only `NEXT_PUBLIC_` variable. Anything with that prefix is copied into the browser bundle, so it must never hold a secret; a Sentry DSN only lets a browser send reports to one project.
 
 ## 4. HTTPS, domain and DNS
 
@@ -64,7 +67,8 @@ Neither contains markup or details from the server.
 
 | Header | Sent by | Responses |
 |---|---|---|
-| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images` and `/favicon.ico`: pages, 404 pages (including unknown `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses |
+| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images` and `/favicon.ico`: pages, 404 pages (including unknown `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses. With error tracking on: `connect-src` adds the Sentry project's ingest address, and `report-uri` / `report-to` send violations there |
+| `Reporting-Endpoints` | `src/proxy.ts` | The same responses, only with error tracking on: names the Sentry endpoint for `report-to` |
 | `Content-Security-Policy: default-src 'none'; …` (no scripts) | `next.config.ts` | Built assets (`/_next/static`), public photos (`/images`), `/favicon.ico` and the dashboard's refresh call `/api/revalidate`; a missing photo and the missing icon get a plain-text 404 |
 | `Content-Security-Policy: script-src 'none'; frame-src 'none'; sandbox;` | Next.js image optimizer | `/_next/image` |
 | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` | `next.config.ts` | All of the above |
@@ -84,18 +88,34 @@ Rules for the host:
 
 - `next start` writes request errors to standard output and standard error. The host must keep these logs (at least 14 days).
 - Add an uptime check on `https://<domain>/ar` (expects 200) and an alert on 5xx responses. Leave out `POST` requests to files from that alert, unless the host already refuses them (section 5).
-- Not set up yet (decisions for the owner): an error-tracking service, and a CSP violation reporting endpoint (`report-to`). Without an endpoint, violations show only in visitors' browser consoles.
 - Never log form contents: the custom-order action stores and logs nothing, and it should stay that way.
+
+### Error tracking (Sentry, decision 0018)
+
+Both apps report errors to Sentry once `NEXT_PUBLIC_SENTRY_DSN` is set; without it nothing is loaded or sent. What is sent: the error, its stack trace, the page address **without** its query string, the browser's user agent and language, and the release (the Git commit). What is never sent: cookies (the dashboard's session), form contents (custom orders, passwords, two-step codes), request bodies, IP addresses, other request headers, local variable values and database query data. `@la-porta/domain/monitoring` sets this, and a second filter removes those fields from every event before it leaves.
+
+- Server errors (pages, Server Actions, the proxy) are reported by `instrumentation.ts`. Errors in the browser are reported by a small SDK file (about 28 KB compressed) that loads after the page starts; a build without the DSN contains none of it. Errors only: no performance tracing, no session replay, no feedback widget.
+- The storefront's page policy also reports its own violations to the same Sentry project (they appear as security issues there). Browsers send these on their own schedule, sometimes minutes later.
+
+Setup, once, by the owner:
+
+1. Create a Sentry account (the free Developer plan has 5,000 errors a month, one user and 30 days of history; checked 2026-12-07) and choose the data region (EU or US) when creating the organization; it cannot be changed later.
+2. Create two projects of type Next.js: one for the storefront, one for the dashboard. Errors of the two apps then stay apart and each has its own limit settings.
+3. In each project: Settings > Security & Privacy: turn on **Prevent Storing of IP Addresses** and keep the data scrubber on. Settings > Client Keys: copy the DSN.
+4. On the host, set `NEXT_PUBLIC_SENTRY_DSN` for each app (its own project's DSN) and deploy again. For readable stack traces also set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` for the build.
+5. Add an alert rule (for example an e-mail on every new issue) and check that an error appears: the dashboard's browser console can trigger one with `setTimeout(() => { throw new Error('Sentry test') })`.
+6. Stay on the free plan, or keep the pay-as-you-go budget at zero on a paid plan, so a burst of errors cannot cost money: past the monthly quota Sentry drops new errors until the next month.
 
 ## 7. Backup and recovery
 
 - Code, content (JSON) and the approved photos (`public/images`) are in Git: the private GitHub repository is the backup. Recovery is a fresh build of a known commit.
 - `private-assets/` (pending photos and review data) is **only on the owner's computer**, by design (decision 0010). Back it up separately (an encrypted external drive or private cloud folder), and run `pnpm verify:review-assets` after restoring it.
-- There is no database or uploaded data to back up in V1.
+- Since the dashboard (decision 0017) the content lives in PostgreSQL (Neon) and the uploaded photos in Vercel Blob. **Confirm Neon's restore window at deploy**: Neon keeps a history for instant restore to any moment inside it, 6 hours on the Free plan and 1 day by default (up to 7) on Launch (checked 2026-12-07). Choose the plan and window, then practise one restore into a new branch before launch. For anything older, schedule a `pg_dump` to storage the owner controls.
+- Uploaded photos have no automatic second copy in Vercel Blob; keep the originals on the owner's side as well.
 
 ## 8. Releases and rollback
 
-1. Release only commits from the reviewed branch, after `pnpm check` and `pnpm verify:review-assets`.
+1. Release only commits from the reviewed branch whose GitHub Actions run is green (section 2), after `pnpm verify:review-assets` on the owner's computer (it needs `private-assets/`, which CI does not have).
 2. Keep the previous release available: on Vercel, an earlier deployment can be promoted again in one step; on a Node.js host, keep the previous build in its own folder and switch back by restarting the old one.
 3. To roll back: switch to the previous release, then confirm `/ar`, `/en`, a product page and the custom-order form load, and that the response headers match section 5.
 4. If more than one instance runs, keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` unchanged across the rollback.
@@ -111,11 +131,15 @@ Rules for the host:
 - [ ] `pnpm check`, `pnpm test:routes` and `pnpm verify:review-assets` pass on the release commit
 - [ ] Production headers checked on the real domain (pages, a 404, an image, a built file)
 - [ ] Uptime check and log retention in place
+- [ ] Sentry: two projects, IP addresses not stored, `NEXT_PUBLIC_SENTRY_DSN` set for each app before its build, an alert rule, and one test error seen (section 6)
+- [ ] Neon plan and restore window chosen, and one restore practised (section 7)
+- [ ] GitHub Actions green on the release commit
 - [ ] Business details confirmed (prices for the 7 products still without one, and servings for the caramel cake, which the owner enters in the dashboard; Phase 6 questions) and `noindex` removed at launch. The Messenger link, the FAQ answers and the About intro are editable in the dashboard and no longer block launch (2026-12-06)
 
 ## Blockers (need the owner)
 
 - Hosting provider, domain name and DNS access.
 - Confirmation that the final domain is HTTPS-only, before HSTS is turned on.
-- Monitoring choices: error tracking and CSP violation reporting.
+- Error tracking: the code is ready (Sentry, decision 0018), off until the owner creates the Sentry projects and sets `NEXT_PUBLIC_SENTRY_DSN` (section 6). CSP violation reports go to the same project.
+- Database backups: the Neon plan and its restore window (section 7).
 - Open business content: prices and sizes for the 7 products still without a price, and the caramel cake's servings (content-gaps, section 7), and the custom-order questions from Phase 6 (decision 0013). Since 2026-12-06 the owner enters prices in the dashboard; the Messenger link stays hidden until it is added there, the FAQ answers the owner had not given send customers to WhatsApp, and the About intro can be rewritten in the dashboard settings.

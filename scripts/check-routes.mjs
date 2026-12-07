@@ -186,6 +186,8 @@ const SECURITY_HEADERS = {
 
 /** The only frame a page may show: the shop's Google map, on the contact page (decision 0015). */
 const MAP_FRAME_SOURCE = 'https://www.google.com/maps/embed';
+/** Error tracking (decision 0018): set when the build being checked was made with it. */
+const MONITORING_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim() || undefined;
 const MAP_PAGE = /^\/(ar|en)\/contact$/;
 
 /**
@@ -958,6 +960,33 @@ async function checkContentSecurityPolicy() {
   }
   check(!nonces.has(null) && nonces.size === 6, `6 page requests get 6 different nonces`);
 
+  // Error tracking (decision 0018). With NEXT_PUBLIC_SENTRY_DSN set at build, pages may
+  // also connect to the Sentry project's ingest address and report violations there;
+  // without it, nothing changes.
+  const monitored = await get('/en');
+  const policy = monitored.headers.get('content-security-policy') ?? '';
+  const connect = policy
+    .split(';')
+    .find((d) => d.trim().startsWith('connect-src'))
+    ?.trim();
+  if (MONITORING_DSN) {
+    const ingest = new URL(MONITORING_DSN).origin;
+    check(
+      connect === `connect-src 'self' ${ingest}` &&
+        policy.includes(`report-uri ${ingest}/`) &&
+        policy.includes('report-to csp-endpoint') &&
+        (monitored.headers.get('reporting-endpoints') ?? '').startsWith(`csp-endpoint="${ingest}/`),
+      `monitoring on: pages may send errors and policy reports to ${ingest} only`,
+    );
+  } else {
+    check(
+      connect === "connect-src 'self'" &&
+        !/report-(uri|to)/.test(policy) &&
+        !monitored.headers.has('reporting-endpoints'),
+      'monitoring off: pages connect to this site only and report nothing',
+    );
+  }
+
   // Responses that are not page HTML: each type carries the right policy.
   const home = await rawGet('/');
   const homeHeaders = new Map(Object.entries(home.headers));
@@ -1147,6 +1176,18 @@ async function run() {
     bundles.filter((b) => b.text.includes(needle)).map((b) => b.file.slice(staticDir.length + 1));
 
   check(containing('DATA_SOURCE').length === 0, 'browser bundles do not mention DATA_SOURCE');
+
+  // Error tracking (decision 0018): the Sentry SDK ships only in a build made with
+  // NEXT_PUBLIC_SENTRY_DSN, and never with source maps a visitor could download.
+  const sentryFiles = containing('sentry_key');
+  check(
+    MONITORING_DSN ? sentryFiles.length > 0 : sentryFiles.length === 0,
+    MONITORING_DSN
+      ? 'monitoring on: the browser bundles include the Sentry SDK'
+      : `monitoring off: browser bundles contain no Sentry code${sentryFiles.length ? ` (${sentryFiles.join(', ')})` : ''}`,
+  );
+  const sourceMaps = listFiles(staticDir).filter((f) => f.endsWith('.map'));
+  check(sourceMaps.length === 0, `no source maps in the public build (found ${sourceMaps.length})`);
 
   // The content schemas validate data on the server. In the browser they would only add
   // weight (zod) and describe where private review images are kept.

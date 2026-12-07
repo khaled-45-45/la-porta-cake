@@ -1,9 +1,12 @@
 // @vitest-environment node
+import { parseSentryDsn } from '@la-porta/domain/monitoring';
+
 import {
   createNonce,
   FILE_CONTENT_SECURITY_POLICY,
   MAP_FRAME_SOURCE,
   pageContentSecurityPolicy,
+  reportingEndpoints,
 } from './csp';
 
 const directives = (policy: string) =>
@@ -85,6 +88,46 @@ describe('pageContentSecurityPolicy', () => {
     for (const bad of ['', 'abc', `${nonce}\r\nSet-Cookie: x=1`, "x'; script-src *", nonce + 'A']) {
       expect(() => pageContentSecurityPolicy(bad)).toThrow('Invalid CSP nonce.');
     }
+  });
+});
+
+describe('with error tracking on (decision 0018)', () => {
+  const nonce = createNonce();
+  const monitoring = parseSentryDsn('https://abc123@o456.ingest.de.sentry.io/789')!;
+  const policy = directives(pageContentSecurityPolicy(nonce, { monitoring }));
+
+  it('lets the browser send errors to the Sentry project only', () => {
+    expect(policy['connect-src']).toEqual(["'self'", 'https://o456.ingest.de.sentry.io']);
+  });
+
+  it('reports its own violations to Sentry, in production', () => {
+    expect(policy['report-uri']).toEqual([
+      'https://o456.ingest.de.sentry.io/api/789/security/?sentry_key=abc123',
+    ]);
+    expect(policy['report-to']).toEqual(['csp-endpoint']);
+    expect(reportingEndpoints({ monitoring })).toBe(
+      'csp-endpoint="https://o456.ingest.de.sentry.io/api/789/security/?sentry_key=abc123"',
+    );
+  });
+
+  it('changes nothing about scripts, styles or frames', () => {
+    const without = directives(pageContentSecurityPolicy(nonce));
+    for (const name of ['default-src', 'script-src', 'style-src', 'style-src-attr', 'frame-src']) {
+      expect(policy[name]).toEqual(without[name]);
+    }
+  });
+
+  it('does not report from development, and reports nothing when monitoring is off', () => {
+    const development = directives(
+      pageContentSecurityPolicy(nonce, { development: true, monitoring }),
+    );
+    expect(development['connect-src']).toContain('https://o456.ingest.de.sentry.io');
+    expect(development['report-uri']).toBeUndefined();
+    expect(reportingEndpoints({ development: true, monitoring })).toBeUndefined();
+
+    const off = pageContentSecurityPolicy(nonce);
+    expect(off).not.toMatch(/report-|sentry/);
+    expect(reportingEndpoints()).toBeUndefined();
   });
 });
 
