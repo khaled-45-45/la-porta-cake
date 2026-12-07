@@ -1,16 +1,18 @@
 import { useTranslations } from 'next-intl';
 
+import type { SizeOption } from '@/components/catalog';
 import {
   PRODUCT_CARD_SIZES,
   ProductAvailability,
   ProductCard,
   ProductImage,
+  ProductOrder,
 } from '@/components/catalog';
-import { InstagramIcon, WhatsAppIcon } from '@/components/icons';
+import { InstagramIcon } from '@/components/icons';
 import { Breadcrumbs, CardGrid } from '@/components/shared';
 import { Button, Container, PriceTag, Section, SectionHeading, TextLink } from '@/components/ui';
 import { useSiteLocale } from '@/i18n/use-site-locale';
-import { formatNumber } from '@/lib/format';
+import { formatNumber, formatPriceJod } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { ProductPageData } from '@/lib/storefront';
 import { whatsappOrderUrl } from '@/lib/whatsapp';
@@ -19,7 +21,8 @@ import { whatsappOrderUrl } from '@/lib/whatsapp';
  * A product page (prototype Product). Shows only what the content supports: the
  * description, sizes, servings and prices appear when they are recorded; otherwise the
  * price reads "Price on request" (decision 0005). Lead time is shown for items made to
- * order. Ordering opens WhatsApp with the product's name; there is no online payment.
+ * order. Ordering opens WhatsApp with the product's name, and the size and its price when
+ * the visitor picks one of several sizes; there is no online payment.
  *
  * Presentation only: the loader (loadProductPage) has already chosen the public photos,
  * the price to show and the lead time.
@@ -27,6 +30,7 @@ import { whatsappOrderUrl } from '@/lib/whatsapp';
 export function ProductView({ data }: { data: ProductPageData }) {
   const t = useTranslations('Product');
   const nav = useTranslations('Nav');
+  const priceT = useTranslations('Price');
   const locale = useSiteLocale();
   const { product, category, images, priceJod, leadTime, related, settings } = data;
   const name = product.name[locale];
@@ -35,11 +39,45 @@ export function ProductView({ data }: { data: ProductPageData }) {
   const named = variants.some((v) => v.label !== null);
   // One size without a name ("serves 12", "per kg"): the single price box says it all.
   const onlySize = variants.length === 1 && !named ? variants[0] : undefined;
-  const showTable = variants.length > 0 && !onlySize;
-  // Named sizes get a servings column; unnamed sizes are their servings (the menus' sizes).
-  const showServings = named && variants.some((v) => v.servings !== null);
+  const showSizes = variants.length > 0 && !onlySize;
   const servingsText = (count: number) => t('servings', { count, n: formatNumber(count, locale) });
   const orderUrl = whatsappOrderUrl(settings.whatsapp.number, t('whatsappMessage', { name }));
+
+  // Several sizes: each is a choice, and its WhatsApp message names the size and price.
+  const sizes: SizeOption[] = showSizes
+    ? variants.map((variant) => {
+        const servings = variant.servings === null ? null : servingsText(variant.servings);
+        const label = variant.label?.[locale] ?? servings ?? '–';
+        const detail = variant.label ? servings : null;
+        let price: string | null = null;
+        if (variant.priceJod !== null) {
+          const amount = formatPriceJod(variant.priceJod, locale);
+          price =
+            variant.unit === null
+              ? amount
+              : priceT('perUnit', { price: amount, unit: variant.unit });
+        }
+        const size = [label, detail && `(${detail})`].filter(Boolean).join(' ');
+        return {
+          id: variant.id,
+          label,
+          detail,
+          price: (
+            <PriceTag
+              priceJod={variant.priceJod}
+              unit={variant.unit}
+              className="text-base text-ink"
+            />
+          ),
+          orderUrl: whatsappOrderUrl(
+            settings.whatsapp.number,
+            price === null
+              ? t('whatsappMessageSize', { name, size })
+              : t('whatsappMessageSizePrice', { name, size, price }),
+          ),
+        };
+      })
+    : [];
 
   return (
     <main id="main" className="flex-1">
@@ -112,84 +150,51 @@ export function ProductView({ data }: { data: ProductPageData }) {
               ) : null}
             </div>
 
-            {showTable ? (
-              <table className="w-full border-collapse overflow-hidden rounded-card bg-paper text-start tabular-nums">
-                <caption className="pb-2.5 text-start font-semibold">{t('sizesTitle')}</caption>
-                <thead>
-                  <tr className="bg-sand">
-                    <th scope="col" className="px-4.5 py-3.5 text-start font-semibold">
-                      {named ? t('sizeColumn') : t('servingsColumn')}
-                    </th>
-                    {showServings ? (
-                      <th scope="col" className="px-4.5 py-3.5 text-start font-semibold">
-                        {t('servingsColumn')}
-                      </th>
-                    ) : null}
-                    <th scope="col" className="px-4.5 py-3.5 text-start font-semibold">
-                      {t('priceLabel')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variants.map((variant) => (
-                    <tr key={variant.id} className="border-t border-line">
-                      <th scope="row" className="px-4.5 py-3.5 text-start font-medium">
-                        {variant.label?.[locale] ??
-                          (variant.servings === null ? '–' : servingsText(variant.servings))}
-                      </th>
-                      {showServings ? (
-                        <td className="px-4.5 py-3.5">
-                          {variant.servings === null ? '–' : servingsText(variant.servings)}
-                        </td>
-                      ) : null}
-                      <td className="px-4.5 py-3.5">
-                        <PriceTag
-                          priceJod={variant.priceJod}
-                          unit={variant.unit}
-                          className="text-base text-ink"
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              // One price for the product. With sizes, the table above carries the prices.
-              <div className="flex flex-col gap-1.5 rounded-card border border-line bg-paper px-5.5 py-5">
-                <span className="text-small text-muted">{t('priceLabel')}</span>
+            <ProductOrder
+              productName={name}
+              orderUrl={orderUrl}
+              sizes={sizes}
+              priceBox={
+                // One price for the product. With sizes, the choices carry the prices.
+                <div className="flex flex-col gap-1.5 rounded-card border border-line bg-paper px-5.5 py-5">
+                  <span className="text-small text-muted">{t('priceLabel')}</span>
+                  <PriceTag
+                    priceJod={priceJod}
+                    unit={onlySize?.unit}
+                    className="text-display-m text-ink"
+                  />
+                  {onlySize?.servings ? (
+                    <span className="font-medium">
+                      {t('serves', {
+                        count: onlySize.servings,
+                        n: formatNumber(onlySize.servings, locale),
+                      })}
+                    </span>
+                  ) : null}
+                  {priceJod === null ? (
+                    <span className="text-small text-muted">{t('priceOnRequestNote')}</span>
+                  ) : null}
+                </div>
+              }
+              barPrice={
                 <PriceTag
                   priceJod={priceJod}
                   unit={onlySize?.unit}
-                  className="text-display-m text-ink"
+                  servings={onlySize?.servings ?? null}
                 />
-                {onlySize?.servings ? (
-                  <span className="font-medium">
-                    {t('serves', {
-                      count: onlySize.servings,
-                      n: formatNumber(onlySize.servings, locale),
-                    })}
-                  </span>
-                ) : null}
-                {priceJod === null ? (
-                  <span className="text-small text-muted">{t('priceOnRequestNote')}</span>
-                ) : null}
-              </div>
-            )}
-            {variants.length > 0 && variants.some((v) => v.priceJod === null) ? (
-              <p className="m-0 text-small text-muted">{t('priceOnRequestNote')}</p>
-            ) : null}
-
-            <div className="flex flex-col gap-3">
-              <Button href={orderUrl} block className="min-h-14 text-[1.0625rem]">
-                <WhatsAppIcon />
-                {nav('orderWhatsApp')}
-              </Button>
+              }
+              sizesNote={
+                variants.some((v) => v.priceJod === null) ? (
+                  <p className="m-0 text-small text-muted">{t('priceOnRequestNote')}</p>
+                ) : null
+              }
+            >
               <Button href={settings.instagram.url} variant="line" block>
                 <InstagramIcon />
                 {t('instagram')}
               </Button>
               <p className="m-0 text-small text-muted">{t('orderNote')}</p>
-            </div>
+            </ProductOrder>
           </div>
         </div>
       </Container>

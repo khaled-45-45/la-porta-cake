@@ -49,8 +49,8 @@
   "images": {
     "shopWindow": {
       "src": "/images/site/shop-window-wedding-cake.jpg",
-      "width": 1200,
-      "height": 900,
+      "width": 2400,
+      "height": 1800,
       "alt": {
         "ar": "كيكة عرس كبيرة بالفراولة والكريمة في فاترينة محل لابورتا",
         "en": "Large strawberry and cream wedding cake in the La Porta shop window"
@@ -63,8 +63,8 @@
     },
     "shopInterior": {
       "src": "/images/site/shop-wedding-cake-angle.jpg",
-      "width": 1200,
-      "height": 900,
+      "width": 2400,
+      "height": 1800,
       "alt": {
         "ar": "كيكة كبيرة بالفراولة داخل محل لابورتا كيك",
         "en": "Large strawberry cake inside the La Porta Cake shop"

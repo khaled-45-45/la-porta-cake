@@ -21,7 +21,7 @@ interface SiteFooterProps {
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <h2 className="m-0 mb-3.5 font-display text-lg text-paper">{title}</h2>
+      <h2 className="m-0 mb-3.5 font-title text-lg text-paper">{title}</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0 text-[0.9375rem] text-on-ink-muted">
         {children}
       </ul>
@@ -58,7 +58,7 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <a
                 href={settings.whatsapp.url}
-                className={buttonClassName({ variant: 'rose', size: 'sm' })}
+                className={buttonClassName({ variant: 'light', size: 'sm' })}
               >
                 {nav('orderWhatsApp')}
               </a>

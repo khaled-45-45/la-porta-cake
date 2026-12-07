@@ -11,3 +11,5 @@ export { ProductCatalog } from './ProductCatalog';
 export { PRODUCT_CARD_SIZES, ProductImage } from './ProductImage';
 export { ProductPrice } from './ProductPrice';
 export { ProductMenu } from './ProductMenu';
+export { ProductOrder } from './ProductOrder';
+export type { SizeOption } from './ProductOrder';

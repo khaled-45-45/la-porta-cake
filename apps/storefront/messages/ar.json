@@ -191,6 +191,7 @@
       "print": "ابعتلنا الصورة نفسها بأعلى جودة."
     },
     "doorsTitle": "من وين تبدأ",
+    "doorsLede": "اختار قسم وتصفّح كل الأصناف اللي فيه.",
     "doorNote": {
       "flavour-cakes": "جاهز بالفاترينة أو على الطلب، وسعره ثابت",
       "sweets": "ريفاني، ديسباسيتو، بيتي فور وقطع كيك"
@@ -224,13 +225,15 @@
     "priceLabel": "السعر",
     "priceOnRequestNote": "يظهر السعر هنا بعد تأكيده من المحل. إذا ما كان ظاهر، نخبرك فيه عبر واتساب.",
     "sizesTitle": "الأحجام",
-    "sizeColumn": "الحجم",
-    "servingsColumn": "يكفي",
+    "sizesHint": "اختار الحجم، وبنضيفه مع سعره لرسالة الواتساب.",
+    "chooseSize": "اختار الحجم",
     "servings": "{count, plural, one {شخص واحد} two {شخصين} few {{n} أشخاص} many {{n} شخص} other {{n} شخص}}",
     "serves": "يكفي {count, plural, one {شخص واحد} two {شخصين} few {{n} أشخاص} many {{n} شخص} other {{n} شخص}}",
     "instagram": "راسلنا على إنستغرام",
     "orderNote": "بتنفتح محادثة فيها اسم الصنف. منأكد معك السعر وموعد الاستلام. ما في دفع عبر الموقع.",
     "whatsappMessage": "مرحبا لابورتا، بدي أطلب: {name}",
+    "whatsappMessageSize": "مرحبا لابورتا، بدي أطلب: {name}، الحجم: {size}",
+    "whatsappMessageSizePrice": "مرحبا لابورتا، بدي أطلب: {name}، الحجم: {size}، السعر: {price}",
     "relatedTitle": "قد يعجبك أيضًا",
     "relatedAll": "كل أصناف القسم"
   },

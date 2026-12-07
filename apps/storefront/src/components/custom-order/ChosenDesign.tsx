@@ -38,7 +38,7 @@ export function ChosenDesign({ design }: { design: Design }) {
         <h2 id="chosen-design-title" className="m-0 text-small font-semibold text-muted">
           {t('designTitle')}
         </h2>
-        <p className="m-0 font-display text-lg leading-[1.4]">
+        <p className="m-0 font-title text-lg leading-[1.4]">
           <TextLink href={routes.design(design.slug)}>{design.title[locale]}</TextLink>
         </p>
         <p className="m-0 text-small font-semibold text-rose-ink">

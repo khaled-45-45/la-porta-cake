@@ -72,7 +72,7 @@ export function DesignCard({
         <span className="text-[0.8125rem] font-semibold text-rose-ink">
           {t(`decoration.${design.decoration}`)}
         </span>
-        <Heading className="m-0 font-display text-lg leading-[1.4]">
+        <Heading className="m-0 font-title text-lg leading-[1.4]">
           <Link
             href={routes.design(design.slug)}
             className="text-ink no-underline hover:underline focus-visible:underline"
@@ -83,6 +83,7 @@ export function DesignCard({
         <OccasionTags occasions={tags} isMini={design.isMini} />
         <Button
           href={routes.customOrderFor(design.slug)}
+          variant="line"
           size="sm"
           block
           aria-label={t('orderLikeThisLabel', { title })}
