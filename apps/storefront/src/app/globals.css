@@ -142,14 +142,29 @@
   --breakpoint-nav: 68.75rem;
 }
 
-/* Heading font follows the page direction: Reem Kufi for Arabic, Marcellus for English. */
+/*
+ * Heading font follows the page direction: Reem Kufi for Arabic, Marcellus for English.
+ *
+ * Small headings (cards, product names, footer, text-display-s) use the "title" font:
+ * Reem Kufi's open letter forms (ح، ج، ف) read as broken strokes below about 26px, so
+ * Arabic titles use IBM Plex Sans Arabic SemiBold there. Marcellus reads well small and
+ * stays for English.
+ */
 :root[dir='rtl'] {
   --font-display-current: var(--font-reem-kufi), var(--font-plex-sans-arabic), Tahoma, sans-serif;
   --display-weight: 500;
+  --font-title-current: var(--font-plex-sans-arabic), Tahoma, sans-serif;
+  --title-weight: 600;
+  --display-xl-size: clamp(2.625rem, 6.2vw, 5.5rem);
 }
 :root[dir='ltr'] {
   --font-display-current: var(--font-marcellus), Georgia, serif;
   --display-weight: 400;
+  --font-title-current: var(--font-marcellus), Georgia, serif;
+  --title-weight: 400;
+  /* English runs longer than the Arabic headline: a smaller top size keeps the hero's
+     buttons on the first screen. */
+  --display-xl-size: clamp(2.5rem, 4.4vw, 4rem);
 }
 
 @utility font-display {
@@ -157,11 +172,16 @@
   font-weight: var(--display-weight);
 }
 
+@utility font-title {
+  font-family: var(--font-title-current);
+  font-weight: var(--title-weight);
+}
+
 /* Type scale (prototype .d-xl … .d-s, .lede, .small). */
 @utility text-display-xl {
   font-family: var(--font-display-current);
   font-weight: var(--display-weight);
-  font-size: clamp(2.625rem, 6.2vw, 5.5rem);
+  font-size: var(--display-xl-size);
   line-height: 1.18;
   letter-spacing: -0.005em;
   text-wrap: balance;
@@ -181,8 +201,8 @@
   text-wrap: balance;
 }
 @utility text-display-s {
-  font-family: var(--font-display-current);
-  font-weight: var(--display-weight);
+  font-family: var(--font-title-current);
+  font-weight: var(--title-weight);
   font-size: 1.375rem;
   line-height: 1.4;
 }

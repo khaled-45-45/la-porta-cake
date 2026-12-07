@@ -290,18 +290,41 @@ describe('ProductView', () => {
     expectNothingPrivate(container);
   });
 
-  it('lists a cake in two sizes by the people each serves (both languages)', () => {
-    const rows = () =>
-      within(screen.getByRole('table'))
-        .getAllByRole('row')
-        .map((r) => r.textContent?.replace(/[\u200e\u200f]/g, '').replace(/\s+/g, ' '));
+  it('offers a cake in two sizes by the people each serves (both languages)', () => {
+    const options = () =>
+      within(screen.getByRole('group'))
+        .getAllByRole('radio')
+        .map((r) =>
+          r
+            .closest('label')
+            ?.textContent?.replace(/[\u200e\u200f]/g, '')
+            .replace(/\s+/g, ' ')
+            .trim(),
+        );
     const { unmount } = renderWithLocale(<ProductView data={oreo} />, 'ar');
-    expect(screen.getByRole('table', { name: 'الأحجام' })).toBeInTheDocument();
-    expect(rows()).toEqual(['يكفيالسعر', '8 أشخاص6 د.أ.', '10 أشخاص7 د.أ.']);
+    expect(screen.getByRole('group', { name: 'الأحجام' })).toBeInTheDocument();
+    expect(options()).toEqual(['8 أشخاص6 د.أ.', '10 أشخاص7 د.أ.']);
+    expect(screen.queryByRole('table')).toBeNull();
     unmount();
     renderWithLocale(<ProductView data={oreo} />, 'en');
-    expect(rows()).toEqual(['ServesPrice', '8 peopleJOD 6', '10 peopleJOD 7']);
+    expect(options()).toEqual(['8 peopleJOD 6', '10 peopleJOD 7']);
     expect(screen.queryByText(/The price shows here once/)).toBeNull();
+  });
+
+  it('adds the chosen size and its price to the WhatsApp message', async () => {
+    const user = userEvent.setup();
+    const message = () => {
+      const order = screen.getByRole('link', { name: 'اطلب عبر واتساب' });
+      return new URL(order.getAttribute('href')!).searchParams
+        .get('text')
+        ?.replace(/[\u200e\u200f]/g, '');
+    };
+    renderWithLocale(<ProductView data={oreo} />, 'ar');
+    // No size chosen yet: the message names the product only.
+    expect(message()).toBe('مرحبا لابورتا، بدي أطلب: كيكة أوريو');
+    await user.click(screen.getByRole('radio', { name: /10 أشخاص/ }));
+    expect(screen.getByRole('radio', { name: /10 أشخاص/ })).toBeChecked();
+    expect(message()).toBe('مرحبا لابورتا، بدي أطلب: كيكة أوريو، الحجم: 10 أشخاص، السعر: 7 د.أ.');
   });
 
   it('shows the unit a price buys (both languages)', () => {
@@ -398,14 +421,14 @@ describe('ProductView', () => {
       }),
     };
     renderWithLocale(<ProductView data={withSizes} />, 'en');
-    const table = screen.getByRole('table', { name: 'Sizes' });
+    const sizes = screen.getByRole('group', { name: 'Sizes' });
     expect(
-      within(table)
-        .getAllByRole('row')
+      within(sizes)
+        .getAllByRole('radio')
         // Intl separates "JOD" and the amount with a no-break space.
-        .map((r) => r.textContent?.replace(/\s+/g, ' ')),
-    ).toEqual(['SizeServesPrice', 'Small6 peopleJOD 12.50', 'Large–Price on request']);
-    // The table carries the prices: no separate price box that could contradict it,
+        .map((r) => r.closest('label')?.textContent?.replace(/\s+/g, ' ').trim()),
+    ).toEqual(['Small6 peopleJOD 12.50', 'LargePrice on request']);
+    // The choices carry the prices: no separate price box that could contradict it,
     // and the note explains the size still on request.
     expect(screen.queryByText('Price', { selector: 'span' })).toBeNull();
     expect(screen.getAllByText(/The price shows here once/)).toHaveLength(1);

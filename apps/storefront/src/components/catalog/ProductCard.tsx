@@ -69,7 +69,7 @@ export function ProductCard({
       <div className="flex flex-col gap-0.5">
         <Heading
           id={ids.name}
-          className="m-0 font-display text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl"
+          className="m-0 font-title text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl"
         >
           {name}
         </Heading>

@@ -191,6 +191,7 @@
       "print": "Send us the photo itself, at its best quality."
     },
     "doorsTitle": "Where to start",
+    "doorsLede": "Pick a section to see everything in it.",
     "doorNote": {
       "flavour-cakes": "In the shop or made to order, at a fixed price",
       "sweets": "Revani, Despacito, petit four and cake slices"
@@ -224,13 +225,15 @@
     "priceLabel": "Price",
     "priceOnRequestNote": "The price shows here once the shop confirms it. If it isn’t shown, we’ll tell you on WhatsApp.",
     "sizesTitle": "Sizes",
-    "sizeColumn": "Size",
-    "servingsColumn": "Serves",
+    "sizesHint": "Pick a size and we’ll add it, with its price, to your WhatsApp message.",
+    "chooseSize": "Choose a size",
     "servings": "{count, plural, one {1 person} other {{n} people}}",
     "serves": "{count, plural, one {Serves 1} other {Serves {n}}}",
     "instagram": "Message us on Instagram",
     "orderNote": "A chat opens with the item’s name. We confirm the price and pickup time with you. There is no online payment.",
     "whatsappMessage": "Hello La Porta, I’d like to order: {name}",
+    "whatsappMessageSize": "Hello La Porta, I’d like to order: {name}, size: {size}",
+    "whatsappMessageSizePrice": "Hello La Porta, I’d like to order: {name}, size: {size}, price: {price}",
     "relatedTitle": "You might also like",
     "relatedAll": "Everything in this section"
   },

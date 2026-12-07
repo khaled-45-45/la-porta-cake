@@ -9,6 +9,7 @@ import { useOpeningHoursLines } from '@/components/site';
 import { ArchFrame, Button, Container, Section, SectionHeading, TextLink } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { useSiteLocale } from '@/i18n/use-site-locale';
+import { cn } from '@/lib/cn';
 import { routes } from '@/lib/routes';
 import type { HomeData } from '@/lib/storefront';
 import { whatsappOrderUrl } from '@/lib/whatsapp';
@@ -28,6 +29,7 @@ export function HomeView({ data }: { data: HomeData }) {
   const hourLines = useOpeningHoursLines(settings.hours);
   const [mainHero, smallHero] = data.hero;
   const phone = <bdi dir="ltr">{settings.phone.display}</bdi>;
+  const fewDoors = data.categoryDoors.length < 4;
 
   return (
     <main id="main" className="flex-1">
@@ -35,9 +37,9 @@ export function HomeView({ data }: { data: HomeData }) {
       <Container>
         <section
           aria-labelledby="hero-title"
-          className="grid grid-cols-1 items-center gap-14 pt-12 pb-22 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-18 lg:pt-18 lg:pb-28"
+          className="grid grid-cols-1 items-center gap-9 pt-8 pb-22 sm:gap-14 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-18 lg:pt-18 lg:pb-28"
         >
-          <div className="flex min-w-0 flex-col gap-7">
+          <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
             <p className="m-0 text-sm font-medium text-rose-ink">{t('heroMeta')}</p>
             <h1 id="hero-title" className="m-0 text-display-xl">
               {t('heroTitle')}
@@ -57,16 +59,17 @@ export function HomeView({ data }: { data: HomeData }) {
               })}
             </p>
           </div>
+          {/* On phones the cake comes first, so the first screen shows what the shop makes. */}
           {mainHero ? (
-            <div className="relative mt-6 w-full max-w-[290px] justify-self-center sm:max-w-[380px] lg:max-w-[460px]">
+            <div className="relative mt-2.5 w-full max-w-[210px] justify-self-center max-lg:order-first sm:mt-6 sm:max-w-[380px] lg:max-w-[460px]">
               <ArchFrame outlined>
-                <div className="relative aspect-[4/5.4] bg-sand">
+                <div className="relative aspect-[4/4.5] bg-sand sm:aspect-[4/5.4]">
                   <Image
                     src={mainHero.image.src}
                     alt={mainHero.image.alt[locale]}
                     fill
                     preload
-                    sizes="(min-width: 1024px) 460px, (min-width: 640px) 380px, 290px"
+                    sizes="(min-width: 1024px) 460px, (min-width: 640px) 380px, 210px"
                     className="object-cover"
                   />
                 </div>
@@ -124,7 +127,8 @@ export function HomeView({ data }: { data: HomeData }) {
               alt={settings.images.shopWindow.alt[locale]}
               fill
               sizes="(min-width: 1240px) 1200px, 100vw"
-              className="object-cover"
+              // The wide crop on large screens keeps the cake, not the ceiling.
+              className="object-cover lg:object-[50%_72%]"
             />
             <div className="absolute inset-x-3 bottom-3 flex max-w-[28em] flex-col gap-2.5 rounded-card bg-paper p-4 sm:inset-x-auto sm:start-7 sm:bottom-7 sm:px-6 sm:py-5">
               <h2 id="occasion-title" className="m-0 text-display-m">
@@ -205,11 +209,27 @@ export function HomeView({ data }: { data: HomeData }) {
         </Section>
       ) : null}
 
-      {/* Where to start: the shop's categories */}
+      {/* Where to start: the shop's categories. With fewer than four, the heading sits beside
+          the doors on wide screens instead of above a half-empty row. */}
       <Section aria-labelledby="doors-title">
-        <Container>
-          <SectionHeading id="doors-title" title={t('doorsTitle')} className="mb-8 sm:mb-12" />
-          <ul className="m-0 grid list-none grid-cols-2 gap-4 p-0 sm:gap-7 nav:grid-cols-4">
+        <Container
+          className={cn(
+            fewDoors &&
+              'nav:grid nav:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] nav:items-center nav:gap-16',
+          )}
+        >
+          <SectionHeading
+            id="doors-title"
+            title={t('doorsTitle')}
+            lede={t('doorsLede')}
+            className="mb-8 sm:mb-12 nav:mb-0"
+          />
+          <ul
+            className={cn(
+              'm-0 grid list-none grid-cols-2 gap-4 p-0 sm:gap-7',
+              !fewDoors && 'nav:mt-12 nav:grid-cols-4',
+            )}
+          >
             {data.categoryDoors.map(({ category, image }) => (
               <li key={category.id}>
                 <Link
@@ -229,7 +249,7 @@ export function HomeView({ data }: { data: HomeData }) {
                       ) : null}
                     </div>
                   </ArchFrame>
-                  <h3 className="m-0 font-display text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl">
+                  <h3 className="m-0 font-title text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl">
                     {category.name[locale]}
                   </h3>
                   {t.has(`doorNote.${category.slug}`) ? (

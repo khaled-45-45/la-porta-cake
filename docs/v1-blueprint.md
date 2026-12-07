@@ -123,7 +123,7 @@ Server components by default; client components (◐) only where users interact.
 - `next-intl`, locale prefix always, `/` → `/ar`.
 - Interface text in `messages/ar.json` and `messages/en.json`; business content as `{ ar, en }` in data.
 - `<html lang dir>` from the locale; Tailwind logical utilities only; arrows flipped with `rtl:` variants.
-- Fonts through `next/font`: Reem Kufi (Arabic display), IBM Plex Sans Arabic (body), Marcellus (English display).
+- Fonts through `next/font`: Reem Kufi (Arabic display), IBM Plex Sans Arabic (body), Marcellus (English display). Small Arabic headings (cards, product names, footer, `text-display-s`) use IBM Plex Sans Arabic SemiBold through the `font-title` utility: Reem Kufi's open letter forms read as broken strokes below about 26px.
 - Western digits on both languages (`Intl` with `latn`).
 - Language switch keeps the same page (shared English slugs).
 - CI fails when any key or content field is missing in either language, or when the two languages diverge in structure.
