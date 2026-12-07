@@ -55,6 +55,31 @@ describe('proxy', () => {
     expect(forwarded(response, 'Content-Security-Policy')).toBe(policy);
   });
 
+  it('sends no reporting header while error tracking is off', () => {
+    expect(proxy(new NextRequest('http://localhost/ar')).headers.has('reporting-endpoints')).toBe(
+      false,
+    );
+  });
+
+  it('with error tracking on, allows Sentry and reports violations there (decision 0018)', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', 'https://abc123@o456.ingest.sentry.io/789');
+    vi.resetModules();
+    try {
+      const { default: monitoredProxy } = await import('./proxy');
+      const response = monitoredProxy(new NextRequest('http://localhost/ar'));
+      const policy = response.headers.get('content-security-policy') ?? '';
+      expect(policy).toContain("connect-src 'self' https://o456.ingest.sentry.io;");
+      expect(policy).toContain('report-to csp-endpoint');
+      expect(forwarded(response, 'Content-Security-Policy')).toBe(policy);
+      expect(response.headers.get('reporting-endpoints')).toBe(
+        'csp-endpoint="https://o456.ingest.sentry.io/api/789/security/?sentry_key=abc123"',
+      );
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('runs for every page path, file-like ones included, but not for built files or photos', () => {
     const matcher = new RegExp(`^${config.matcher[0]}$`);
     for (const path of [

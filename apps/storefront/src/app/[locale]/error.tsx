@@ -1,12 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useEffect } from 'react';
 
 import { Button, Container } from '@/components/ui';
+import { reportRenderError } from '@/lib/monitoring';
 
-/** Localized error page with a retry button. */
-export default function LocaleError({ reset }: { error: Error; reset: () => void }) {
+/** Localized error page with a retry button. The error goes to Sentry when it is on. */
+export default function LocaleError({ error, reset }: { error: unknown; reset: () => void }) {
   const t = useTranslations('Error');
+  useEffect(() => reportRenderError(error), [error]);
 
   return (
     <main id="main" className="flex flex-1">

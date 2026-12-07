@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./blob-host": "./src/blob-host.ts",
     "./locale": "./src/locale.ts",
+    "./monitoring": "./src/monitoring.ts",
     "./search": "./src/search.ts",
     "./testing": "./src/testing/index.ts"
   },

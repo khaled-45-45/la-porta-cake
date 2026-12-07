@@ -27,6 +27,8 @@ pnpm build            # production build
 pnpm check            # all of the above in order
 ```
 
+GitHub Actions runs `pnpm check` on every pull request and push to `main`, plus the database migrations with the site read from the database, and a build with error tracking on (decision 0018).
+
 ## Dashboard and database
 
 The storefront reads the JSON files by default. To run it from the database with the dashboard:
@@ -45,6 +47,7 @@ Owners set up two-step sign-in (an authenticator app such as Google Authenticato
 
 Changing the database: edit `packages/db/src/schema.ts`, run `pnpm db:generate`, then `pnpm db:migrate`.
 For production you need a Neon database, a Vercel Blob store for photos (`BLOB_READ_WRITE_TOKEN` and `BLOB_PUBLIC_HOST`), an https `STOREFRONT_URL` and a shared `REVALIDATE_SECRET` (decision 0017, docs/deployment.md).
+Error tracking (Sentry) is optional and off until `NEXT_PUBLIC_SENTRY_DSN` is set for the build (decision 0018, docs/deployment.md section 6).
 
 ## Requirements
 

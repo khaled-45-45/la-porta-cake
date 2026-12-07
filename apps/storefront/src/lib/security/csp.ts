@@ -14,7 +14,18 @@
  * Google's embed address, path included, so no other page of Google or any other site can
  * be framed. It is in every page's policy, not just the contact page's: after client-side
  * navigation the browser keeps the policy of the page that was loaded first.
+ *
+ * Error tracking (decision 0018), only when NEXT_PUBLIC_SENTRY_DSN is set: `connect-src`
+ * adds the Sentry project's ingest address, where the browser sends errors, and in
+ * production the policy reports its own violations there too (`report-uri`, and
+ * `report-to` with the Reporting-Endpoints header from reportingEndpoints()). Scripts are
+ * unchanged: the Sentry SDK is part of the site's own bundle, loaded under the nonce.
  */
+
+import type { SentryDsn } from '@la-porta/domain/monitoring';
+
+/** The Reporting API group name that `report-to` and the Reporting-Endpoints header share. */
+const REPORT_GROUP = 'csp-endpoint';
 
 /** The only address a page may frame: Google Maps' embed (decision 0015). */
 export const MAP_FRAME_SOURCE = 'https://www.google.com/maps/embed';
@@ -40,11 +51,11 @@ const serialize = (directives: Record<string, readonly string[]>) =>
  * The policy for pages, Server Action responses, redirects and 404 pages.
  * Development needs 'unsafe-eval' (React rebuilds server error stacks with eval) and
  * inline styles (the error overlay), as the Next.js 16 CSP guide says; production
- * needs neither.
+ * needs neither. `monitoring` is the parsed Sentry DSN, when error tracking is on.
  */
 export function pageContentSecurityPolicy(
   nonce: string,
-  { development = false }: { development?: boolean } = {},
+  { development = false, monitoring }: { development?: boolean; monitoring?: SentryDsn } = {},
 ): string {
   if (!NONCE_PATTERN.test(nonce)) throw new Error('Invalid CSP nonce.');
   const nonceSource = `'nonce-${nonce}'`;
@@ -60,13 +71,28 @@ export function pageContentSecurityPolicy(
     'style-src-attr': ["'unsafe-inline'"],
     'img-src': ["'self'"],
     'font-src': ["'self'"],
-    'connect-src': ["'self'"],
+    'connect-src': ["'self'", ...(monitoring ? [monitoring.ingestOrigin] : [])],
     'frame-src': [MAP_FRAME_SOURCE],
     'object-src': ["'none'"],
     'base-uri': ["'none'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
+    ...(monitoring && !development
+      ? { 'report-uri': [monitoring.securityReportUri], 'report-to': [REPORT_GROUP] }
+      : {}),
   });
+}
+
+/**
+ * The Reporting-Endpoints header that goes with a page policy's `report-to`, or undefined
+ * when there is nothing to report to (monitoring off, or development).
+ */
+export function reportingEndpoints({
+  development = false,
+  monitoring,
+}: { development?: boolean; monitoring?: SentryDsn } = {}): string | undefined {
+  if (!monitoring || development) return undefined;
+  return `${REPORT_GROUP}="${monitoring.securityReportUri}"`;
 }
 
 /**

@@ -1,11 +1,17 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { parseSentryDsn, sentryBuildOptions } from '@la-porta/domain/monitoring';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 // Same settings file as the storefront: .env.local at the repository root.
 const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
 if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+
+// Error tracking (decision 0018): off unless NEXT_PUBLIC_SENTRY_DSN is set when building.
+// A malformed DSN stops the build.
+const sentryDsn = parseSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 const securityHeaders = [
   {
@@ -26,6 +32,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Written into the build: an empty value lets the bundler drop the Sentry SDK entirely
+  // when monitoring is off (src/lib/monitoring.ts). The DSN is not a secret.
+  env: { NEXT_PUBLIC_SENTRY_DSN: sentryDsn?.dsn ?? '' },
   transpilePackages: ['@la-porta/domain', '@la-porta/db'],
   serverExternalPackages: ['pg'],
   experimental: {
@@ -39,4 +48,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default sentryDsn
+  ? withSentryConfig(nextConfig, sentryBuildOptions(process.env))
+  : nextConfig;

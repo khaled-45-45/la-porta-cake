@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { parseBlobHost } from '@la-porta/domain/blob-host';
+import { parseSentryDsn, sentryBuildOptions } from '@la-porta/domain/monitoring';
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -16,6 +18,10 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 // The shop's own Blob store (decision 0017). Without it, no remote photo is optimized.
 const blobHost = parseBlobHost(process.env.BLOB_PUBLIC_HOST);
+
+// Error tracking (decision 0018): off unless NEXT_PUBLIC_SENTRY_DSN is set when building.
+// A malformed DSN stops the build.
+const sentryDsn = parseSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 /**
  * Security headers for every response (decision 0014; `scripts/check-routes.mjs` checks
@@ -49,6 +55,9 @@ const fileHeaders = [{ key: 'Content-Security-Policy', value: FILE_CONTENT_SECUR
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Written into the build: an empty value lets the bundler drop the Sentry SDK entirely
+  // when monitoring is off (src/lib/monitoring.ts). The DSN is not a secret.
+  env: { NEXT_PUBLIC_SENTRY_DSN: sentryDsn?.dsn ?? '' },
   // The workspace packages ship TypeScript source; Next compiles them.
   transpilePackages: ['@la-porta/domain', '@la-porta/db'],
   // The PostgreSQL driver runs as a normal Node.js module, not bundled.
@@ -94,4 +103,6 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+export default sentryDsn
+  ? withSentryConfig(withNextIntl(nextConfig), sentryBuildOptions(process.env))
+  : withNextIntl(nextConfig);

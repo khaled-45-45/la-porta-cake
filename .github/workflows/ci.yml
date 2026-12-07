@@ -1,29 +1,36 @@
-# Runs on GitHub once the private repository exists (decision 0009). Nothing is pushed yet.
+# Checks every pull request and every push to main. Needs no secrets: the database is a
+# throwaway PGlite started in the job, and error tracking points at a local address that
+# nothing listens on, so no job sends anything outside GitHub.
 name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push to the same pull request replaces the older run; runs on main always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
+    name: Format, lint, types, tests, build, routes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         # Version comes from "packageManager" in package.json.
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -35,3 +42,74 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:routes
+
+  database:
+    # Production reads the site from PostgreSQL (DATA_SOURCE=db, decision 0017). This job
+    # runs every migration on an empty database, seeds it, runs the migrations again (a
+    # second run must change nothing), then builds the site from the database and runs
+    # the same route checks against it.
+    name: Database migrations and the site from the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATA_SOURCE: db
+      DATABASE_URL: postgres://postgres@127.0.0.1:5433/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start a local PostgreSQL (PGlite)
+        run: |
+          nohup pnpm db:dev > "$RUNNER_TEMP/db.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if (echo > /dev/tcp/127.0.0.1/5433) 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/db.log"
+          exit 1
+
+      - run: pnpm db:migrate
+      - run: pnpm db:seed --yes
+      - name: Migrations again (must be a no-op)
+        run: pnpm db:migrate
+      - run: pnpm --filter @la-porta/storefront build
+      - run: pnpm test:routes
+
+      - name: Database log
+        if: failure()
+        run: cat "$RUNNER_TEMP/db.log"
+
+  monitoring:
+    # Production builds have NEXT_PUBLIC_SENTRY_DSN set (decision 0018), the other jobs do
+    # not. This job builds both apps with error tracking on and runs the route checks,
+    # which then also confirm the policy allows Sentry and no source map is public.
+    # The address is this machine's port 9, where nothing listens: nothing is sent.
+    name: Build with error tracking on
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SENTRY_DSN: http://ci@127.0.0.1:9/0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:routes
+      - name: No public source maps in the dashboard build
+        run: |
+          maps=$(find apps/admin/.next/static -name '*.map' | wc -l)
+          echo "Source maps in apps/admin/.next/static: $maps"
+          test "$maps" -eq 0
