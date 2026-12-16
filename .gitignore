@@ -21,6 +21,7 @@ blob-report/
 
 # Deployment
 .vercel/
+.netlify/
 
 # Logs and OS files
 *.log

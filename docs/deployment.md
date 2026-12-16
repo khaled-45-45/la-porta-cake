@@ -27,20 +27,22 @@ pnpm --filter @la-porta/storefront start -p 3000      # next start, NODE_ENV=pro
 - The build is reproducible from Git alone: a fresh copy of the tracked files installs offline from the lockfile and passes `pnpm check` (checked in Phases 3–7).
 - **Do not upload `private-assets/`.** It is outside `public/` and outside Git (decision 0010). Deploying from Git cannot include it; deploying from a local folder must exclude it.
 
-### On Vercel
+### On Netlify (decision 0020)
 
-Two Vercel projects from the same GitHub repository, one per app:
+Two Netlify sites from the same GitHub repository, one per app, on the free plan:
 
-| Project | Root Directory | Variables (section 3) |
+| Site | Package directory | Variables (section 3) |
 |---|---|---|
-| Storefront | `apps/storefront` | `DATA_SOURCE=db`, `DATABASE_URL`, `REVALIDATE_SECRET`, `BLOB_PUBLIC_HOST` |
-| Dashboard | `apps/admin` | `DATABASE_URL`, `REVALIDATE_SECRET` (same value), `STOREFRONT_URL`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PUBLIC_HOST` |
+| Storefront | `apps/storefront` | `DATA_SOURCE=db`, `DATABASE_URL`, `REVALIDATE_SECRET` |
+| Dashboard | `apps/admin` | `DATABASE_URL`, `REVALIDATE_SECRET` (same value), `STOREFRONT_URL` |
 
-- Each app has a `vercel.json`. It installs with exactly pnpm 12.23.0 (`npx pnpm@12.23.0`), because Vercel picks pnpm from the lockfile format and the project's creation date, not from `packageManager` in the root `package.json`, and `engineStrict` refuses any other pnpm. It also pins the functions to Frankfurt (`fra1`), the region closest to Jordan that Neon also offers (AWS `eu-central-1`); create the Neon database there. Node.js 26 comes from `engines` in the root `package.json`.
-- Keep **Include files outside the root directory** on (the default): the apps import `packages/*`.
-- A bakery's site is commercial use, which Vercel's free Hobby plan does not allow; the projects belong on a Pro team (checked 2026-12-16).
-- Run the database scripts (`pnpm db:migrate`, then `pnpm db:seed` or a copy of an existing database, then `pnpm db:create-owner`) from a computer with the repository, with the Neon address set only for that shell (PowerShell: `$env:DATABASE_URL = "…"`). An address already in the environment wins over `.env.local`, so the local development settings stay untouched. Run `pnpm db:migrate` again before deploying any change that adds a migration.
-- Checked with `vercel build` (Vercel CLI 69) on both apps: install, build and function output succeed.
+- Leave the **base directory** empty (the repository root: pnpm installs the whole workspace there) and set the **package directory** per site. Each app's `netlify.toml` holds its build command, publish folder and Node.js 26; Netlify installs pnpm 12.23.0 through Corepack from `packageManager` in the root `package.json`.
+- **Credits.** The free plan has 300 credits a month and pauses every site until the next month when they run out (checked 2026-12-16: a production deploy costs 15, 1 GB of traffic 20, 10,000 requests 2, deploy previews nothing). So each app builds only when its own folder, `packages/` or the dependencies changed (`scripts/netlify-ignore.sh`): merge in batches, not one small pull request at a time. Watch the usage page after launch.
+- **Dashboard site:** turn deploy previews off (Site configuration > Build & deploy > Deploy Previews: none), because a preview would reach the production database.
+- **Region.** Functions on the free plan run in US East (Ohio, `cmh`), and only paid plans can move them. Create the Neon database in AWS US East 2 (Ohio) so the queries of each page stay local; visitors in Jordan wait for one trip to Ohio per page, while built files and images come from Netlify's CDN.
+- **Photo uploads** from the dashboard stay off on Netlify for now (`BLOB_*` unset): the photos in `public/images` are served as before. Choosing a free photo store is a follow-up.
+- **Database scripts:** run `pnpm db:migrate`, then `pnpm db:seed` (or a copy of an existing database), then `pnpm db:create-owner` from a computer with the repository, with the Neon address set only for that shell (PowerShell: `$env:DATABASE_URL = "…"`). An address already in the environment wins over `.env.local`, so the local development settings stay untouched. Run `pnpm db:migrate` again before deploying any change that adds a migration.
+- The dashboard's per-address sign-in limit reads Netlify's `x-nf-client-connection-ip` first (`apps/admin/src/lib/client-address.ts`).
 
 ## 3. Environment variables
 
@@ -125,13 +127,13 @@ Setup, once, by the owner:
 
 - Code, content (JSON) and the approved photos (`public/images`) are in Git: the private GitHub repository is the backup. Recovery is a fresh build of a known commit.
 - `private-assets/` (pending photos and review data) is **only on the owner's computer**, by design (decision 0010). Back it up separately (an encrypted external drive or private cloud folder), and run `pnpm verify:review-assets` after restoring it.
-- Since the dashboard (decision 0017) the content lives in PostgreSQL (Neon) and the uploaded photos in Vercel Blob. **Confirm Neon's restore window at deploy**: Neon keeps a history for instant restore to any moment inside it, 6 hours on the Free plan and 1 day by default (up to 7) on Launch (checked 2026-12-07). Choose the plan and window, then practise one restore into a new branch before launch. For anything older, schedule a `pg_dump` to storage the owner controls.
-- Uploaded photos have no automatic second copy in Vercel Blob; keep the originals on the owner's side as well.
+- Since the dashboard (decision 0017) the content lives in PostgreSQL (Neon) and uploaded photos in a Blob store (off on Netlify for now, decision 0020). **Confirm Neon's restore window at deploy**: Neon keeps a history for instant restore to any moment inside it, 6 hours on the Free plan and 1 day by default (up to 7) on Launch (checked 2026-12-07). Choose the plan and window, then practise one restore into a new branch before launch. For anything older, schedule a `pg_dump` to storage the owner controls.
+- Uploaded photos have no automatic second copy in the Blob store; keep the originals on the owner's side as well.
 
 ## 8. Releases and rollback
 
 1. Release only commits from the reviewed branch whose GitHub Actions run is green (section 2), after `pnpm verify:review-assets` on the owner's computer (it needs `private-assets/`, which CI does not have).
-2. Keep the previous release available: on Vercel, an earlier deployment can be promoted again in one step; on a Node.js host, keep the previous build in its own folder and switch back by restarting the old one.
+2. Keep the previous release available: on Netlify, an earlier deploy can be published again in one step (Deploys > the deploy > Publish deploy); on a Node.js host, keep the previous build in its own folder and switch back by restarting the old one.
 3. To roll back: switch to the previous release, then confirm `/ar`, `/en`, a product page and the custom-order form load, and that the response headers match section 5.
 4. If more than one instance runs, keep `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` unchanged across the rollback.
 

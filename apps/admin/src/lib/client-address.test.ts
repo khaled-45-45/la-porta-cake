@@ -12,6 +12,20 @@ describe('the visitor network address for sign-in limits', () => {
     expect(from({ 'x-forwarded-for': '198.51.100.1, 10.0.0.1' })).toBe('198.51.100.1');
   });
 
+  it("prefers Netlify's connection address over the forwarded headers", () => {
+    expect(
+      from({
+        'x-nf-client-connection-ip': '203.0.113.7',
+        'x-real-ip': '198.51.100.3',
+        'x-forwarded-for': '198.51.100.4, 203.0.113.7',
+      }),
+    ).toBe('203.0.113.7');
+    expect(from({ 'x-nf-client-connection-ip': '2001:db8:5:6::9' })).toBe('2001:db8:5:6::/64');
+    expect(from({ 'x-nf-client-connection-ip': 'bad', 'x-real-ip': '198.51.100.3' })).toBe(
+      '198.51.100.3',
+    );
+  });
+
   it('ignores values that are not addresses', () => {
     expect(from({ 'x-real-ip': 'evil', 'x-forwarded-for': 'also evil' })).toBeNull();
     expect(from({ 'x-real-ip': 'nope', 'x-forwarded-for': '198.51.100.2' })).toBe('198.51.100.2');
