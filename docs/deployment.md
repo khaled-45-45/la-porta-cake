@@ -27,6 +27,21 @@ pnpm --filter @la-porta/storefront start -p 3000      # next start, NODE_ENV=pro
 - The build is reproducible from Git alone: a fresh copy of the tracked files installs offline from the lockfile and passes `pnpm check` (checked in Phases 3–7).
 - **Do not upload `private-assets/`.** It is outside `public/` and outside Git (decision 0010). Deploying from Git cannot include it; deploying from a local folder must exclude it.
 
+### On Vercel
+
+Two Vercel projects from the same GitHub repository, one per app:
+
+| Project | Root Directory | Variables (section 3) |
+|---|---|---|
+| Storefront | `apps/storefront` | `DATA_SOURCE=db`, `DATABASE_URL`, `REVALIDATE_SECRET`, `BLOB_PUBLIC_HOST` |
+| Dashboard | `apps/admin` | `DATABASE_URL`, `REVALIDATE_SECRET` (same value), `STOREFRONT_URL`, `BLOB_READ_WRITE_TOKEN`, `BLOB_PUBLIC_HOST` |
+
+- Each app has a `vercel.json`. It installs with exactly pnpm 12.23.0 (`npx pnpm@12.23.0`), because Vercel picks pnpm from the lockfile format and the project's creation date, not from `packageManager` in the root `package.json`, and `engineStrict` refuses any other pnpm. It also pins the functions to Frankfurt (`fra1`), the region closest to Jordan that Neon also offers (AWS `eu-central-1`); create the Neon database there. Node.js 26 comes from `engines` in the root `package.json`.
+- Keep **Include files outside the root directory** on (the default): the apps import `packages/*`.
+- A bakery's site is commercial use, which Vercel's free Hobby plan does not allow; the projects belong on a Pro team (checked 2026-12-16).
+- Run the database scripts (`pnpm db:migrate`, then `pnpm db:seed` or a copy of an existing database, then `pnpm db:create-owner`) from a computer with the repository, with the Neon address set only for that shell (PowerShell: `$env:DATABASE_URL = "…"`). An address already in the environment wins over `.env.local`, so the local development settings stay untouched. Run `pnpm db:migrate` again before deploying any change that adds a migration.
+- Checked with `vercel build` (Vercel CLI 69) on both apps: install, build and function output succeed.
+
 ## 3. Environment variables
 
 No variable is required for the storefront alone (the dashboard needs the database ones). `.env.example` lists them; `src/instrumentation.ts` checks the settings when the server starts and stops it on a wrong value.
