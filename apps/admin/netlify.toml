@@ -1,0 +1,11 @@
+# Netlify settings for the dashboard (docs/deployment.md, decision 0020).
+# In the Netlify UI: base directory empty (the repository root, where pnpm installs the
+# workspace), package directory apps/admin. Turn deploy previews off for this site: a
+# preview would reach the production database.
+[build]
+  command = "pnpm --filter @la-porta/admin build"
+  publish = "apps/admin/.next"
+  ignore = "sh scripts/netlify-ignore.sh apps/admin packages package.json pnpm-lock.yaml pnpm-workspace.yaml"
+
+[build.environment]
+  NODE_VERSION = "26"

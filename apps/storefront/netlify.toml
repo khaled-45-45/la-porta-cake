@@ -1,0 +1,10 @@
+# Netlify settings for the storefront (docs/deployment.md, decision 0020).
+# In the Netlify UI: base directory empty (the repository root, where pnpm installs the
+# workspace), package directory apps/storefront. Paths here are relative to the root.
+[build]
+  command = "pnpm --filter @la-porta/storefront build"
+  publish = "apps/storefront/.next"
+  ignore = "sh scripts/netlify-ignore.sh apps/storefront packages package.json pnpm-lock.yaml pnpm-workspace.yaml"
+
+[build.environment]
+  NODE_VERSION = "26"

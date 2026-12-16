@@ -22,3 +22,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0016](0016-night-mode.md) | Night mode: follows the device, with a switch in the header | Proposed | 2026-11-28 |
 | [0017](0017-dashboard-and-postgres.md) | Dashboard and PostgreSQL, without a separate API | Proposed | 2026-12-05 |
 | [0018](0018-error-tracking-and-ci.md) | Error tracking with Sentry, off until configured, and checks on GitHub | Proposed | 2026-12-07 |
+| [0020](0020-free-hosting-on-netlify.md) | Free hosting on Netlify (Vercel Hobby forbids shop sites) | Approved | 2026-12-16 |
