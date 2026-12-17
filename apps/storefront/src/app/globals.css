@@ -2,16 +2,23 @@
 
 /*
  * La Porta Cake colours (src/design/tokens.ts holds the same values; a test keeps them in
- * sync and checks their contrast).
+ * sync and checks their contrast). Redesign 2026-12, decision 0019.
  *
- * - The day palette is unchanged from the approved prototype (lp.css).
- * - The night palette (decision 0016) gives every colour the same role on a dark page:
- *   ink stays the text colour, so ink areas (dark buttons, the CTA band) turn light.
- * - Night applies when the visitor chose it (<html data-theme="dark">, a cookie set by the
- *   header switch), or when the device prefers dark and the visitor has not chosen day.
+ * - Night is the site's own look and shows by default: a ganache page (warm black),
+ *   cocoa panels, cream text and a caramel accent for the main actions.
+ * - Day, the visitor's choice (<html data-theme="light">, a cookie set by the header
+ *   switch), is the "vitrine": a warm cream page, white cards, rosy panels, navy text and a cherry
+ *   accent.
+ * - The token names are roles kept from the first design, so components did not have to
+ *   be renamed: cream = page, paper = cards and inputs, sand = panels, blush = pink panels,
+ *   ink = text and dark areas, rose = the accent of the main actions.
+ * - Ink stays the text colour in both palettes, so at night ink areas (dark buttons,
+ *   selected chips, the CTA band) turn light. The deep areas (palette-deep: the footer, the
+ *   shop-window strip, the occasion card) stay dark in both: navy by day, near black at
+ *   night.
  *
- * Utilities read the palette variables directly (@theme inline), so an element can bring
- * back the day palette for everything inside it: the footer stays as it is (palette-day).
+ * Utilities read the palette variables directly (@theme inline), so an element can change
+ * the palette for everything inside it.
  */
 @theme inline {
   /* Only brand colours are available: Tailwind's default palette is removed. */
@@ -37,134 +44,158 @@
   --color-on-ink-muted: var(--lp-on-ink-muted);
   --color-on-ink-faint: var(--lp-on-ink-faint);
   --color-ink-line: var(--lp-ink-line);
+  --color-gate: var(--lp-gate);
+  --color-photo-ink: var(--lp-photo-ink);
+  --color-photo-muted: var(--lp-photo-muted);
+  --color-photo-accent: var(--lp-photo-accent);
 }
 
-/* Day: the prototype's colours. */
-:root,
-.palette-day {
-  color-scheme: light;
-  --lp-cream: #f7efe8;
-  --lp-paper: #fffbf7;
-  --lp-sand: #ede0d5;
-  --lp-blush: #efd9d6;
-  --lp-ink: #0a0a0a;
-  --lp-ink-hover: #2a2422;
-  --lp-muted: #5a504d;
-  --lp-line: #dfcfc3;
-  --lp-rose: #c98790;
-  --lp-rose-dark: #b56e78;
-  --lp-rose-ink: #8a4550;
-  --lp-rose-soft: #e7b9bf;
-  --lp-ok: #2e6a3e;
-  --lp-pre: #8a570c;
-  --lp-off: #6b6360;
-  --lp-white: #ffffff;
-  /* Text on rose buttons: dark in both palettes. */
-  --lp-on-rose: #0a0a0a;
-  /* Footer (prototype .ft): text and rules on the ink background. */
-  --lp-on-ink: #e9e0da;
-  --lp-on-ink-muted: #cfc4be;
-  --lp-on-ink-faint: #a99e98;
-  --lp-ink-line: #2b2523;
-  /* The night-mode switch's moon: outlined by day. */
-  --lp-night-fill: none;
-}
-
-/* Night, chosen with the header switch. Keep in step with the block below. */
-:root[data-theme='dark'] {
+/* Night: the default. */
+:root {
   color-scheme: dark;
-  --lp-cream: #0e0c0b;
-  --lp-paper: #1a1615;
-  --lp-sand: #27201e;
-  --lp-blush: #3a2a2c;
-  --lp-ink: #f2e9e3;
-  --lp-ink-hover: #d9cdc5;
-  --lp-muted: #b3a7a1;
-  --lp-line: #3b322e;
-  --lp-rose: #c98790;
-  --lp-rose-dark: #b56e78;
-  --lp-rose-ink: #e9a5b0;
-  --lp-rose-soft: #8a4550;
-  --lp-ok: #73c48a;
-  --lp-pre: #e2a85a;
-  --lp-off: #a9a09c;
+  --lp-cream: #17110e;
+  --lp-paper: #201814;
+  --lp-sand: #2a1f19;
+  --lp-blush: #3a2428;
+  --lp-ink: #f6ecdf;
+  --lp-ink-hover: #e6d7c4;
+  --lp-muted: #c3b09c;
+  --lp-line: #3d2f26;
+  --lp-rose: #d9a465;
+  --lp-rose-dark: #c38c4b;
+  --lp-rose-ink: #e9ba7c;
+  --lp-rose-soft: #8a5414;
+  --lp-ok: #8bcb9c;
+  --lp-pre: #e8b060;
+  --lp-off: #b5a898;
   --lp-white: #ffffff;
-  --lp-on-rose: #0a0a0a;
-  --lp-on-ink: #2a2422;
-  --lp-on-ink-muted: #514744;
-  --lp-on-ink-faint: #685d59;
-  --lp-ink-line: #d3c6bd;
+  /* Text on the accent buttons: dark on caramel at night, white on cherry by day. */
+  --lp-on-rose: #1a120e;
+  /* Text and rules on ink areas, which are light at night. */
+  --lp-on-ink: #2b2019;
+  --lp-on-ink-muted: #5a4738;
+  --lp-on-ink-faint: #6e5a49;
+  --lp-ink-line: #d8c7b2;
+  /* The crown and the gate drawn at the top of the site: thin lines, decoration only. */
+  --lp-gate: #9b8275;
+  /* Text laid on the photos' pink backdrop: the same in both palettes. */
+  --lp-photo-ink: #2b1d16;
+  --lp-photo-muted: #5b4537;
+  --lp-photo-accent: #6e3510;
+  /* The night-mode switch's moon: filled at night. */
   --lp-night-fill: currentColor;
 }
 
-/* Night, from the device's setting, unless the visitor chose day. Same values as above. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --lp-cream: #0e0c0b;
-    --lp-paper: #1a1615;
-    --lp-sand: #27201e;
-    --lp-blush: #3a2a2c;
-    --lp-ink: #f2e9e3;
-    --lp-ink-hover: #d9cdc5;
-    --lp-muted: #b3a7a1;
-    --lp-line: #3b322e;
-    --lp-rose: #c98790;
-    --lp-rose-dark: #b56e78;
-    --lp-rose-ink: #e9a5b0;
-    --lp-rose-soft: #8a4550;
-    --lp-ok: #73c48a;
-    --lp-pre: #e2a85a;
-    --lp-off: #a9a09c;
-    --lp-white: #ffffff;
-    --lp-on-rose: #0a0a0a;
-    --lp-on-ink: #2a2422;
-    --lp-on-ink-muted: #514744;
-    --lp-on-ink-faint: #685d59;
-    --lp-ink-line: #d3c6bd;
-    --lp-night-fill: currentColor;
+/* Day, chosen with the header switch. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --lp-cream: #fcf5f1;
+  --lp-paper: #ffffff;
+  --lp-sand: #f6e9e5;
+  --lp-blush: #f8e4e4;
+  --lp-ink: #162038;
+  --lp-ink-hover: #2b3654;
+  --lp-muted: #525d77;
+  --lp-line: #ecdcd7;
+  --lp-rose: #c8203a;
+  --lp-rose-dark: #a3172e;
+  --lp-rose-ink: #ad1a32;
+  --lp-rose-soft: #f2b8c1;
+  --lp-ok: #2e6a3e;
+  --lp-pre: #8a570c;
+  --lp-off: #5f6677;
+  --lp-white: #ffffff;
+  --lp-on-rose: #ffffff;
+  --lp-on-ink: #e6eaf2;
+  --lp-on-ink-muted: #c5ccdb;
+  --lp-on-ink-faint: #a3acc0;
+  --lp-ink-line: #2e3a5a;
+  --lp-gate: #ab8f90;
+  --lp-photo-ink: #2b1d16;
+  --lp-photo-muted: #5b4537;
+  --lp-photo-accent: #6e3510;
+  --lp-night-fill: none;
+}
+
+/*
+ * Deep areas at night: ink turns near black and the text on it light, so the footer, the
+ * shop-window strip and the occasion card stay dark. By day they need nothing: day ink is
+ * navy.
+ */
+:root:not([data-theme='light']) .palette-deep {
+  --lp-ink: #0e0a08;
+  --lp-ink-hover: #241b16;
+  --lp-paper: #f6ecdf;
+  --lp-muted: #8f7b69;
+  --lp-rose-soft: #e9ba7c;
+  --lp-on-ink: #efe3d4;
+  --lp-on-ink-muted: #cdb9a5;
+  --lp-on-ink-faint: #ae9985;
+  --lp-ink-line: #34271f;
+}
+
+/*
+ * Words laid on a photo's pink backdrop (the home slideshow on wide screens): text, muted
+ * text and accent text (prices) switch to the photo colours, the same in both palettes.
+ */
+@utility palette-photo {
+  --lp-ink: var(--lp-photo-ink);
+  --lp-muted: var(--lp-photo-muted);
+  --lp-rose-ink: var(--lp-photo-accent);
+}
+
+/* Line drawings that stretch or scale (the gate) keep their line weight. */
+@utility gate-lines {
+  & * {
+    vector-effect: non-scaling-stroke;
   }
 }
 
+/* Night only, for what a palette colour cannot say alone (the light on the shop window). */
+@custom-variant night (&:where(:root:not([data-theme='light']) *));
+
 @theme {
-  --font-body: var(--font-plex-sans-arabic), 'Segoe UI', Tahoma, sans-serif;
-  --font-latin: var(--font-marcellus), Georgia, serif;
+  --font-body: var(--font-alexandria), 'Segoe UI', Tahoma, sans-serif;
+  /* The "La Porta" wordmark: the same family, set heavier. */
+  --font-latin: var(--font-alexandria), 'Segoe UI', sans-serif;
 
   --radius-pill: 9999px;
   --radius-field: 12px;
-  --radius-card: 14px;
-  --radius-panel: 18px;
+  --radius-button: 14px;
+  --radius-card: 20px;
+  --radius-panel: 28px;
 
-  /* Page container width (prototype .wrap). */
-  --container-site: 77.5rem;
+  /* Page container width. */
+  --container-site: 80rem;
 
-  /* The prototype swaps the desktop links for the menu button below 1100px (nav: variant). */
+  /* The desktop links give way to the menu button below 1100px (nav: variant). */
   --breakpoint-nav: 68.75rem;
 }
 
 /*
- * Heading font follows the page direction: Reem Kufi for Arabic, Marcellus for English.
- *
- * Small headings (cards, product names, footer, text-display-s) use the "title" font:
- * Reem Kufi's open letter forms (ح، ج، ف) read as broken strokes below about 26px, so
- * Arabic titles use IBM Plex Sans Arabic SemiBold there. Marcellus reads well small and
- * stays for English.
+ * One family, Alexandria, for headings and text in both languages: ExtraBold for big
+ * headings (display), Bold for small ones (title: cards, product names, footer).
+ * Arabic needs more line height than English for its dots and descenders.
  */
 :root[dir='rtl'] {
-  --font-display-current: var(--font-reem-kufi), var(--font-plex-sans-arabic), Tahoma, sans-serif;
-  --display-weight: 500;
-  --font-title-current: var(--font-plex-sans-arabic), Tahoma, sans-serif;
-  --title-weight: 600;
-  --display-xl-size: clamp(2.625rem, 6.2vw, 5.5rem);
+  --font-display-current: var(--font-alexandria), Tahoma, sans-serif;
+  --display-weight: 800;
+  --font-title-current: var(--font-alexandria), Tahoma, sans-serif;
+  --title-weight: 700;
+  --display-xl-size: clamp(2.125rem, 4.4vw, 4.1rem);
+  --display-leading: 1.34;
+  --display-tracking: 0;
 }
 :root[dir='ltr'] {
-  --font-display-current: var(--font-marcellus), Georgia, serif;
-  --display-weight: 400;
-  --font-title-current: var(--font-marcellus), Georgia, serif;
-  --title-weight: 400;
+  --font-display-current: var(--font-alexandria), 'Segoe UI', sans-serif;
+  --display-weight: 800;
+  --font-title-current: var(--font-alexandria), 'Segoe UI', sans-serif;
+  --title-weight: 700;
   /* English runs longer than the Arabic headline: a smaller top size keeps the hero's
      buttons on the first screen. */
-  --display-xl-size: clamp(2.5rem, 4.4vw, 4rem);
+  --display-xl-size: clamp(2.125rem, 4vw, 3.6rem);
+  --display-leading: 1.14;
+  --display-tracking: -0.02em;
 }
 
 @utility font-display {
@@ -177,47 +208,48 @@
   font-weight: var(--title-weight);
 }
 
-/* Type scale (prototype .d-xl … .d-s, .lede, .small). */
+/* Type scale: display-xl (page heroes) … display-s (small headings), lede, small. */
 @utility text-display-xl {
   font-family: var(--font-display-current);
   font-weight: var(--display-weight);
   font-size: var(--display-xl-size);
-  line-height: 1.18;
-  letter-spacing: -0.005em;
+  line-height: var(--display-leading);
+  letter-spacing: var(--display-tracking);
   text-wrap: balance;
 }
 @utility text-display-l {
   font-family: var(--font-display-current);
   font-weight: var(--display-weight);
-  font-size: clamp(2rem, 4vw, 3.25rem);
-  line-height: 1.25;
+  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  line-height: calc(var(--display-leading) + 0.02);
+  letter-spacing: var(--display-tracking);
   text-wrap: balance;
 }
 @utility text-display-m {
   font-family: var(--font-display-current);
   font-weight: var(--display-weight);
-  font-size: clamp(1.625rem, 2.6vw, 2.25rem);
-  line-height: 1.3;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  line-height: 1.35;
   text-wrap: balance;
 }
 @utility text-display-s {
   font-family: var(--font-title-current);
   font-weight: var(--title-weight);
-  font-size: 1.375rem;
-  line-height: 1.4;
+  font-size: 1.25rem;
+  line-height: 1.45;
 }
 @utility text-lede {
-  font-size: 1.1875rem;
+  font-size: 1.0625rem;
   line-height: 1.85;
   @media (width < 35rem) {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
 }
 /*
- * Focus rings inside ink areas (footer, ink bands): rose-ink is 2.87:1 on ink, below the
- * 3:1 needed for a focus indicator (WCAG 1.4.11); rose-soft is 11.4:1. At night ink areas
- * are light and the two swap roles. tokens.test.ts checks every ring colour against its
- * background in both palettes.
+ * Focus rings inside ink areas (footer, ink bands, dark buttons): the accent text colour
+ * (rose-ink) can be too close to ink for the 3:1 a focus indicator needs (WCAG 1.4.11);
+ * rose-soft is chosen against ink in every palette. tokens.test.ts checks every ring colour
+ * against its background.
  */
 @utility focus-ring-on-dark {
   --focus-ring: var(--lp-rose-soft);
@@ -235,6 +267,8 @@
 
 @layer base {
   html {
+    /* Keeps anchored headings and focused elements clear of the floating header. */
+    scroll-padding-top: 6.5rem;
     background-color: var(--lp-cream);
     color: var(--lp-ink);
     font-family: var(--font-body);

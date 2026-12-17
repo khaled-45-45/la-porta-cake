@@ -35,57 +35,86 @@ const headings = (level: number) =>
 beforeEach(() => setPathname('/'));
 
 describe('HomeView', () => {
-  it('has one h1, the hero, and the sections in prototype order (Arabic)', () => {
+  it('has one h1, the hero, and the sections in order (Arabic)', () => {
     renderWithLocale(<HomeView data={home} />, 'ar');
     expect(screen.getAllByRole('main')).toHaveLength(1);
     expect(headings(1)).toEqual(['كيك يومي بالفاترينة، وتصاميم بتنعمل لمناسبتك']);
     expect(headings(2)).toEqual([
+      'من وين تبدأ',
       'من الفاترينة',
       'كيك العزايم والأعراس',
       'اختار حسب مناسبتك',
       'قوالب سكر أو قوالب صور',
-      'من وين تبدأ',
       'زورونا بالرصيفة',
     ]);
   });
 
-  it('leads to the shop and to WhatsApp, in English', () => {
+  it('opens with a slideshow of designs and products, and keeps the headline for screen readers', () => {
     renderWithLocale(<HomeView data={home} />, 'en');
     expect(headings(1)).toEqual([
       'Fresh cakes in the shop every day, and designs made for your occasion',
     ]);
-    expect(screen.getByRole('link', { name: 'Browse cakes' })).toHaveAttribute(
-      'href',
-      '/current/shop',
-    );
-    const whatsapp = screen.getAllByRole('link', { name: /Order on WhatsApp/ });
-    expect(whatsapp[0]).toHaveAttribute('href', 'https://wa.me/962788890049');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('sr-only');
+    const slideshow = screen.getByRole('region', { name: 'Photos of our cakes' });
+    const slides = within(slideshow).getAllByRole('group', { hidden: true });
+    expect(slides).toHaveLength(home.heroSlides.length);
+    // The first slide is a design: its card names the occasions and opens the design.
+    const first = home.heroSlides[0]!;
+    if (first.kind !== 'design') throw new Error('Expected a design first.');
+    const link = within(slides[0]!).getByRole('link');
+    expect(link).toHaveAttribute('href', `/current/our-work/${first.design.slug}`);
+    expect(link).toHaveTextContent(first.design.title.en);
+    expect(link).toHaveTextContent('See the design');
+    // The second is a product with its menu price.
+    const second = home.heroSlides[1]!;
+    if (second.kind !== 'product') throw new Error('Expected a product second.');
+    const product = within(slides[1]!).getByRole('link', { hidden: true });
+    expect(product).toHaveAttribute('href', `/current/products/${second.product.slug}`);
+    expect(product).toHaveTextContent(/JOD\s?\d/);
+  });
+
+  it('orders a cake for an occasion on WhatsApp, with a prepared message', () => {
+    renderWithLocale(<HomeView data={home} />, 'en');
     const occasion = screen.getByRole('link', { name: 'Order a cake for your occasion' });
     expect(new URL(occasion.getAttribute('href')!).searchParams.get('text')).toBe(
       'Hello La Porta, I’d like to order a cake for an occasion.',
     );
   });
 
-  it('features four ready cakes as product cards, with their menu prices', () => {
+  it('shows a shelf of ready products per section, with prices and a link to all', () => {
     const { container } = renderWithLocale(<HomeView data={home} />, 'en');
     const featured = screen
       .getByRole('heading', { name: 'From the shop window' })
       .closest('section')!;
-    const cards = within(featured)
-      .getAllByRole('link')
-      .filter((a) => a.hasAttribute('data-product'));
-    expect(cards).toHaveLength(4);
-    // Only cakes in the shop are featured; the lede says the others are made to order.
+    // Only what is in the shop is featured; the lede says the rest is made to order.
     expect(featured).toHaveTextContent(
-      'These are in the shop as of our last update, at a fixed price. We make other cakes to order.',
+      'These are in the shop as of our last update. We make other things to order.',
     );
-    // No category line on the cards (owner, 2026-12-04): availability, then price.
-    for (const card of cards) expect(card).toHaveAccessibleDescription(/^Ready JOD/);
-    expect(cards[0]).toHaveAccessibleDescription(/JOD\s10, serves 12$/);
-    expect(within(featured).getByRole('link', { name: 'All ready-made cakes' })).toHaveAttribute(
-      'href',
-      '/current/shop/flavour-cakes',
+    const shelves = within(featured).getAllByRole('region');
+    expect(shelves.map((shelf) => within(shelf).getAllByRole('heading')[0]?.textContent)).toEqual([
+      'Ready-made cakes',
+      'Sweets',
+    ]);
+    for (const [shelf, slug] of [
+      [shelves[0]!, 'flavour-cakes'],
+      [shelves[1]!, 'sweets'],
+    ] as const) {
+      const cards = within(shelf)
+        .getAllByRole('link')
+        .filter((a) => a.hasAttribute('data-product'));
+      expect(cards).toHaveLength(4);
+      // No category line on the cards (owner, 2026-12-04): availability, then price.
+      for (const card of cards) expect(card).toHaveAccessibleDescription(/^Ready /);
+      expect(within(shelf).getByRole('link', { name: /^See all/ })).toHaveAttribute(
+        'href',
+        `/current/shop/${slug}`,
+      );
+    }
+    expect(within(shelves[0]!).getAllByRole('link')[1]).toHaveAccessibleDescription(
+      /JOD\s10, serves 12$/,
     );
+    // Screen readers hear which section each "See all" opens.
+    expect(within(shelves[1]!).getByRole('link', { name: 'See all: Sweets' })).toBeInTheDocument();
     expectNothingPrivate(container);
   });
 
@@ -95,14 +124,16 @@ describe('HomeView', () => {
     expectNothingPrivate(container);
   });
 
-  it('links each category door to its page', () => {
+  it('links each category door to its page, with how many items it has', () => {
     renderWithLocale(<HomeView data={home} />, 'ar');
     const doors = screen.getByRole('heading', { name: 'من وين تبدأ' }).closest('section')!;
-    expect(
-      within(doors)
-        .getAllByRole('link')
-        .map((a) => a.getAttribute('href')),
-    ).toEqual(['/current/shop/flavour-cakes', '/current/shop/sweets']);
+    const links = within(doors).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/current/shop/flavour-cakes',
+      '/current/shop/sweets',
+    ]);
+    expect(links[0]).toHaveTextContent('15 صنفًا');
+    expect(links[1]).toHaveTextContent('14 صنفًا');
     // The ready-made cakes door no longer says every cake is ready every day.
     expect(doors).toHaveTextContent('جاهز بالفاترينة أو على الطلب، وسعره ثابت');
     expect(doors).not.toHaveTextContent('جاهز كل يوم');
@@ -128,20 +159,14 @@ describe('HomeView', () => {
     );
   });
 
-  it('keeps the small hero photo inside the page below 1280px (no horizontal scroll)', () => {
-    renderWithLocale(<HomeView data={home} />, 'en');
-    const small = screen.getByRole('img', { name: home.hero[1]!.image.alt.en }).parentElement!;
-    // The prototype's -72px offset only fits once there is room beside the container.
-    expect(small).toHaveClass('-end-6', 'xl:-end-18', 'max-sm:hidden');
-    expect(small).not.toHaveClass('lg:-end-18');
-  });
-
   it('describes every photo with its approved alt text, or hides decorative ones', () => {
     const { container } = renderWithLocale(<HomeView data={home} />, 'en');
     for (const img of container.querySelectorAll('img')) {
       expect(img.hasAttribute('alt')).toBe(true);
     }
-    expect(screen.getByRole('img', { name: home.hero[0]!.image.alt.en })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: home.settings.images.shopWindow.alt.en }),
+    ).toBeInTheDocument();
   });
 });
 

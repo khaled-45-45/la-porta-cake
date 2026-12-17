@@ -3,7 +3,7 @@ import { useTranslations } from 'next-intl';
 
 import type { Design, Occasion } from '@la-porta/domain';
 
-import { Button } from '@/components/ui';
+import { ArchFrame, Button } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { useSiteLocale } from '@/i18n/use-site-locale';
 import { isPublicDesign } from '@/lib/catalog';
@@ -26,7 +26,7 @@ interface DesignCardProps {
 }
 
 /**
- * A cake from the work gallery (prototype .card): photo, decoration type, title, occasion
+ * A cake from the work gallery (prototype .card): photo in the arch, decoration type, title, occasion
  * tags and the "I want one like this" button. The title links to the design's page; the
  * button opens the custom-order form with this design chosen.
  *
@@ -51,28 +51,24 @@ export function DesignCard({
     .map((o) => o.name[locale]);
 
   return (
-    <article
-      data-design={design.slug}
-      className={cn(
-        'flex flex-col overflow-hidden rounded-card border border-line bg-paper',
-        className,
-      )}
-    >
-      <div className="relative aspect-[4/5] bg-sand">
-        <Image
-          src={design.image.src}
-          alt={design.image.alt[locale]}
-          fill
-          sizes={DESIGN_CARD_SIZES}
-          loading={eager ? 'eager' : 'lazy'}
-          className="object-cover"
-        />
-      </div>
-      <div className="flex flex-1 flex-col gap-2.5 p-3 sm:px-4 sm:pt-3.5 sm:pb-4">
-        <span className="text-[0.8125rem] font-semibold text-rose-ink">
+    <article data-design={design.slug} className={cn('flex flex-col gap-3', className)}>
+      <ArchFrame outlined>
+        <div className="relative aspect-[4/5] bg-sand">
+          <Image
+            src={design.image.src}
+            alt={design.image.alt[locale]}
+            fill
+            sizes={DESIGN_CARD_SIZES}
+            loading={eager ? 'eager' : 'lazy'}
+            className="object-cover"
+          />
+        </div>
+      </ArchFrame>
+      <div className="flex flex-1 flex-col gap-2">
+        <span className="text-[0.8125rem] font-bold text-rose-ink">
           {t(`decoration.${design.decoration}`)}
         </span>
-        <Heading className="m-0 font-title text-lg leading-[1.4]">
+        <Heading className="m-0 font-title text-base leading-[1.45] sm:text-[1.0625rem]">
           <Link
             href={routes.design(design.slug)}
             className="text-ink no-underline hover:underline focus-visible:underline"

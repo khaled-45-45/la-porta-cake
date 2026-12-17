@@ -6,21 +6,22 @@ import { cn } from '@/lib/cn';
 export type ButtonVariant = 'dark' | 'line' | 'rose' | 'light';
 export type ButtonSize = 'md' | 'sm';
 
-// Prototype .btn, .btn-dark, .btn-line, .btn-rose, .btn-light, .btn-sm, .btn-block
+// Rounded-square buttons (radius-button), bold labels. "rose" is the cherry accent for the
+// main action of a screen (order on WhatsApp, browse the cakes); "dark" is navy.
 const base =
-  'inline-flex min-h-[50px] items-center justify-center gap-2.5 whitespace-nowrap rounded-pill border-[1.5px] px-6.5 text-base font-semibold leading-none no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0';
+  'inline-flex min-h-[50px] items-center justify-center gap-2.5 whitespace-nowrap rounded-button border-[1.5px] px-6 text-base font-bold leading-none no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-60 [&_svg]:size-5 [&_svg]:shrink-0';
 
 const variants: Record<ButtonVariant, string> = {
   dark: 'border-ink bg-ink text-paper hover:border-ink-hover hover:bg-ink-hover',
-  line: 'border-ink bg-transparent text-ink hover:bg-paper',
-  // Dark text on rose in both palettes (at night ink is light).
+  line: 'border-line bg-cream text-ink hover:border-ink',
+  // White text on cherry in both palettes.
   rose: 'border-rose bg-rose text-on-rose hover:border-rose-dark hover:bg-rose-dark',
   light: 'border-paper bg-paper text-ink hover:bg-cream',
 };
 
 const sizes: Record<ButtonSize, string> = {
   md: '',
-  sm: 'min-h-11 px-4.5 text-[0.9375rem]',
+  sm: 'min-h-11 px-4.5 text-[0.9375rem] rounded-field',
 };
 
 interface CommonProps {

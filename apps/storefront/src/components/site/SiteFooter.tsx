@@ -47,11 +47,14 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
   return (
     // The footer keeps the day palette in night mode: it stays the dark band it is by day,
     // set off from the night page by its top rule (decision 0016).
-    <footer className="palette-day border-t border-ink-line bg-ink text-on-ink focus-ring-on-dark">
+    <footer className="palette-deep border-t border-ink-line bg-ink text-on-ink focus-ring-on-dark">
       <Container>
         <div className="grid grid-cols-1 gap-8 pt-14 pb-8 sm:grid-cols-2 sm:gap-12 sm:pt-18 sm:pb-12 nav:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="flex flex-col gap-3.5">
-            <p lang="en" className="m-0 font-latin text-[2.125rem] text-paper">
+            <p
+              lang="en"
+              className="m-0 font-latin text-[2rem] font-extrabold tracking-[-0.02em] text-paper"
+            >
               La Porta
             </p>
             <p className="m-0 text-[0.9375rem] text-on-ink-muted">{t('tagline')}</p>

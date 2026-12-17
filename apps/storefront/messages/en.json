@@ -166,14 +166,23 @@
     "orderYours": "Order your design"
   },
   "Home": {
-    "heroMeta": "Al-Tatweer Al-Hadari, Russeifa",
     "heroTitle": "Fresh cakes in the shop every day, and designs made for your occasion",
-    "heroLede": "Flavour cakes, some ready in the shop every day and others on preorder, plus sugar-paste and printed-photo cakes made to order. Send us a photo of the cake you have in mind and we’ll make it for you.",
+    "slideshow": {
+      "label": "Photos of our cakes",
+      "slide": "{n} of {total}",
+      "previous": "Previous photo",
+      "next": "Next photo",
+      "pause": "Pause the slideshow",
+      "play": "Play the slideshow",
+      "goTo": "Show photo {n}",
+      "viewDesign": "See the design",
+      "viewProduct": "See details"
+    },
     "browseCakes": "Browse cakes",
     "availabilityNote": "We update availability by hand. To check before you visit, message us on <phone>{number}</phone>.",
     "featuredTitle": "From the shop window",
-    "featuredLede": "These are in the shop as of our last update, at a fixed price. We make other cakes to order.",
-    "featuredAll": "All ready-made cakes",
+    "featuredLede": "These are in the shop as of our last update. We make other things to order.",
+    "shelfAll": "See all",
     "occasionTitle": "Cakes for gatherings and weddings",
     "occasionBody": "A large strawberry and cream cake from our shop in Russeifa. Size and design depend on your occasion.",
     "occasionCta": "Order a cake for your occasion",

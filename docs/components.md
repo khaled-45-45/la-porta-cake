@@ -4,13 +4,13 @@ Inventory of the storefront's reusable components (Phases 3 and 4). Each compone
 
 Rules that apply to all of them:
 
-- Server components by default. The only client components are those that hold state: `LanguageSwitcher`, `ThemeToggle`, `MainNav`, `MobileMenu`, `CatalogBrowser`, `DesignGallery`, `CustomOrderForm`.
+- Server components by default. The only client components are those that hold state: `LanguageSwitcher`, `ThemeToggle`, `MainNav`, `MobileMenu`, `HeroSlideshow`, `CatalogBrowser`, `DesignGallery`, `CustomOrderForm`.
 - No component reads content files. Data comes from the repositories (`getRepositories()` in `@/lib/data`) and is passed in as props. A lint rule enforces this.
 - Presentation rules live in `src/lib`, not in components: visibility and price (`lib/catalog.ts`, server only), filtering (`lib/filters.ts`), routes (`lib/routes.ts`), formatting (`lib/format.ts`).
 - Browser code imports only types from `@la-porta/domain`, plus the zod-free entries `@la-porta/domain/locale` and `@la-porta/domain/search`. A lint rule and the bundle check in `pnpm test:routes` enforce this.
 - Logical direction classes only (`ms-`, `ps-`, `start-`), so Arabic and English share one layout. Tests check every component in both directions.
-- Focus rings are rose-ink on the page and cards; ink areas (the footer, ink sections) add `focus-ring-on-dark` for rose-soft, so every ring reaches 3:1 (WCAG 1.4.11). `tokens.test.ts` checks each ring colour against its background, in both palettes.
-- Colours come from the day or night palette (decision 0016). Use the colour utilities (`bg-cream`, `text-ink`, …), never hex values, so both palettes apply. `palette-day` keeps an element and everything in it in the day palette (the footer). Rose buttons use `text-on-rose`, dark in both palettes.
+- Focus rings are rose-ink on the page and cards; ink areas (the footer, ink sections, dark buttons) add `focus-ring-on-dark` for rose-soft, so every ring reaches 3:1 (WCAG 1.4.11). `tokens.test.ts` checks each ring colour against its background, in every palette.
+- Colours come from the night palette (the default) or the day palette (decisions 0016 and 0019). Use the colour utilities (`bg-cream`, `text-ink`, …), never hex values, so both palettes apply. `palette-deep` marks a deep area (the footer, the shop-window strip, the occasion card): `bg-ink` there stays dark in both palettes. Rose (accent) buttons use `text-on-rose`: dark on caramel at night, white on cherry by day. The `night:` variant is for what a colour alone cannot do (the light on the shop window, the shelf).
 
 ## Primitives (`components/ui`, Phase 3)
 
@@ -21,19 +21,20 @@ Rules that apply to all of them:
 | `AvailabilityBadge` | Ready, preorder, unavailable, seasonal: told apart by shape and word |
 | `PriceTag` | Confirmed price with Western digits ("9", "1.50", as the menus print them), with its unit ("JOD 7 per kg") or the people it serves ("JOD 9, serves 12") when recorded; or "Price on request" |
 | `ImagePlaceholder` | Labelled "no photo yet" frame |
-| `ArchFrame` | The doorway arch, optionally outlined |
+| `ArchFrame` | The doorway arch (`ARCH_TOP`, the hero opening's curve). `outlined` draws the gate's thin line just outside it, with a short capital bar on each side: a light copy of the hero gate without columns. Used on product, design, category and decoration photos |
 | `Container`, `Section`, `SectionHeading` | Page width, bands, section titles (with an optional action) |
 | `Field`, `Label`, `Input`, `Textarea` | Form controls with linked hints and errors |
 | `SkipLink`, `VisuallyHidden` | Accessibility helpers |
 | `LanguageSwitcher` | Same page in the other language, keeping the query (the custom-order form keeps its chosen design) |
-| `ThemeToggle` | Night mode on or off: a toggle button with `aria-pressed`; stores the choice in the `theme` cookie, or clears it when the choice matches the device (decision 0016) |
+| `ThemeToggle` | Night mode on or off: a toggle button with `aria-pressed`, pressed by default; stores day in the `theme` cookie and clears it on the way back to night (decisions 0016, 0019) |
 | `TextLink`, `textLinkClassName` | Inline link with the rose underline (prototype `.tlink`); internal paths keep the language (Phase 5) |
 
 ## Site shell (`components/site`, Phase 4)
 
 | Component | Purpose |
 |---|---|
-| `SiteHeader` | Logo, main navigation, night-mode and language switches, WhatsApp button. Not sticky, as in the prototype |
+| `SiteHeader` | Logo, main navigation, night-mode and language switches, WhatsApp button (outlined). A floating pill under the crown that stays at the top (decision 0019) |
+| `SiteCrown` | The pediment over every page, above the header: a shallow curve with the doorway mark, on a cornice ending in scrolls. Thin `gate` lines, decoration only (aria-hidden), drawn left to right in both languages |
 | `BrandLink` | Doorway mark and "La Porta", linking home |
 | `MainNav` | Desktop links from 1100px; `aria-current` on the current section |
 | `MobileMenu` | Menu button and panel below 1100px: a disclosure with `aria-expanded`, Escape to close, closes on navigation |
@@ -44,7 +45,7 @@ Rules that apply to all of them:
 
 | Component | Purpose |
 |---|---|
-| `ProductCard` | Photo or placeholder, availability, category, name, price; links to the product page. The link is named by the product name, with category, availability and price as its description. Draws nothing for an inactive product |
+| `ProductCard` | Photo (or placeholder) in the outlined arch, standing on a shelf with its availability at its foot, then a price card with the name and price; links to the product page. The link is named by the product name, with availability and price as its description. Draws nothing for an inactive product |
 | `ProductImage` | Photo in a fixed-ratio frame via `next/image`, or the placeholder |
 | `ProductPrice` | A card's prices (`cardPrices` in `lib/catalog.ts`): the default size, or else every priced size on its own line, so a cake in two sizes shows both; or "Price on request" |
 | `ProductAvailability` | Badge, optionally with what it means |
@@ -58,7 +59,7 @@ Rules that apply to all of them:
 
 | Component | Purpose |
 |---|---|
-| `DesignCard` | Photo, decoration type, title (linking to the design's page), occasion tags, "I want one like this" (the custom-order form with this design). Draws nothing for unpublished designs or non-public photos |
+| `DesignCard` | Photo in the outlined arch, decoration type, title (linking to the design's page), occasion tags, "I want one like this" (the custom-order form with this design). Draws nothing for unpublished designs or non-public photos |
 | `OccasionTags` | Occasion and "Mini" tags |
 | `DesignGallery` | Client: decoration and occasion filters, "Mini cakes only", live count, empty state. The filter bar is sticky from 640px only |
 | `WorkGallery` | Server entry point: keeps public designs, renders the cards, hands them to `DesignGallery` |
@@ -81,8 +82,10 @@ Rules that apply to all of them:
 | `ResultCount` | Count announced politely when it changes |
 | `Breadcrumbs` | Ordered list ending on the current page |
 | `EmptyState` | What happened and what to do next |
-| `CardGrid` | Responsive card list (products: 2/4 columns, designs: 2/3/4) |
+| `CardGrid` | Responsive card list (products: 2/4 columns; shelf: one row that scrolls sideways below 1100px, then 4 columns; designs: 2/3/4) |
 | `CardGridSkeleton` | Loading placeholder for Suspense fallbacks |
+| `HeroSlideshow` | The home page's photo slideshow (client), inside `HeroGate`: one slide at a time, a frosted card on the photo naming the cake and linking to it (photo colours), previous/next, a dot per slide and a pause button; no autoplay with reduced motion; holds under pointer or focus and stops once moved by hand; hidden slides are inert |
+| `HeroGate` | The gate under the header on the home page: a beam on two Ionic columns (scroll capitals, sunk panel, base) and an arch (`GATE_ARCH`) shared with the photo. Thin `gate` lines, decoration only (aria-hidden) |
 | `CtaBand` | Dark band linking to the next step |
 
 ## Data exposure checks

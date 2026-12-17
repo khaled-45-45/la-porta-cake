@@ -1,5 +1,5 @@
 export { SkipLink, VisuallyHidden } from './Accessibility';
-export { ArchFrame } from './ArchFrame';
+export { ARCH_TOP, ArchFrame } from './ArchFrame';
 export { AvailabilityBadge } from './AvailabilityBadge';
 export { Button, buttonClassName } from './Button';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './Button';

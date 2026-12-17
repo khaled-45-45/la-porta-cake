@@ -99,23 +99,21 @@ const raw: Repositories = {
 };
 
 describe('loadHome', () => {
-  it('uses the prototype hero cakes, with their public photos', async () => {
+  it('puts ready products with a photo on a shelf per category, in the shop order', async () => {
     const home = await loadHome(repositories);
-    expect(home.hero.map((h) => h.image.src)).toEqual([
-      '/images/products/lotus-cake.jpg',
-      '/images/products/chocolate-and-strawberry.jpg',
+    // Sweets has only a preorder cake with a pending photo: no shelf.
+    expect(home.shelves.map((s) => [s.category.slug, s.products.map((p) => p.slug)])).toEqual([
+      ['flavour-cakes', ['lotus-cake', 'chocolate-and-strawberry', 'kitkat-cake', 'fruit-cake']],
     ]);
   });
 
-  it('features ready flavour cakes with a photo, in order, without the hero cakes', async () => {
+  it('opens with a slideshow of designs and ready products, taking turns', async () => {
     const home = await loadHome(repositories);
-    expect(home.featuredProducts.map((p) => p.slug)).toEqual([
-      'kitkat-cake',
-      'fruit-cake',
-      'berry-cake',
-      'caramel-cake',
-    ]);
-    expect(home.featuredCategory?.slug).toBe('flavour-cakes');
+    // Only three designs are published, all in the designs row: the slideshow reuses them.
+    // Its products are ready ones with a photo that are not on a shelf.
+    expect(
+      home.heroSlides.map((s) => (s.kind === 'design' ? s.design.slug : s.product.slug)),
+    ).toEqual(['rose', 'berry-cake', 'grad', 'caramel-cake', 'sugar']);
   });
 
   it('features published designs only', async () => {
@@ -127,11 +125,11 @@ describe('loadHome', () => {
     ]);
   });
 
-  it('gives every category a door, with a public photo when one exists', async () => {
+  it('gives every category a door, with its public product count and photo', async () => {
     const home = await loadHome(repositories);
-    expect(home.categoryDoors.map((d) => [d.category.slug, d.image?.src])).toEqual([
-      ['flavour-cakes', '/images/products/lotus-cake.jpg'],
-      ['sweets', undefined],
+    expect(home.categoryDoors.map((d) => [d.category.slug, d.productCount, d.image?.src])).toEqual([
+      ['flavour-cakes', 8, '/images/products/lotus-cake.jpg'],
+      ['sweets', 1, undefined],
     ]);
   });
 
@@ -267,9 +265,23 @@ describe('with the real content', () => {
 
   it('loads every page', async () => {
     const home = await loadHome(real);
-    expect(home.hero).toHaveLength(2);
-    expect(home.featuredProducts).toHaveLength(4);
-    expect(home.featuredProducts.every((p) => p.availability === 'ready')).toBe(true);
+    expect(home.shelves.map((s) => [s.category.slug, s.products.length])).toEqual([
+      ['flavour-cakes', 4],
+      ['sweets', 4],
+    ]);
+    expect(home.shelves.every((s) => s.products.every((p) => p.availability === 'ready'))).toBe(
+      true,
+    );
+    expect(home.categoryDoors.map((d) => d.productCount)).toEqual([15, 14]);
+    // The slideshow shows other cakes than the designs row and the shelves.
+    const shown = new Set([
+      ...home.featuredDesigns.map((d) => d.id),
+      ...home.shelves.flatMap((s) => s.products.map((p) => p.id)),
+    ]);
+    expect(home.heroSlides).toHaveLength(5);
+    for (const slide of home.heroSlides) {
+      expect(shown.has(slide.kind === 'design' ? slide.design.id : slide.product.id)).toBe(false);
+    }
     expect(home.featuredDesigns).toHaveLength(4);
     expect((await loadShop(real)).products).toHaveLength(29);
     expect((await loadCategoryPage(real, 'sweets'))?.products).toHaveLength(14);

@@ -7,10 +7,10 @@ interface ChipProps extends ComponentProps<'button'> {
   selected?: boolean;
 }
 
-// Prototype .chip and .chip.sel
+// Filter chips: frosted pills; the chosen one turns navy.
 const base =
   'inline-flex min-h-11 items-center gap-2 rounded-pill border-[1.5px] px-4.5 font-body text-[0.9375rem] font-medium transition-colors';
-const unselected = 'border-line bg-paper text-ink hover:border-rose';
+const unselected = 'border-sand bg-sand text-ink hover:border-ink';
 const selectedStyle = 'border-ink bg-ink text-paper';
 
 /** Chip styles, for links that look like chips (e.g. shop sections). */

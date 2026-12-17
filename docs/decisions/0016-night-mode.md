@@ -2,6 +2,7 @@
 
 - **Status:** Proposed, 2026-11-28. Requested in conversation ("a black theme", as a night mode next to the current look, with a switch). Awaiting the owner's review.
 - **Supersedes:** none. Builds on 0011 and 0014; changes the "no cookies" note of 0015.
+- **Superseded in part by 0019 (2026-12-09):** night is now the default and the device setting is no longer read; the palettes are the redesign's.
 
 ## Decision
 

@@ -1,9 +1,19 @@
-import { screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { Section, SectionHeading } from '@/components/ui';
 import { allClassNames, PHYSICAL_DIRECTION_CLASS, renderWithLocale } from '@/test/render';
 
-import { Breadcrumbs, CardGrid, CardGridSkeleton, CtaBand, EmptyState } from './index';
+import { SLIDE_INTERVAL_MS } from './HeroSlideshow';
+import {
+  Breadcrumbs,
+  CardGrid,
+  CardGridSkeleton,
+  CtaBand,
+  EmptyState,
+  HeroSlideshow,
+  type HeroSlideItem,
+} from './index';
 
 vi.mock('@/i18n/navigation', () => import('@/test/mock-navigation'));
 
@@ -140,6 +150,144 @@ describe('shared components and direction', () => {
         <CardGridSkeleton count={2} />
         <CtaBand title="t" body="b" actionLabel="a" href="/x" />
       </>,
+      locale,
+    );
+    expect(allClassNames(container).filter((c) => PHYSICAL_DIRECTION_CLASS.test(c))).toEqual([]);
+  });
+});
+
+describe('HeroSlideshow', () => {
+  const slides: HeroSlideItem[] = ['panda', 'oreo', 'grad'].map((name) => ({
+    key: name,
+    href: `/our-work/${name}`,
+    image: { src: `/images/designs/${name}.jpg`, alt: `${name} cake photo` },
+    title: `${name} cake`,
+    detail: 'Birthday',
+    action: 'See the design',
+  }));
+  const labels = {
+    label: 'Photos of our cakes',
+    slides: ['1 of 3', '2 of 3', '3 of 3'],
+    goTo: ['Show photo 1', 'Show photo 2', 'Show photo 3'],
+    pause: 'Pause the slideshow',
+    play: 'Play the slideshow',
+    previous: 'Previous photo',
+    next: 'Next photo',
+  };
+  const preferReducedMotion = (reduce: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({
+      matches: reduce,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  /** The slide that can be seen and reached: the others are inert and hidden. */
+  const shownSlide = () =>
+    screen.getAllByRole('group', { hidden: true }).find((g) => !g.hasAttribute('inert'))!;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('is a named carousel showing one slide, the others hidden and out of reach', () => {
+    preferReducedMotion(false);
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    const carousel = screen.getByRole('region', { name: 'Photos of our cakes' });
+    expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
+    const groups = within(carousel).getAllByRole('group', { hidden: true });
+    expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['1 of 3', '2 of 3', '3 of 3']);
+    expect(groups.filter((g) => g.hasAttribute('inert'))).toHaveLength(2);
+    // Only the shown slide's link is reachable: named by the cake, leading to it.
+    expect(within(carousel).getByRole('link')).toHaveAttribute('href', '/current/our-work/panda');
+    expect(screen.getByRole('img', { name: 'panda cake photo' })).toBeInTheDocument();
+  });
+
+  it('turns by itself quietly, and stops with the pause button', () => {
+    preferReducedMotion(false);
+    vi.useFakeTimers();
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS));
+    expect(shownSlide()).toHaveAttribute('aria-label', '2 of 3');
+    // Changes it makes by itself are not announced.
+    expect(shownSlide().parentElement).toHaveAttribute('aria-live', 'off');
+
+    act(() => screen.getByRole('button', { name: 'Pause the slideshow' }).click());
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS * 3));
+    expect(shownSlide()).toHaveAttribute('aria-label', '2 of 3');
+    expect(shownSlide().parentElement).toHaveAttribute('aria-live', 'polite');
+    act(() => screen.getByRole('button', { name: 'Play the slideshow' }).click());
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS));
+    expect(shownSlide()).toHaveAttribute('aria-label', '3 of 3');
+  });
+
+  it('stops once moved by hand', () => {
+    preferReducedMotion(false);
+    vi.useFakeTimers();
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS));
+    expect(shownSlide()).toHaveAttribute('aria-label', '2 of 3');
+    // Changes it makes by itself are not announced.
+    expect(shownSlide().parentElement).toHaveAttribute('aria-live', 'off');
+
+    act(() => screen.getByRole('button', { name: 'Next photo' }).click());
+    expect(shownSlide()).toHaveAttribute('aria-label', '3 of 3');
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS * 3));
+    expect(shownSlide()).toHaveAttribute('aria-label', '3 of 3');
+    expect(shownSlide().parentElement).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByRole('button', { name: 'Play the slideshow' })).toBeInTheDocument();
+  });
+
+  it('holds while the pointer is on the photos', () => {
+    preferReducedMotion(false);
+    vi.useFakeTimers();
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    const banner = shownSlide().parentElement!;
+    fireEvent.pointerEnter(banner);
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS * 2));
+    expect(shownSlide()).toHaveAttribute('aria-label', '1 of 3');
+    expect(banner).toHaveAttribute('aria-live', 'polite');
+    fireEvent.pointerLeave(banner);
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS));
+    expect(shownSlide()).toHaveAttribute('aria-label', '2 of 3');
+  });
+
+  it('never starts by itself for visitors who ask for reduced motion', () => {
+    preferReducedMotion(true);
+    vi.useFakeTimers();
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    act(() => vi.advanceTimersByTime(SLIDE_INTERVAL_MS * 2));
+    expect(shownSlide()).toHaveAttribute('aria-label', '1 of 3');
+    expect(screen.getByRole('button', { name: 'Play the slideshow' })).toBeInTheDocument();
+  });
+
+  it('draws its gate as decoration, hidden from assistive technology', () => {
+    preferReducedMotion(true);
+    const { container } = renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'en');
+    const drawings = [...container.querySelectorAll('svg')].filter(
+      (svg) => !svg.closest('a, button'),
+    );
+    expect(drawings.length).toBeGreaterThan(0);
+    for (const svg of drawings) expect(svg.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('moves by hand: next and previous wrap around, and each dot shows its photo', async () => {
+    preferReducedMotion(true);
+    const user = userEvent.setup();
+    renderWithLocale(<HeroSlideshow slides={slides} labels={labels} />, 'ar');
+    await user.click(screen.getByRole('button', { name: 'Previous photo' }));
+    expect(shownSlide()).toHaveAttribute('aria-label', '3 of 3');
+    await user.click(screen.getByRole('button', { name: 'Next photo' }));
+    expect(shownSlide()).toHaveAttribute('aria-label', '1 of 3');
+    const dot = screen.getByRole('button', { name: 'Show photo 2' });
+    await user.click(dot);
+    expect(shownSlide()).toHaveAttribute('aria-label', '2 of 3');
+    expect(dot).toHaveAttribute('aria-current', 'true');
+  });
+
+  it.each(['ar', 'en'] as const)('uses only logical direction classes (%s)', (locale) => {
+    preferReducedMotion(false);
+    const { container } = renderWithLocale(
+      <HeroSlideshow slides={slides} labels={labels} />,
       locale,
     );
     expect(allClassNames(container).filter((c) => PHYSICAL_DIRECTION_CLASS.test(c))).toEqual([]);

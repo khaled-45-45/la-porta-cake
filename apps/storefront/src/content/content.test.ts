@@ -372,17 +372,6 @@ describe('business data integrity (decision 0005)', () => {
     }
     expect(cakes.description!.en).not.toMatch(/^Ready in the shop window every day/);
     expect(cakes.description!.ar).not.toMatch(/^جاهز بالفاترينة كل يوم/);
-    // The home intro: its "made to order" is about sugar-paste and printed-photo cakes, so for
-    // the flavour cakes it must use the preorder badge's own word, next to "in the shop".
-    const preorder = { ar: arMessages.Availability.preorder, en: enMessages.Availability.preorder };
-    expect(preorder).toEqual({ ar: 'طلب مسبق', en: 'Preorder' });
-    for (const locale of ['ar', 'en'] as const) {
-      const intro = home[locale].heroLede;
-      expect(intro).toMatch(IN_SHOP[locale]);
-      expect(intro.toLowerCase()).toContain(preorder[locale].toLowerCase());
-    }
-    expect(home.ar.heroLede).not.toContain('كيك بالنكهات جاهز كل يوم');
-    expect(home.en.heroLede).not.toContain('Flavour cakes ready every day');
   });
 
   it('keeps the verified business information unchanged', () => {

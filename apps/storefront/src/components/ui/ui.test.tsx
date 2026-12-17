@@ -7,6 +7,7 @@ import type { Availability } from '@la-porta/domain';
 import { allClassNames, PHYSICAL_DIRECTION_CLASS, renderWithLocale } from '@/test/render';
 
 import {
+  ARCH_TOP,
   ArchFrame,
   AvailabilityBadge,
   Button,
@@ -49,7 +50,7 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'تصفّح الكيك' })).toHaveAttribute('type', 'button');
   });
 
-  it('has the four prototype styles and the small size', () => {
+  it('has the four styles and the small size', () => {
     const { container } = renderWithLocale(
       <>
         <Button variant="dark">a</Button>
@@ -62,8 +63,8 @@ describe('Button', () => {
     );
     const [dark, line, rose, light] = [...container.querySelectorAll('button')];
     expect(dark).toHaveClass('bg-ink', 'text-paper');
-    expect(line).toHaveClass('bg-transparent', 'text-ink');
-    // Dark text on rose in both palettes (decision 0016).
+    expect(line).toHaveClass('bg-cream', 'border-line', 'text-ink');
+    // White text on cherry in both palettes.
     expect(rose).toHaveClass('bg-rose', 'text-on-rose');
     expect(light).toHaveClass('bg-paper', 'min-h-11', 'w-full');
   });
@@ -178,14 +179,28 @@ describe('PriceTag (decision 0005)', () => {
 });
 
 describe('ArchFrame', () => {
-  it('rounds the top into an arch and can draw the doorway outline', () => {
+  it('rounds the top into an arch and can draw the gate line round it', () => {
     const { container } = renderWithLocale(
       <ArchFrame outlined>
         <span>photo</span>
       </ArchFrame>,
     );
-    expect(container.querySelector('.rounded-t-full')).toContainHTML('<span>photo</span>');
-    expect(container.querySelector('[data-outlined]')).toHaveClass('before:border-rose');
+    const frame = container.querySelector('[data-outlined]')!;
+    expect(frame.firstElementChild).toHaveClass(ARCH_TOP);
+    expect(frame.firstElementChild).toContainHTML('<span>photo</span>');
+    const line = frame.querySelector('[aria-hidden="true"]');
+    expect(line).toHaveClass('text-gate');
+    expect(line!.firstElementChild).toHaveClass(ARCH_TOP, 'border-b-0');
+  });
+
+  it('draws no line unless asked', () => {
+    const { container } = renderWithLocale(
+      <ArchFrame>
+        <span>photo</span>
+      </ArchFrame>,
+    );
+    expect(container.querySelector('[data-outlined]')).toBeNull();
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });
 
@@ -297,27 +312,10 @@ describe('LanguageSwitcher', () => {
   });
 });
 
-describe('ThemeToggle (decision 0016)', () => {
-  // jsdom has no matchMedia: each test says what the device prefers.
-  const preferDark = (dark: boolean) => {
-    const listeners = new Set<() => void>();
-    const media = {
-      get matches() {
-        return dark;
-      },
-      addEventListener: (_: string, listener: () => void) => listeners.add(listener),
-      removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
-    };
-    vi.stubGlobal('matchMedia', () => media);
-    return (next: boolean) => {
-      dark = next;
-      for (const listener of listeners) listener();
-    };
-  };
+describe('ThemeToggle (decisions 0016 and 0019)', () => {
   const clearCookie = () => (document.cookie = 'theme=; Max-Age=0; Path=/');
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     delete document.documentElement.dataset.theme;
     clearCookie();
   });
@@ -325,68 +323,43 @@ describe('ThemeToggle (decision 0016)', () => {
   it.each([
     ['ar', 'الوضع الليلي'],
     ['en', 'Night mode'],
-  ] as const)('is a toggle button named for night mode (%s)', (locale, name) => {
-    preferDark(false);
+  ] as const)('is a toggle button named for night mode, on by default (%s)', (locale, name) => {
     renderWithLocale(<ThemeToggle initial={null} />, locale);
     const toggle = screen.getByRole('button', { name });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(toggle.querySelector('svg')).toHaveClass('fill-night');
   });
 
-  it('follows the device until the visitor chooses', async () => {
-    const change = preferDark(true);
-    renderWithLocale(<ThemeToggle initial={null} />, 'en');
-    const toggle = screen.getByRole('button', { name: 'Night mode' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    change(false);
-    expect(await screen.findByRole('button', { pressed: false })).toBe(toggle);
-    expect(document.documentElement.dataset.theme).toBeUndefined();
-  });
-
-  it('stores a choice that differs from the device, and clears it when it matches again', async () => {
+  it('stores day, and clears the choice on the way back to night', async () => {
     const user = userEvent.setup();
-    preferDark(false);
     renderWithLocale(<ThemeToggle initial={null} />, 'en');
     const toggle = screen.getByRole('button', { name: 'Night mode' });
 
     await user.click(toggle);
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.cookie).toBe('theme=dark');
-    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.cookie).toBe('theme=light');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(toggle);
     expect(document.documentElement.dataset.theme).toBeUndefined();
     expect(document.cookie).toBe('');
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('lets a visitor keep day on a device set to dark', async () => {
-    const user = userEvent.setup();
-    preferDark(true);
-    renderWithLocale(<ThemeToggle initial={null} />, 'ar');
-    await user.click(screen.getByRole('button', { name: 'الوضع الليلي' }));
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.cookie).toBe('theme=light');
-  });
-
-  it('shows the stored choice on <html>, whatever the device', () => {
-    preferDark(false);
-    document.documentElement.dataset.theme = 'dark';
-    renderWithLocale(<ThemeToggle initial="dark" />, 'en');
-    expect(screen.getByRole('button', { name: 'Night mode' })).toHaveAttribute(
+  it('shows the stored choice on <html>', () => {
+    document.documentElement.dataset.theme = 'light';
+    renderWithLocale(<ThemeToggle initial="light" />, 'ar');
+    expect(screen.getByRole('button', { name: 'الوضع الليلي' })).toHaveAttribute(
       'aria-pressed',
-      'true',
+      'false',
     );
   });
 
-  it('works where the browser cannot report the device setting (day)', async () => {
-    const user = userEvent.setup();
-    vi.stubGlobal('matchMedia', undefined);
+  it('follows a choice made in another switch on the page', async () => {
     renderWithLocale(<ThemeToggle initial={null} />, 'en');
     const toggle = screen.getByRole('button', { name: 'Night mode' });
-    expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await user.click(toggle);
-    expect(document.documentElement.dataset.theme).toBe('dark');
+    document.documentElement.dataset.theme = 'light';
+    expect(await screen.findByRole('button', { pressed: false })).toBe(toggle);
   });
 });
 

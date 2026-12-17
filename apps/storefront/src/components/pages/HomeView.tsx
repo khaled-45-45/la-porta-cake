@@ -1,146 +1,251 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
-import { ProductCard } from '@/components/catalog';
+import { ProductCard, ProductPrice } from '@/components/catalog';
 import { DesignCard } from '@/components/designs';
-import { WhatsAppIcon } from '@/components/icons';
-import { CardGrid } from '@/components/shared';
+import type { HeroSlideItem } from '@/components/shared';
+import { CardGrid, HeroSlideshow } from '@/components/shared';
 import { useOpeningHoursLines } from '@/components/site';
 import { ArchFrame, Button, Container, Section, SectionHeading, TextLink } from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { useSiteLocale } from '@/i18n/use-site-locale';
+import { primaryPublicImage } from '@/lib/catalog';
 import { cn } from '@/lib/cn';
+import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 import type { HomeData } from '@/lib/storefront';
 import { whatsappOrderUrl } from '@/lib/whatsapp';
 
 /**
- * The home page (prototype Main / Home-en), built only from repository data.
+ * The home page (redesign 2026-12, decision 0019), built only from repository data.
  *
- * Sections from the prototype that would link to pages not built yet (custom order,
- * gallery, FAQ) are left out until those pages exist; see docs/components.md.
+ * A photo slideshow comes first, then the shop's sections as doors with their item counts, then
+ * the shop window itself: a glass panel with one shelf per section, the ready products
+ * standing on it with their price cards, each shelf with a link to the whole section.
+ * Below it: occasion cakes, designs, sugar paste or printed photo, and the visit details.
  */
 export function HomeView({ data }: { data: HomeData }) {
   const t = useTranslations('Home');
   const nav = useTranslations('Nav');
   const gallery = useTranslations('Gallery');
+  const catalog = useTranslations('Catalog');
   const locale = useSiteLocale();
+  const itemCount = (count: number) => catalog('count', { count, n: formatNumber(count, locale) });
   const { settings } = data;
   const hourLines = useOpeningHoursLines(settings.hours);
-  const [mainHero, smallHero] = data.hero;
   const phone = <bdi dir="ltr">{settings.phone.display}</bdi>;
-  const fewDoors = data.categoryDoors.length < 4;
+  const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
+
+  // Each slide names its cake: a design's occasions (or its decoration), or a product's price.
+  const slides: HeroSlideItem[] = data.heroSlides.flatMap((slide): HeroSlideItem[] => {
+    if (slide.kind === 'design') {
+      const { design } = slide;
+      const occasions = data.occasions
+        .filter((o) => design.occasionIds.includes(o.id))
+        .map((o) => o.name[locale]);
+      return [
+        {
+          key: `design-${design.id}`,
+          href: routes.design(design.slug),
+          image: { src: design.image.src, alt: design.image.alt[locale] },
+          title: design.title[locale],
+          detail:
+            occasions.length > 0
+              ? listFormat.format(occasions)
+              : gallery(`decoration.${design.decoration}`),
+          action: t('slideshow.viewDesign'),
+        },
+      ];
+    }
+    const { product } = slide;
+    const image = primaryPublicImage(product);
+    if (!image) return [];
+    return [
+      {
+        key: `product-${product.id}`,
+        href: routes.product(product.slug),
+        image: { src: image.src, alt: image.alt[locale] },
+        title: product.name[locale],
+        detail: <ProductPrice product={product} />,
+        action: t('slideshow.viewProduct'),
+      },
+    ];
+  });
 
   return (
     <main id="main" className="flex-1">
-      {/* Hero */}
-      <Container>
-        <section
-          aria-labelledby="hero-title"
-          className="grid grid-cols-1 items-center gap-9 pt-8 pb-22 sm:gap-14 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-18 lg:pt-18 lg:pb-28"
-        >
-          <div className="flex min-w-0 flex-col gap-5 sm:gap-7">
-            <p className="m-0 text-sm font-medium text-rose-ink">{t('heroMeta')}</p>
-            <h1 id="hero-title" className="m-0 text-display-xl">
-              {t('heroTitle')}
-            </h1>
-            <p className="m-0 max-w-[34em] text-lede text-muted">{t('heroLede')}</p>
-            <div className="flex flex-wrap items-center gap-3.5">
-              <Button href={routes.shop}>{t('browseCakes')}</Button>
-              <Button href={settings.whatsapp.url} variant="line">
-                <WhatsAppIcon />
-                {nav('orderWhatsApp')}
-              </Button>
-            </div>
-            <p className="m-0 text-small text-muted">
-              {t.rich('availabilityNote', {
-                number: settings.phone.display,
-                phone: () => phone,
-              })}
-            </p>
-          </div>
-          {/* On phones the cake comes first, so the first screen shows what the shop makes. */}
-          {mainHero ? (
-            <div className="relative mt-2.5 w-full max-w-[210px] justify-self-center max-lg:order-first sm:mt-6 sm:max-w-[380px] lg:max-w-[460px]">
-              <ArchFrame outlined>
-                <div className="relative aspect-[4/4.5] bg-sand sm:aspect-[4/5.4]">
-                  <Image
-                    src={mainHero.image.src}
-                    alt={mainHero.image.alt[locale]}
-                    fill
-                    preload
-                    sizes="(min-width: 1024px) 460px, (min-width: 640px) 380px, 210px"
-                    className="object-cover"
-                  />
-                </div>
-              </ArchFrame>
-              {smallHero ? (
-                <div className="absolute -end-6 -bottom-8 aspect-[4/5] w-[140px] overflow-hidden rounded-[16px] border-8 border-cream bg-sand max-sm:hidden lg:-bottom-10 lg:w-[190px] xl:-end-18">
-                  <Image
-                    src={smallHero.image.src}
-                    alt={smallHero.image.alt[locale]}
-                    fill
-                    sizes="190px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </section>
+      {/* The opening: photos of our cakes, one after another, with little text, inside the
+          gate drawn under the header (the owner's pick, 2026-12-09). The headline stays for
+          screen readers and search engines. */}
+      <Container className="pt-3 max-sm:px-2.5 sm:pt-4">
+        <h1 className="sr-only">{t('heroTitle')}</h1>
+        <HeroSlideshow
+          slides={slides}
+          labels={{
+            label: t('slideshow.label'),
+            slides: slides.map((_, i) =>
+              t('slideshow.slide', {
+                n: formatNumber(i + 1, locale),
+                total: formatNumber(slides.length, locale),
+              }),
+            ),
+            goTo: slides.map((_, i) => t('slideshow.goTo', { n: formatNumber(i + 1, locale) })),
+            pause: t('slideshow.pause'),
+            play: t('slideshow.play'),
+            previous: t('slideshow.previous'),
+            next: t('slideshow.next'),
+          }}
+        />
       </Container>
 
-      {/* From the shop window: featured products */}
-      {data.featuredProducts.length > 0 ? (
-        <Section tone="paper" aria-labelledby="featured-title">
-          <Container>
-            <SectionHeading
-              id="featured-title"
-              title={t('featuredTitle')}
-              lede={t('featuredLede')}
-              className="mb-8 sm:mb-12"
-              action={
-                data.featuredCategory ? (
-                  <TextLink href={routes.category(data.featuredCategory.slug)}>
-                    {t('featuredAll')}
-                  </TextLink>
-                ) : null
-              }
-            />
-            <CardGrid variant="products">
-              {data.featuredProducts.map((product) => (
-                <li key={product.id}>
-                  <ProductCard product={product} headingLevel={3} />
-                </li>
-              ))}
-            </CardGrid>
+      {/* The shop's sections, each a door with its photo and how many items it has. */}
+      <section aria-labelledby="doors-title" className="pt-8 sm:pt-12">
+        <Container>
+          <h2 id="doors-title" className="sr-only">
+            {t('doorsTitle')}
+          </h2>
+          <ul
+            className={cn(
+              'm-0 grid list-none grid-cols-1 gap-3 p-0 sm:gap-6',
+              data.categoryDoors.length > 1 && 'grid-cols-2',
+            )}
+          >
+            {data.categoryDoors.map(({ category, image, productCount }) => (
+              <li key={category.id} className="flex">
+                <Link
+                  href={routes.category(category.slug)}
+                  className="group flex w-full items-center gap-3 rounded-card border border-line bg-paper p-3 no-underline shadow-[0_10px_28px_-18px_rgb(60_30_30/0.25)] transition-colors hover:border-rose sm:gap-5 sm:p-5"
+                >
+                  {image ? (
+                    <ArchFrame outlined className="w-[3.75rem] shrink-0 sm:w-[6.5rem]">
+                      <span className="relative block aspect-[3/4] bg-sand">
+                        <Image
+                          src={image.src}
+                          alt=""
+                          fill
+                          sizes="(min-width: 640px) 96px, 56px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </span>
+                    </ArchFrame>
+                  ) : null}
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <h3 className="m-0 font-title text-base leading-snug sm:text-display-s">
+                      {category.name[locale]}
+                    </h3>
+                    <span className="text-small font-bold text-rose-ink">
+                      {itemCount(productCount)}
+                    </span>
+                    {t.has(`doorNote.${category.slug}`) ? (
+                      <span className="text-small text-muted max-sm:hidden">
+                        {t(`doorNote.${category.slug}`)}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      {/* The shop window: a shelf per section, ready products on it, behind glass. */}
+      {data.shelves.length > 0 ? (
+        <section aria-labelledby="featured-title" className="pt-8 sm:pt-12">
+          <Container className="max-sm:px-3">
+            <div className="relative isolate overflow-hidden rounded-panel bg-sand">
+              {/* Two light streaks on the glass. Decoration only, under the cards. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-[-40%] start-[22%] -z-10 w-28 rotate-[18deg] bg-gradient-to-r from-transparent via-white/70 to-transparent max-sm:hidden night:via-white/[0.05]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-[-40%] start-[31%] -z-10 w-8 rotate-[18deg] bg-gradient-to-r from-transparent via-white/60 to-transparent max-sm:hidden night:via-white/[0.04]"
+              />
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-5 pt-6 sm:px-8 sm:pt-8">
+                <h2 id="featured-title" className="m-0 text-display-m">
+                  {t('featuredTitle')}
+                </h2>
+                <p className="m-0 max-w-[36em] text-small text-muted">{t('featuredLede')}</p>
+              </div>
+              {data.shelves.map(({ category, products }, shelfIndex) => {
+                const titleId = `shelf-${category.slug}`;
+                return (
+                  <section
+                    key={category.id}
+                    aria-labelledby={titleId}
+                    className="flex flex-col gap-4 py-7 sm:py-9"
+                  >
+                    <div className="flex items-baseline justify-between gap-4 px-5 sm:px-8">
+                      <h3 id={titleId} className="m-0 text-display-s">
+                        {category.name[locale]}
+                      </h3>
+                      <TextLink
+                        href={routes.category(category.slug)}
+                        className="shrink-0 text-small"
+                      >
+                        {t('shelfAll')}
+                        <span className="sr-only">: {category.name[locale]}</span>
+                      </TextLink>
+                    </div>
+                    <CardGrid
+                      variant="shelf"
+                      className="scroll-px-5 px-5 pt-1 pb-1 sm:scroll-px-8 sm:px-8"
+                    >
+                      {products.map((product, index) => (
+                        <li key={product.id} className="flex snap-start">
+                          <ProductCard
+                            product={product}
+                            headingLevel={3}
+                            eager={shelfIndex === 0 && index < 2}
+                            className="w-full"
+                          />
+                        </li>
+                      ))}
+                    </CardGrid>
+                  </section>
+                );
+              })}
+              <div className="palette-deep bg-ink px-5 py-4 text-small text-on-ink focus-ring-on-dark sm:px-8">
+                <p className="m-0">
+                  {t.rich('availabilityNote', {
+                    number: settings.phone.display,
+                    phone: () => phone,
+                  })}
+                </p>
+              </div>
+            </div>
           </Container>
-        </Section>
+        </section>
       ) : null}
 
       {/* Celebration cakes, with the shop-window photo */}
-      <Section aria-labelledby="occasion-title">
+      <Section aria-labelledby="occasion-title" className="pb-0 max-md:pb-0">
         <Container>
-          <div className="relative aspect-[3/4] overflow-hidden rounded-[20px] bg-sand sm:aspect-[4/3] lg:aspect-[21/8]">
-            <Image
-              src={settings.images.shopWindow.src}
-              alt={settings.images.shopWindow.alt[locale]}
-              fill
-              sizes="(min-width: 1240px) 1200px, 100vw"
-              // The wide crop on large screens keeps the cake, not the ceiling.
-              className="object-cover lg:object-[50%_72%]"
-            />
-            <div className="absolute inset-x-3 bottom-3 flex max-w-[28em] flex-col gap-2.5 rounded-card bg-paper p-4 sm:inset-x-auto sm:start-7 sm:bottom-7 sm:px-6 sm:py-5">
-              <h2 id="occasion-title" className="m-0 text-display-m">
+          <div className="palette-deep grid grid-cols-1 overflow-hidden rounded-panel border border-line bg-ink text-paper focus-ring-on-dark md:grid-cols-2">
+            <div className="flex flex-col justify-center gap-4 p-6 sm:p-10 lg:p-14">
+              <h2 id="occasion-title" className="m-0 text-display-l">
                 {t('occasionTitle')}
               </h2>
-              <p className="m-0 text-small text-muted">{t('occasionBody')}</p>
-              <TextLink
+              <p className="m-0 max-w-[30em] text-on-ink-muted">{t('occasionBody')}</p>
+              <Button
                 href={whatsappOrderUrl(settings.whatsapp.number, t('occasionMessage'))}
+                variant="rose"
                 className="self-start"
               >
                 {t('occasionCta')}
-              </TextLink>
+              </Button>
+            </div>
+            <div className="relative min-h-60 bg-ink-hover max-md:order-first md:min-h-[22rem]">
+              <Image
+                src={settings.images.shopWindow.src}
+                alt={settings.images.shopWindow.alt[locale]}
+                fill
+                sizes="(min-width: 768px) 640px, 100vw"
+                // Keeps the cake, not the ceiling.
+                className="object-cover object-[50%_72%]"
+              />
             </div>
           </div>
         </Container>
@@ -148,13 +253,19 @@ export function HomeView({ data }: { data: HomeData }) {
 
       {/* Choose by occasion: published designs */}
       {data.featuredDesigns.length > 0 ? (
-        <Section aria-labelledby="designs-title" className="pt-0 max-md:pt-0">
+        <Section aria-labelledby="designs-title" className="pb-0 max-md:pb-0">
           <Container>
             <SectionHeading
               id="designs-title"
               title={t('designsTitle')}
               lede={t('designsLede')}
-              className="mb-8 sm:mb-12"
+              className="mb-7 sm:mb-10"
+              action={
+                <TextLink href={routes.ourWork}>
+                  {t('shelfAll')}
+                  <span className="sr-only">: {nav('ourWork')}</span>
+                </TextLink>
+              }
             />
             <CardGrid variant="designs">
               {data.featuredDesigns.map((design) => (
@@ -174,33 +285,37 @@ export function HomeView({ data }: { data: HomeData }) {
 
       {/* Sugar paste or printed photo */}
       {data.decorationExamples.length > 0 ? (
-        <Section tone="sand" aria-labelledby="decor-title">
+        <Section aria-labelledby="decor-title" className="pb-0 max-md:pb-0">
           <Container>
             <SectionHeading
               id="decor-title"
               title={t('decorTitle')}
               lede={t('decorLede')}
-              className="mb-8 sm:mb-12"
+              className="mb-7 sm:mb-10"
             />
-            <ul className="m-0 grid list-none grid-cols-1 gap-7 p-0 lg:grid-cols-2">
+            <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:gap-6 lg:grid-cols-2">
               {data.decorationExamples.map(({ decoration, design }) => (
                 <li
                   key={decoration}
-                  className="grid grid-cols-1 items-center gap-6 rounded-panel border border-line bg-paper p-5 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]"
+                  className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-5 rounded-panel bg-sand p-4 sm:gap-7 sm:p-5"
                 >
-                  <div className="relative aspect-[4/5] overflow-hidden rounded-card bg-sand">
-                    <Image
-                      src={design.image.src}
-                      alt={design.image.alt[locale]}
-                      fill
-                      sizes="(min-width: 1024px) 260px, 100vw"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-2.5">
+                  <ArchFrame outlined>
+                    <div className="relative aspect-[4/5] bg-cream">
+                      <Image
+                        src={design.image.src}
+                        alt={design.image.alt[locale]}
+                        fill
+                        sizes="(min-width: 1024px) 240px, 40vw"
+                        className="object-cover"
+                      />
+                    </div>
+                  </ArchFrame>
+                  <div className="flex flex-col gap-2">
                     <h3 className="m-0 text-display-s">{gallery(`decoration.${decoration}`)}</h3>
                     <p className="m-0 text-muted">{t(`decorBody.${decoration}`)}</p>
-                    <p className="m-0 text-small text-muted">{t(`decorNote.${decoration}`)}</p>
+                    <p className="m-0 text-small font-bold text-rose-ink">
+                      {t(`decorNote.${decoration}`)}
+                    </p>
                   </div>
                 </li>
               ))}
@@ -209,72 +324,19 @@ export function HomeView({ data }: { data: HomeData }) {
         </Section>
       ) : null}
 
-      {/* Where to start: the shop's categories. With fewer than four, the heading sits beside
-          the doors on wide screens instead of above a half-empty row. */}
-      <Section aria-labelledby="doors-title">
-        <Container
-          className={cn(
-            fewDoors &&
-              'nav:grid nav:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] nav:items-center nav:gap-16',
-          )}
-        >
-          <SectionHeading
-            id="doors-title"
-            title={t('doorsTitle')}
-            lede={t('doorsLede')}
-            className="mb-8 sm:mb-12 nav:mb-0"
-          />
-          <ul
-            className={cn(
-              'm-0 grid list-none grid-cols-2 gap-4 p-0 sm:gap-7',
-              !fewDoors && 'nav:mt-12 nav:grid-cols-4',
-            )}
-          >
-            {data.categoryDoors.map(({ category, image }) => (
-              <li key={category.id}>
-                <Link
-                  href={routes.category(category.slug)}
-                  className="group flex flex-col items-center gap-3.5 text-center no-underline"
-                >
-                  <ArchFrame className="w-full">
-                    <div className="relative aspect-[2/3] bg-sand">
-                      {image ? (
-                        <Image
-                          src={image.src}
-                          alt=""
-                          fill
-                          sizes="(min-width: 1100px) 290px, 50vw"
-                          className="object-cover"
-                        />
-                      ) : null}
-                    </div>
-                  </ArchFrame>
-                  <h3 className="m-0 font-title text-[1.0625rem] leading-[1.4] decoration-rose underline-offset-[5px] group-hover:underline sm:text-xl">
-                    {category.name[locale]}
-                  </h3>
-                  {t.has(`doorNote.${category.slug}`) ? (
-                    <p className="m-0 text-small text-muted">{t(`doorNote.${category.slug}`)}</p>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Container>
-      </Section>
-
       {/* Visit us */}
-      <Section aria-labelledby="visit-title" className="pt-0 max-md:pt-0">
+      <Section aria-labelledby="visit-title">
         <Container>
-          <SectionHeading id="visit-title" title={t('visitTitle')} className="mb-8 sm:mb-12" />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-10">
-            <div className="flex flex-col gap-2 border-t-[1.5px] border-ink pt-5">
+          <SectionHeading id="visit-title" title={t('visitTitle')} className="mb-7 sm:mb-10" />
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
               <h3 className="m-0 text-display-s">{t('visitAddress')}</h3>
               <p className="m-0 text-muted">{settings.address[locale]}</p>
-              <TextLink href={settings.mapsUrl} className="self-start">
+              <TextLink href={settings.mapsUrl} className="mt-auto self-start">
                 {t('visitMap')}
               </TextLink>
             </div>
-            <div className="flex flex-col gap-2 border-t-[1.5px] border-ink pt-5">
+            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
               <h3 className="m-0 text-display-s">{t('visitContact')}</h3>
               <p className="m-0 tabular-nums">
                 <TextLink href={`tel:${settings.phone.e164}`}>{phone}</TextLink>
@@ -288,10 +350,10 @@ export function HomeView({ data }: { data: HomeData }) {
                 </p>
               ))}
             </div>
-            <div className="flex flex-col gap-2 border-t-[1.5px] border-ink pt-5">
+            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
               <h3 className="m-0 text-display-s">{t('visitFollow')}</h3>
               <p className="m-0 text-muted">{t('visitFollowBody')}</p>
-              <TextLink href={settings.instagram.url} className="self-start">
+              <TextLink href={settings.instagram.url} className="mt-auto self-start">
                 <bdi dir="ltr">@{settings.instagram.handle}</bdi>
               </TextLink>
             </div>

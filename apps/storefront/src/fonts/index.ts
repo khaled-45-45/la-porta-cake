@@ -1,47 +1,24 @@
 import localFont from 'next/font/local';
 
 // Self-hosted fonts (decision 0011). Each folder holds the font's SIL Open Font License.
-// Preloading is off for now: fonts load when text uses them. Revisited in Phase 7 (performance).
+// Preloading is off: fonts load when text uses them.
+//
+// The storefront uses one family, Alexandria, for both languages, headings and text
+// (the "vitrine" redesign, 2026-12). Reem Kufi and IBM Plex Sans Arabic stay in this
+// folder for the dashboard (apps/admin/src/app/fonts.ts).
 
-/** Arabic headings. Variable font, weights 400–700. */
-export const reemKufi = localFont({
-  src: './reem-kufi/ReemKufi-Variable.ttf',
-  variable: '--font-reem-kufi',
-  weight: '400 700',
-  display: 'swap',
-  preload: false,
-});
-
-/** Body text in both languages. */
-export const plexSansArabic = localFont({
+/** Headings and text, Arabic and English. */
+export const alexandria = localFont({
   src: [
-    {
-      path: './ibm-plex-sans-arabic/IBMPlexSansArabic-Regular.ttf',
-      weight: '400',
-      style: 'normal',
-    },
-    { path: './ibm-plex-sans-arabic/IBMPlexSansArabic-Medium.ttf', weight: '500', style: 'normal' },
-    {
-      path: './ibm-plex-sans-arabic/IBMPlexSansArabic-SemiBold.ttf',
-      weight: '600',
-      style: 'normal',
-    },
+    { path: './alexandria/Alexandria-Regular.ttf', weight: '400', style: 'normal' },
+    { path: './alexandria/Alexandria-Medium.ttf', weight: '500', style: 'normal' },
+    { path: './alexandria/Alexandria-Bold.ttf', weight: '700', style: 'normal' },
+    { path: './alexandria/Alexandria-ExtraBold.ttf', weight: '800', style: 'normal' },
   ],
-  variable: '--font-plex-sans-arabic',
+  variable: '--font-alexandria',
   display: 'swap',
   preload: false,
 });
 
-/** English headings and the "La Porta" wordmark. */
-export const marcellus = localFont({
-  src: './marcellus/Marcellus-Regular.ttf',
-  variable: '--font-marcellus',
-  weight: '400',
-  display: 'swap',
-  preload: false,
-});
-
-/** Class names that define the three font CSS variables on <html>. */
-export const fontVariables = [reemKufi.variable, plexSansArabic.variable, marcellus.variable].join(
-  ' ',
-);
+/** Class names that define the font CSS variables on <html>. */
+export const fontVariables = alexandria.variable;
