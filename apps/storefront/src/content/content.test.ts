@@ -424,10 +424,21 @@ describe('Arabic and English consistency', () => {
 });
 
 describe('image publication safety (decision 0006)', () => {
-  const publicFiles = listFiles(join(PUBLIC_DIR, 'images')).map(
+  const allPublicFiles = listFiles(join(PUBLIC_DIR, 'images')).map(
     (file) => '/' + relative(PUBLIC_DIR, file).split(sep).join('/'),
   );
+  // The shop's own logo, made into icons and the share picture (decision 0022).
+  const BRAND_DIR = '/images/brand/';
+  const publicFiles = allPublicFiles.filter((file) => !file.startsWith(BRAND_DIR));
   const approvedImages = allImages.filter((i) => i.review.status === 'approved');
+
+  it('publishes only the logo files under images/brand', () => {
+    expect(allPublicFiles.filter((file) => file.startsWith(BRAND_DIR)).sort()).toEqual(
+      ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'share.jpg'].map(
+        (name) => BRAND_DIR + name,
+      ),
+    );
+  });
 
   it('has exactly 42 approved images, all publicly accessible', () => {
     expect(approvedImages).toHaveLength(42);

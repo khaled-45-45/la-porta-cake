@@ -1095,14 +1095,11 @@ async function checkContentSecurityPolicy() {
   // A missing photo gets a short plain-text 404 under the file policy (app/images), not
   // the script-drawn "page not found", which that policy would leave blank. Traversal
   // attempts end there too, and nothing from the request is echoed.
-  // The same goes for /favicon.ico while the site has no icon: answered outside the
-  // proxy, so browsers' automatic requests cost no redirect and no rendered page. Not
-  // cached, so a file added later under the same name is found at once.
+  // Not cached, so a photo added later under the same name is found at once.
   for (const path of [
     '/images/products/no-such-photo.jpg',
     '/images/..%2f..%2fprivate-assets%2freview%2fdesigns%2fspace-cake.jpg',
     '/images/%3Cscript%3Ealert(1)%3C%2Fscript%3E.jpg',
-    '/favicon.ico',
   ]) {
     const res = await rawGet(path);
     const body = res.body.toString('utf8');
@@ -1269,6 +1266,91 @@ async function checkSearchEngines() {
   );
 }
 
+// ---------------------------------------------------------------- site icons (decision 0022)
+
+const iconLinks = (html) =>
+  [...html.matchAll(/<link rel="(icon|apple-touch-icon|manifest)" href="([^"]+)"([^>]*)>/g)].map(
+    ([, rel, href, rest]) => ({ rel, path: href.split('?')[0], href, rest }),
+  );
+const ogImage = (html) => html.match(/<meta property="og:image" content="([^"]*)"/)?.[1] ?? null;
+
+async function checkSiteIcons() {
+  console.log('Site icons');
+
+  // Every page names the tab icons, the home-screen icon and the manifest, each at the root.
+  for (const path of ['/ar', '/en/shop', '/ar/missing']) {
+    const links = iconLinks((await get(path)).body);
+    const paths = links.map((l) => `${l.rel} ${l.path}`).sort();
+    check(
+      JSON.stringify(paths) ===
+        JSON.stringify([
+          'apple-touch-icon /apple-icon.png',
+          'icon /favicon.ico',
+          'icon /icon.svg',
+          'manifest /manifest.webmanifest',
+        ]),
+      `${path} links the favicon, the SVG icon, the Apple icon and the manifest (got ${paths.join(', ')})`,
+    );
+  }
+
+  // The files themselves: outside the proxy (no locale redirect, no cookie) under the
+  // no-script file policy, with the right type.
+  const fileProblems = (res, type) => {
+    const csp = String(res.headers['content-security-policy'] ?? '');
+    const problems = [];
+    if (res.status !== 200) problems.push(`status ${res.status}`);
+    if (!res.contentType.startsWith(type)) problems.push(`type ${res.contentType}`);
+    if (!csp.includes("default-src 'none'") || csp.includes('nonce-'))
+      problems.push(`policy ${csp.slice(0, 40)}`);
+    if (res.headers['x-content-type-options'] !== 'nosniff') problems.push('no nosniff');
+    if (res.headers['set-cookie']) problems.push('sets a cookie');
+    return problems;
+  };
+  for (const [path, type] of [
+    ['/favicon.ico', 'image/x-icon'],
+    ['/icon.svg', 'image/svg+xml'],
+    ['/apple-icon.png', 'image/png'],
+    ['/manifest.webmanifest', 'application/manifest+json'],
+  ]) {
+    const problems = fileProblems(await rawGet(path), type);
+    check(
+      problems.length === 0,
+      `${path} is served as ${type} under the file policy${report(problems)}`,
+    );
+  }
+
+  // The manifest's icons are the shop's logo at the sizes phones ask for.
+  const manifest = JSON.parse((await rawGet('/manifest.webmanifest')).body.toString('utf8'));
+  const icons = manifest.icons ?? [];
+  const iconProblems = [];
+  for (const icon of icons) {
+    const problems = fileProblems(await rawGet(icon.src), 'image/png');
+    if (problems.length) iconProblems.push(`${icon.src}: ${problems.join(', ')}`);
+  }
+  check(
+    icons.length === 3 &&
+      icons.some((i) => i.sizes === '192x192') &&
+      icons.some((i) => i.purpose === 'maskable') &&
+      iconProblems.length === 0,
+    `the manifest names 3 logo icons, each served${report(iconProblems)}`,
+  );
+
+  // The picture shown when a link is shared: the logo, by its full address on the shop's
+  // own domain, whichever address served the page.
+  for (const path of ['/ar', '/en/products/kitkat-cake']) {
+    const image = ogImage((await get(path)).body);
+    check(
+      image === `${SITE_ORIGIN}/images/brand/share.jpg`,
+      `${path} shares the logo picture (got ${image})`,
+    );
+  }
+  const share = await rawGet('/images/brand/share.jpg');
+  check(
+    fileProblems(share, 'image/jpeg').length === 0 && share.body.length < 300_000,
+    `the share picture is served and small enough for WhatsApp (${share.body.length} bytes)`,
+  );
+}
+
 async function run() {
   console.log('Static output');
   const staticDir = join(app, '.next/static');
@@ -1390,6 +1472,7 @@ async function run() {
   await checkInfoPagesAndLinks();
   await checkContentSecurityPolicy();
   await checkSearchEngines();
+  await checkSiteIcons();
 
   // Product and design cards use next/image: approved photos are optimized, while private
   // review files are never served, through the optimizer or directly.

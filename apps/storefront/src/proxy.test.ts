@@ -89,6 +89,9 @@ describe('proxy', () => {
       '/x.php',
       '/ar/products/a.b',
       '/ar/favicon.ico',
+      '/ar/icon.svg',
+      '/icon.svg.bak',
+      '/en/manifest.webmanifest',
       '/api/x',
       '/api/revalidate/x',
       '/api/revalidates',
@@ -102,7 +105,11 @@ describe('proxy', () => {
       '/_next/static/chunks/a.js',
       '/_next/image',
       '/images/products/a.jpg',
+      // Browsers ask for the site icons and the web manifest at the root (decision 0022).
       '/favicon.ico',
+      '/icon.svg',
+      '/apple-icon.png',
+      '/manifest.webmanifest',
       // The dashboard's refresh call must not get a locale prefix (decision 0017).
       '/api/revalidate',
       // Crawlers read these at the root (decision 0021).
