@@ -186,6 +186,7 @@
     "occasionTitle": "Cakes for gatherings and weddings",
     "occasionBody": "A large strawberry and cream cake from our shop in Russeifa. Size and design depend on your occasion.",
     "occasionCta": "Order a cake for your occasion",
+    "occasionPhotoLink": "See occasion cakes in our work",
     "occasionMessage": "Hello La Porta, I’d like to order a cake for an occasion.",
     "designsTitle": "Choose by occasion",
     "designsLede": "Designs we’ve made for our customers. Pick one and tell us “I want one like this”.",
@@ -229,6 +230,8 @@
     }
   },
   "Product": {
+    "photosLabel": "Photos of {name}",
+    "showPhoto": "Show photo {n}",
     "leadDays": "{days, plural, one {Order at least a day ahead.} other {Order at least {n} days ahead.}}",
     "leadHours": "{hours, plural, one {Order at least an hour ahead.} other {Order at least {n} hours ahead.}}",
     "priceLabel": "Price",

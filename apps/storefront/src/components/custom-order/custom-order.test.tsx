@@ -4,9 +4,11 @@ import userEvent from '@testing-library/user-event';
 import type { CustomOrderValues } from '@la-porta/domain';
 
 import type { CustomOrderState } from '@/lib/custom-order-state';
+import { design } from '@/test/fixtures';
 import { setPathname } from '@/test/mock-navigation';
 import { renderWithLocale } from '@/test/render';
 
+import { ChosenDesign } from './ChosenDesign';
 import type { CustomOrderFormProps } from './CustomOrderForm';
 import { CustomOrderForm } from './CustomOrderForm';
 
@@ -242,5 +244,25 @@ describe('CustomOrderForm', () => {
     expect(screen.getByRole('button', { name: 'جهّز رسالة واتساب' })).toBeInTheDocument();
     expect(screen.getAllByText('0 من 500')).toHaveLength(2);
     expect(screen.getByText('0 من 40')).toBeInTheDocument();
+  });
+});
+
+describe('ChosenDesign', () => {
+  it('opens the design page from the photo and the title, with one stop for the keyboard', () => {
+    const { container } = renderWithLocale(<ChosenDesign design={design()} />, 'en');
+    expect(screen.getByRole('link', { name: 'Rose cake' })).toHaveAttribute(
+      'href',
+      '/current/our-work/rose-cake',
+    );
+    // The photo's link is a pointer shortcut: out of the tab order and the accessibility tree.
+    const photoLink = container.querySelector('img')!.closest('a')!;
+    expect(photoLink).toHaveAttribute('href', '/current/our-work/rose-cake');
+    expect(photoLink).toHaveAttribute('tabindex', '-1');
+    expect(photoLink).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      screen
+        .getAllByRole('link')
+        .filter((a) => a.getAttribute('href') === '/current/our-work/rose-cake'),
+    ).toHaveLength(1);
   });
 });

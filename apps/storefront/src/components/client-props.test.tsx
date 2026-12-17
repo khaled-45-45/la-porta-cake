@@ -10,6 +10,7 @@ import { CUSTOM_ORDER_LIMITS } from '@la-porta/domain';
 import { loadCustomOrderPage } from '@/lib/custom-order';
 import { getRepositories } from '@/lib/data';
 import { INITIAL_PRODUCT_FILTER, matchesProductFilter, productFacets } from '@/lib/filters';
+import { loadProductPage } from '@/lib/storefront';
 import {
   design,
   flavourCakes,
@@ -24,7 +25,7 @@ import { renderWithLocale } from '@/test/render';
 import { ProductCard, ProductCatalog } from './catalog';
 import { DesignCard, WorkGallery } from './designs';
 import { ChosenDesign } from './custom-order/ChosenDesign';
-import { CustomOrderView } from './pages';
+import { CustomOrderView, ProductView } from './pages';
 
 // What crosses the server/browser boundary. CatalogBrowser and DesignGallery are client
 // components: everything passed to them is serialized into the page. These tests capture
@@ -36,10 +37,12 @@ const captured: {
   catalog: Record<string, unknown>[];
   gallery: Record<string, unknown>[];
   order: Record<string, unknown>[];
+  photos: Record<string, unknown>[];
 } = {
   catalog: [],
   gallery: [],
   order: [],
+  photos: [],
 };
 vi.mock('@/components/catalog/CatalogBrowser', () => ({
   CatalogBrowser: (props: Record<string, unknown>) => {
@@ -61,10 +64,18 @@ vi.mock('@/components/custom-order/CustomOrderForm', () => ({
   },
 }));
 
+vi.mock('@/components/catalog/ProductPhotos', () => ({
+  ProductPhotos: (props: Record<string, unknown>) => {
+    captured.photos.push(props);
+    return null;
+  },
+}));
+
 beforeEach(() => {
   captured.catalog = [];
   captured.gallery = [];
   captured.order = [];
+  captured.photos = [];
 });
 
 interface Entry {
@@ -215,6 +226,24 @@ describe('props passed to DesignGallery (client)', () => {
     expect(serialized).not.toMatch(/space-cake|batman|Space cake|Batman/);
     expect(source('designs/DesignCard.tsx')).not.toMatch(/['"]use client['"]/);
   });
+});
+
+describe('props passed to ProductPhotos (client)', () => {
+  it.each(['ar', 'en'] as const)(
+    'passes only the approved photos, as address and text, and the name (%s)',
+    async (locale) => {
+      const data = await loadProductPage(getRepositories(), 'chocolate-chip');
+      renderWithLocale(<ProductView data={data!} />, locale);
+      expect(captured.photos).toHaveLength(1);
+      const props = captured.photos[0]!;
+      expect(definedKeys(props)).toEqual(['name', 'photos']);
+      expect(props.name).toBe(data!.product.name[locale]);
+      expect(props.photos).toEqual(
+        data!.images.map((image) => ({ src: image.src, alt: image.alt[locale] })),
+      );
+      expect(JSON.stringify(props)).not.toMatch(FORBIDDEN);
+    },
+  );
 });
 
 describe('with the real content', () => {

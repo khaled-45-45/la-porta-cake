@@ -6,7 +6,15 @@ import { DesignCard } from '@/components/designs';
 import type { HeroSlideItem } from '@/components/shared';
 import { CardGrid, HeroSlideshow } from '@/components/shared';
 import { useOpeningHoursLines } from '@/components/site';
-import { ArchFrame, Button, Container, Section, SectionHeading, TextLink } from '@/components/ui';
+import {
+  ARCH_TOP,
+  ArchFrame,
+  Button,
+  Container,
+  Section,
+  SectionHeading,
+  TextLink,
+} from '@/components/ui';
 import { Link } from '@/i18n/navigation';
 import { useSiteLocale } from '@/i18n/use-site-locale';
 import { primaryPublicImage } from '@/lib/catalog';
@@ -237,16 +245,22 @@ export function HomeView({ data }: { data: HomeData }) {
                 {t('occasionCta')}
               </Button>
             </div>
-            <div className="relative min-h-60 bg-ink-hover max-md:order-first md:min-h-[22rem]">
+            {/* The photo opens our work, where the occasion cakes are (the owner's ask: every
+                cake photo leads somewhere, 2026-12-17). Its name says where it goes. */}
+            <Link
+              href={routes.ourWork}
+              className="group relative block min-h-60 overflow-hidden bg-ink-hover max-md:order-first md:min-h-[22rem]"
+            >
               <Image
                 src={settings.images.shopWindow.src}
                 alt={settings.images.shopWindow.alt[locale]}
                 fill
                 sizes="(min-width: 768px) 640px, 100vw"
                 // Keeps the cake, not the ceiling.
-                className="object-cover object-[50%_72%]"
+                className="object-cover object-[50%_72%] transition-transform duration-500 group-hover:scale-[1.03]"
               />
-            </div>
+              <span className="sr-only">{t('occasionPhotoLink')}</span>
+            </Link>
           </div>
         </Container>
       </Section>
@@ -299,17 +313,21 @@ export function HomeView({ data }: { data: HomeData }) {
                   key={decoration}
                   className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-5 rounded-panel bg-sand p-4 sm:gap-7 sm:p-5"
                 >
-                  <ArchFrame outlined>
-                    <div className="relative aspect-[4/5] bg-cream">
-                      <Image
-                        src={design.image.src}
-                        alt={design.image.alt[locale]}
-                        fill
-                        sizes="(min-width: 1024px) 240px, 40vw"
-                        className="object-cover"
-                      />
-                    </div>
-                  </ArchFrame>
+                  {/* The photo opens its design's page; the photo's text (the design's
+                      title) names the link. The arch top shapes the focus ring too. */}
+                  <Link href={routes.design(design.slug)} className={cn('group block', ARCH_TOP)}>
+                    <ArchFrame outlined>
+                      <div className="relative aspect-[4/5] bg-cream">
+                        <Image
+                          src={design.image.src}
+                          alt={design.image.alt[locale]}
+                          fill
+                          sizes="(min-width: 1024px) 240px, 40vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    </ArchFrame>
+                  </Link>
                   <div className="flex flex-col gap-2">
                     <h3 className="m-0 text-display-s">{gallery(`decoration.${decoration}`)}</h3>
                     <p className="m-0 text-muted">{t(`decorBody.${decoration}`)}</p>

@@ -6,7 +6,12 @@ import { loadCategoryPage, loadHome, loadProductPage, loadShop } from '@/lib/sto
 import { product } from '@/test/fixtures';
 import { expectNothingPrivate } from '@/test/exposure';
 import { setPathname } from '@/test/mock-navigation';
-import { allClassNames, PHYSICAL_DIRECTION_CLASS, renderWithLocale } from '@/test/render';
+import {
+  allClassNames,
+  PHYSICAL_DIRECTION_CLASS,
+  photoLinkHref,
+  renderWithLocale,
+} from '@/test/render';
 
 import { CategoryView, HomeView, ProductView, ShopView } from './index';
 
@@ -167,6 +172,36 @@ describe('HomeView', () => {
     expect(
       screen.getByRole('img', { name: home.settings.images.shopWindow.alt.en }),
     ).toBeInTheDocument();
+  });
+
+  it('opens a page from every photo (the owner, 2026-12-17)', () => {
+    const { container } = renderWithLocale(<HomeView data={home} />, 'ar');
+    const photos = [...container.querySelectorAll('main img')];
+    expect(photos.length).toBeGreaterThan(10);
+    const dead = photos.filter((img) => photoLinkHref(img) === null).map((img) => img.outerHTML);
+    expect(dead).toEqual([]);
+  });
+
+  it('links the decoration photos to their designs and the shop-window photo to our work', () => {
+    renderWithLocale(<HomeView data={home} />, 'en');
+    const decor = screen
+      .getByRole('heading', { name: 'Sugar paste or printed photo' })
+      .closest('section')!;
+    for (const { design } of home.decorationExamples) {
+      // One link per example: the photo, named by its text (the design's title).
+      expect(within(decor).getByRole('link', { name: design.image.alt.en })).toHaveAttribute(
+        'href',
+        `/current/our-work/${design.slug}`,
+      );
+    }
+    expect(within(decor).getAllByRole('link')).toHaveLength(home.decorationExamples.length);
+    const occasion = screen
+      .getByRole('heading', { name: 'Cakes for gatherings and weddings' })
+      .closest('section')!;
+    // The photo's own text, then where it goes.
+    expect(
+      within(occasion).getByRole('link', { name: /See occasion cakes in our work$/ }),
+    ).toHaveAttribute('href', '/current/our-work');
   });
 });
 
@@ -405,6 +440,30 @@ describe('ProductView', () => {
       (img) => !related.contains(img),
     );
     expect(ownImages).toEqual([]);
+  });
+
+  it('shows a small photo big when it is pressed (products with several photos)', async () => {
+    const user = userEvent.setup();
+    const strawberry = await loadProductPage(repositories, 'vanilla-strawberry');
+    const photos = strawberry!.images;
+    expect(photos.length).toBeGreaterThan(1);
+    renderWithLocale(<ProductView data={strawberry!} />, 'en');
+    const row = screen.getByRole('list', { name: `Photos of ${strawberry!.product.name.en}` });
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(photos.map((_, i) => `Show photo ${i + 1}`));
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('img', { name: photos[0]!.alt.en })).toBeInTheDocument();
+
+    await user.click(buttons[1]!);
+    expect(buttons[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(buttons[0]).toHaveAttribute('aria-pressed', 'false');
+    const big = screen.getByRole('img', { name: photos[1]!.alt.en });
+    expect(big.getAttribute('src')).toContain(encodeURIComponent(photos[1]!.src));
+  });
+
+  it('has nothing to press for a single photo', () => {
+    renderWithLocale(<ProductView data={kitkat} />, 'en');
+    expect(screen.queryByRole('button', { name: /Show photo/ })).toBeNull();
   });
 
   it('lists related products from the same category', () => {
