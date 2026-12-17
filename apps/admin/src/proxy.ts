@@ -15,5 +15,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // The tab icons (decision 0022) load on the sign-in page too, without a session.
-  matcher: ['/((?!_next/|favicon.ico|icon.svg).*)'],
+  matcher: ['/((?!_next/|favicon.ico|icon.png).*)'],
 };

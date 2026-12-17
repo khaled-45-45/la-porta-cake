@@ -53,6 +53,6 @@ export const config = {
   // and /robots.txt and /sitemap.xml (decision 0021), which crawlers expect at the root.
   // A public file or API route added later must be left out here too.
   matcher: [
-    '/((?!_next/|_vercel/|images/|favicon\\.ico$|icon\\.svg$|apple-icon\\.png$|manifest\\.webmanifest$|api/revalidate$|robots\\.txt$|sitemap\\.xml$).*)',
+    '/((?!_next/|_vercel/|images/|favicon\\.ico$|icon\\.png$|apple-icon\\.png$|manifest\\.webmanifest$|api/revalidate$|robots\\.txt$|sitemap\\.xml$).*)',
   ],
 };

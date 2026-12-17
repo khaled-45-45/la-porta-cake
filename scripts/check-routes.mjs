@@ -1286,10 +1286,10 @@ async function checkSiteIcons() {
         JSON.stringify([
           'apple-touch-icon /apple-icon.png',
           'icon /favicon.ico',
-          'icon /icon.svg',
+          'icon /icon.png',
           'manifest /manifest.webmanifest',
         ]),
-      `${path} links the favicon, the SVG icon, the Apple icon and the manifest (got ${paths.join(', ')})`,
+      `${path} links the favicon, the PNG icon, the Apple icon and the manifest (got ${paths.join(', ')})`,
     );
   }
 
@@ -1308,7 +1308,7 @@ async function checkSiteIcons() {
   };
   for (const [path, type] of [
     ['/favicon.ico', 'image/x-icon'],
-    ['/icon.svg', 'image/svg+xml'],
+    ['/icon.png', 'image/png'],
     ['/apple-icon.png', 'image/png'],
     ['/manifest.webmanifest', 'application/manifest+json'],
   ]) {

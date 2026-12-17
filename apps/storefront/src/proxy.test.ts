@@ -89,8 +89,8 @@ describe('proxy', () => {
       '/x.php',
       '/ar/products/a.b',
       '/ar/favicon.ico',
-      '/ar/icon.svg',
-      '/icon.svg.bak',
+      '/ar/icon.png',
+      '/icon.png.bak',
       '/en/manifest.webmanifest',
       '/api/x',
       '/api/revalidate/x',
@@ -107,7 +107,7 @@ describe('proxy', () => {
       '/images/products/a.jpg',
       // Browsers ask for the site icons and the web manifest at the root (decision 0022).
       '/favicon.ico',
-      '/icon.svg',
+      '/icon.png',
       '/apple-icon.png',
       '/manifest.webmanifest',
       // The dashboard's refresh call must not get a locale prefix (decision 0017).

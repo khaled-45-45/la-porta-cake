@@ -99,7 +99,7 @@ const nextConfig: NextConfig = {
       { source: '/images/:path*', headers: fileHeaders },
       // The site icons and the web manifest (decision 0022), outside the proxy.
       { source: '/favicon.ico', headers: fileHeaders },
-      { source: '/icon.svg', headers: fileHeaders },
+      { source: '/icon.png', headers: fileHeaders },
       { source: '/apple-icon.png', headers: fileHeaders },
       { source: '/manifest.webmanifest', headers: fileHeaders },
       // Answered outside the proxy for crawlers (decision 0021).
