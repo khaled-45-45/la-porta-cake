@@ -8,8 +8,8 @@ describe('photo addresses', () => {
     expect(photoSrc('/images/products/a.jpg', 'http://localhost:3000')).toBe(
       'http://localhost:3000/images/products/a.jpg',
     );
-    const blob = 'https://abc.public.blob.vercel-storage.com/products/a-1234abcd.jpg';
-    expect(photoSrc(blob, 'http://localhost:3000')).toBe(blob);
+    const uploaded = 'https://images.laportacake.com/products/a-1234abcd.jpg';
+    expect(photoSrc(uploaded, 'http://localhost:3000')).toBe(uploaded);
   });
 });
 
@@ -19,8 +19,8 @@ describe('dashboard settings', () => {
     expect(readAdminEnv({ DATABASE_URL: 'postgres://x' })).toMatchObject({
       storefrontUrl: 'http://localhost:3000',
       revalidateSecret: undefined,
-      blobToken: undefined,
-      blobHost: undefined,
+      photoStore: undefined,
+      photoHost: undefined,
       uploadsEnabled: false,
     });
   });
@@ -43,15 +43,55 @@ describe('dashboard settings', () => {
     ).toBe('http://192.168.1.5:3000');
   });
 
-  it('turns uploads on only with the Blob token and the store host', () => {
-    const base = { DATABASE_URL: 'postgres://x', BLOB_READ_WRITE_TOKEN: 'token' };
+  it('turns uploads on only with the R2 bucket and its public host', () => {
+    const base = {
+      DATABASE_URL: 'postgres://x',
+      R2_ACCOUNT_ID: 'D4BE95008AC6A04916E5E8F8460E494C',
+      R2_ACCESS_KEY_ID: 'a'.repeat(32),
+      R2_SECRET_ACCESS_KEY: 'b'.repeat(64),
+      R2_BUCKET: 'laporta-photos',
+    };
     expect(readAdminEnv(base).uploadsEnabled).toBe(false);
     expect(
-      readAdminEnv({ ...base, BLOB_PUBLIC_HOST: 'https://Abc123.public.blob.vercel-storage.com/' }),
-    ).toMatchObject({ blobHost: 'abc123.public.blob.vercel-storage.com', uploadsEnabled: true });
-    expect(() => readAdminEnv({ ...base, BLOB_PUBLIC_HOST: 'evil.example.com' })).toThrow(
-      /BLOB_PUBLIC_HOST/,
+      readAdminEnv({ ...base, PHOTOS_PUBLIC_HOST: 'https://Images.LaportaCake.com/' }),
+    ).toMatchObject({
+      photoHost: 'images.laportacake.com',
+      photoStore: { accountId: 'd4be95008ac6a04916e5e8f8460e494c', bucket: 'laporta-photos' },
+      uploadsEnabled: true,
+    });
+    expect(
+      readAdminEnv({ DATABASE_URL: 'postgres://x', PHOTOS_PUBLIC_HOST: 'images.laportacake.com' })
+        .uploadsEnabled,
+    ).toBe(false);
+    for (const host of ['images.laportacake.com/photos', '127.0.0.1', 'localhost', 'a.b:8080']) {
+      expect(() => readAdminEnv({ ...base, PHOTOS_PUBLIC_HOST: host })).toThrow(
+        /PHOTOS_PUBLIC_HOST/,
+      );
+    }
+  });
+
+  it('refuses half-set or malformed R2 settings without showing their values', () => {
+    const secret = 's3cr3t-'.repeat(10);
+    const base = { DATABASE_URL: 'postgres://x', R2_SECRET_ACCESS_KEY: secret };
+    expect(() => readAdminEnv(base)).toThrow(/missing: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_BUCKET/);
+    const full = {
+      ...base,
+      R2_ACCOUNT_ID: 'd4be95008ac6a04916e5e8f8460e494c',
+      R2_ACCESS_KEY_ID: 'a'.repeat(32),
+      R2_BUCKET: 'laporta-photos',
+    };
+    expect(() => readAdminEnv({ ...full, R2_ACCOUNT_ID: 'evil.example.com/x' })).toThrow(
+      /R2_ACCOUNT_ID/,
     );
+    expect(() => readAdminEnv({ ...full, R2_BUCKET: 'Bad_Bucket' })).toThrow(/R2_BUCKET/);
+    expect(() => readAdminEnv({ ...full, R2_SECRET_ACCESS_KEY: 'has space in it ok?' })).toThrow(
+      /R2_SECRET_ACCESS_KEY/,
+    );
+    try {
+      readAdminEnv({ ...full, R2_ACCESS_KEY_ID: secret + ' x' });
+    } catch (error) {
+      expect(String(error)).not.toContain('s3cr3t');
+    }
   });
 
   it('accepts only an origin for the storefront', () => {

@@ -33,14 +33,17 @@ export type ImageReview = z.infer<typeof imageReviewSchema>;
 /**
  * Where an image file lives.
  * - Approved images are served by the website from `apps/storefront/public`: `/images/...`,
- *   or, when uploaded from the dashboard, from the shop's Vercel Blob store (decision 0017).
+ *   or, when uploaded from the dashboard, from the shop's photo store (decisions 0017 and
+ *   0023). Any https host passes here; which host is the shop's is a setting
+ *   (PHOTOS_PUBLIC_HOST), checked by the dashboard before saving and by the storefront's
+ *   image optimizer before showing.
  * - Pending images are kept outside anything the website serves, in the repository-level
  *   folder `private-assets/review/...` (decision 0006).
  */
 export const LOCAL_IMAGE_PATTERN =
   /^\/images\/(site|products|designs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|jpeg|png|webp|avif)$/;
 export const UPLOADED_IMAGE_PATTERN =
-  /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/(site|products|designs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|jpeg|png|webp|avif)$/;
+  /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\/(site|products|designs)\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|jpeg|png|webp|avif)$/;
 export const PUBLIC_IMAGE_PATTERN = new RegExp(
   `${LOCAL_IMAGE_PATTERN.source}|${UPLOADED_IMAGE_PATTERN.source}`,
 );
@@ -55,7 +58,7 @@ export const imageRefSchema = z
       .string()
       .refine((src) => PUBLIC_IMAGE_PATTERN.test(src) || PRIVATE_REVIEW_IMAGE_PATTERN.test(src), {
         message:
-          'Images live under /images/{site,products,designs}/ or the Blob store (approved), or private-assets/review/{site,products,designs}/ (pending), with a slug file name.',
+          'Images live under /images/{site,products,designs}/ or the shop photo store (approved), or private-assets/review/{site,products,designs}/ (pending), with a slug file name.',
       }),
     width: z.int().positive(),
     height: z.int().positive(),

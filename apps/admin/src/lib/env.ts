@@ -1,6 +1,8 @@
 import 'server-only';
 
-import { parseBlobHost } from '@la-porta/domain';
+import { parsePhotoHost } from '@la-porta/domain';
+
+import { type PhotoStore, readPhotoStore } from './photo-settings';
 
 export interface AdminEnv {
   databaseUrl: string;
@@ -8,11 +10,11 @@ export interface AdminEnv {
   storefrontUrl: string;
   /** Shared with the storefront's /api/revalidate. Without it the site refreshes on rebuild only. */
   revalidateSecret: string | undefined;
-  /** Vercel Blob token for photo uploads. */
-  blobToken: string | undefined;
-  /** The shop's Blob store host (BLOB_PUBLIC_HOST). Only photos from it can be saved. */
-  blobHost: string | undefined;
-  /** Uploads need both the token and the store's host. */
+  /** The R2 bucket that uploads are written to (R2_* settings, decision 0023). */
+  photoStore: PhotoStore | undefined;
+  /** The photo store's public host (PHOTOS_PUBLIC_HOST). Only photos from it can be saved. */
+  photoHost: string | undefined;
+  /** Uploads need both the bucket and its public host. */
   uploadsEnabled: boolean;
 }
 
@@ -43,14 +45,14 @@ export function readAdminEnv(
     throw new Error('STOREFRONT_URL must start with https:// in production.');
   }
 
-  const blobToken = env.BLOB_READ_WRITE_TOKEN?.trim() || undefined;
-  const blobHost = parseBlobHost(env.BLOB_PUBLIC_HOST);
+  const photoStore = readPhotoStore(env);
+  const photoHost = parsePhotoHost(env.PHOTOS_PUBLIC_HOST);
   return {
     databaseUrl,
     storefrontUrl,
     revalidateSecret: env.REVALIDATE_SECRET?.trim() || undefined,
-    blobToken,
-    blobHost,
-    uploadsEnabled: Boolean(blobToken && blobHost),
+    photoStore,
+    photoHost,
+    uploadsEnabled: Boolean(photoStore && photoHost),
   };
 }

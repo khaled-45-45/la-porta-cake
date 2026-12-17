@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { parseBlobHost } from '@la-porta/domain/blob-host';
+import { parsePhotoHost } from '@la-porta/domain/photo-host';
 import { parseSentryDsn, sentryBuildOptions } from '@la-porta/domain/monitoring';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
@@ -16,8 +16,9 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
-// The shop's own Blob store (decision 0017). Without it, no remote photo is optimized.
-const blobHost = parseBlobHost(process.env.BLOB_PUBLIC_HOST);
+// The shop's own photo store (decisions 0017 and 0023). Without it, no remote photo is
+// optimized. Read at build time: a change needs a new deploy.
+const photoHost = parsePhotoHost(process.env.PHOTOS_PUBLIC_HOST);
 
 // Error tracking (decision 0018): off unless NEXT_PUBLIC_SENTRY_DSN is set when building.
 // A malformed DSN stops the build.
@@ -68,17 +69,18 @@ const nextConfig: NextConfig = {
     // local path answers 400 (private review files are outside public/ as well,
     // decision 0010).
     localPatterns: [{ pathname: '/images/**', search: '' }],
-    // Photos uploaded from the dashboard (decision 0017): only the shop's own Blob store
-    // (BLOB_PUBLIC_HOST) and only its photo folders, without query strings. Any other
-    // address, including other Vercel Blob stores, answers 400, so the optimizer cannot be
-    // used to serve someone else's files from this domain. Browsers load the photos
-    // through the optimizer (/_next/image), so the page policy's `img-src 'self'` covers
-    // them. A photo shown without next/image would need the Blob host added to img-src in
+    // Photos uploaded from the dashboard (decisions 0017 and 0023): only the shop's own
+    // photo store (PHOTOS_PUBLIC_HOST, its R2 bucket's domain) and only its photo folders,
+    // without query strings. Any other address answers 400, so the optimizer cannot be
+    // used to serve someone else's files from this domain. On Netlify these patterns
+    // become the Image CDN's allowed remote images. Browsers load the photos through the
+    // optimizer (same origin), so the page policy's `img-src 'self'` covers them. A photo
+    // shown without next/image would need the host added to img-src in
     // src/lib/security/csp.ts.
-    remotePatterns: blobHost
+    remotePatterns: photoHost
       ? (['products', 'designs', 'site'] as const).map((folder) => ({
           protocol: 'https' as const,
-          hostname: blobHost,
+          hostname: photoHost,
           pathname: `/${folder}/**`,
           search: '',
         }))
