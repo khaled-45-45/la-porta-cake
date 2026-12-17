@@ -86,8 +86,6 @@ export function PhotoUpload({
       form.set('slug', slug);
       form.set('file', photo, photo === file ? file.name : 'photo.jpg');
       const result = await uploadPhotoAction(form);
-      // Only the photo itself: the forms add it to the record as it is, and the record's
-      // rules refuse any other field (such as `ok`).
       if (result.ok) onUploaded({ src: result.src, width: result.width, height: result.height });
       else setError(result.error);
       if (input.current) input.current.value = '';
