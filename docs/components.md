@@ -139,7 +139,7 @@ Since Phase 7 (decision 0014), every page response carries a Content Security Po
 
 `next.config.ts` also sends `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin` and a `Permissions-Policy` that turns off camera, microphone, location, payment, USB and topics. HSTS belongs to the HTTPS host. `docs/deployment.md` lists which layer sends what.
 
-The image optimizer serves `/images/**` only, without query strings (`images.localPatterns`). A missing photo under `/images` and `/favicon.ico` (no icon yet) answer a plain-text 404 with `no-store` (`lib/plain-not-found.ts`), and the proxy covers every other path, `/api/…` included.
+The image optimizer serves `/images/**` only, without query strings (`images.localPatterns`). A missing photo under `/images` answers a plain-text 404 with `no-store` (`lib/plain-not-found.ts`), and the proxy covers every other path, `/api/…` included.
 
 The custom-order server action (Phase 6) is accepted only from the site's own pages (Next.js compares `Origin` with `Host`), its request body is limited to 32 KB (`experimental.serverActions.bodySizeLimit`), and it stores and sends nothing.
 

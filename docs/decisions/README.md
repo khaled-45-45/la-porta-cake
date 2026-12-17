@@ -25,3 +25,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0019](0019-redesign-night-first.md) | Redesign: night first, the vitrine by day | Proposed | 2026-12-09 |
 | [0020](0020-free-hosting-on-netlify.md) | Free hosting on Netlify (Vercel Hobby forbids shop sites) | Approved | 2026-12-16 |
 | [0021](0021-search-engines-on-the-shop-domain.md) | Search engines: the shop's own address only | Proposed | 2026-12-17 |
+| [0022](0022-site-icon-from-the-shop-logo.md) | Site icon from the shop's logo | Proposed | 2026-12-17 |

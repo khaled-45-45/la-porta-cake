@@ -89,9 +89,9 @@ Neither contains markup or details from the server.
 
 | Header | Sent by | Responses |
 |---|---|---|
-| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images` and `/favicon.ico`: pages, 404 pages (including unknown `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses. With error tracking on: `connect-src` adds the Sentry project's ingest address, and `report-uri` / `report-to` send violations there |
+| `Content-Security-Policy` with a per-request nonce | `src/proxy.ts` | Every path outside `/_next`, `/images`, the site icons and the web manifest: pages, 404 pages (including unknown `/api/…` and file-like paths), redirects, RSC navigation, Server Action responses. With error tracking on: `connect-src` adds the Sentry project's ingest address, and `report-uri` / `report-to` send violations there |
 | `Reporting-Endpoints` | `src/proxy.ts` | The same responses, only with error tracking on: names the Sentry endpoint for `report-to` |
-| `Content-Security-Policy: default-src 'none'; …` (no scripts) | `next.config.ts` | Built assets (`/_next/static`), public photos (`/images`), `/favicon.ico` and the dashboard's refresh call `/api/revalidate`; a missing photo and the missing icon get a plain-text 404 |
+| `Content-Security-Policy: default-src 'none'; …` (no scripts) | `next.config.ts` | Built assets (`/_next/static`), public photos (`/images`), the site icons (`/favicon.ico`, `/icon.png`, `/apple-icon.png`), the web manifest (`/manifest.webmanifest`, decision 0022), `/robots.txt`, `/sitemap.xml` and the dashboard's refresh call `/api/revalidate`; a missing photo gets a plain-text 404 |
 | `Content-Security-Policy: script-src 'none'; frame-src 'none'; sandbox;` | Next.js image optimizer | `/_next/image` |
 | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` | `next.config.ts` | All of the above |
 | `Strict-Transport-Security` | **The HTTPS host** | All responses, once HTTPS is confirmed |
@@ -103,8 +103,8 @@ Rules for the host:
 - Do not cache page HTML at the CDN. Pages answer `Cache-Control: private, no-cache, no-store` because each nonce is single-use. Built assets are `immutable` and can be cached for a year; optimized images keep Next.js's 4-hour default.
 - A side effect of `no-store` in the browser: some browsers do not keep such pages in their back/forward cache, so going back may load the page from the server again instead of restoring it instantly. With 18–28 ms responses this is a small delay, accepted for the nonce policy (decision 0014).
 - A path with broken percent-encoding (for example `/ar/%E0%A4%A`) is rejected inside Next.js before the proxy and the header config run: it gets a 21-byte `Internal Server Error` in plain text **without** the security headers. Nothing leaks (a route check confirms the body stays generic), but if the host can add `X-Content-Type-Options` and `X-Frame-Options` to every response, enable that.
-- A method other than `GET` or `HEAD` on an existing file (for example `POST /images/products/kitkat-cake.jpg`) gets a generic `Internal Server Error` from Next.js's file server, with the security headers and duplicate `Allow: GET` / `Allow: HEAD` lines. The same happened before Phase 7; nothing leaks (a route check confirms this). Bots sending such requests would set off 5xx alerts, so if the host or CDN can allow only `GET` and `HEAD` for `/images/*`, `/_next/static/*` and `/favicon.ico`, enable that.
-- Missing files answer a short plain-text 404 with `Cache-Control: no-store` (`src/lib/plain-not-found.ts`): photos under `/images` and `/favicon.ico` (the site has no icon yet).
+- A method other than `GET` or `HEAD` on an existing file (for example `POST /images/products/kitkat-cake.jpg`) gets a generic `Internal Server Error` from Next.js's file server, with the security headers and duplicate `Allow: GET` / `Allow: HEAD` lines. The same happened before Phase 7; nothing leaks (a route check confirms this). Bots sending such requests would set off 5xx alerts, so if the host or CDN can allow only `GET` and `HEAD` for `/images/*`, `/_next/static/*` and the site icons, enable that.
+- Missing files answer a short plain-text 404 with `Cache-Control: no-store` (`src/lib/plain-not-found.ts`): photos under `/images`.
 
 ## 6. Logging and monitoring
 

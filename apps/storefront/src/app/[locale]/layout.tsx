@@ -42,6 +42,12 @@ export async function generateMetadata({ params }: LocaleLayoutProps): Promise<M
     // Indexed only on https://laportacake.com, never on the Netlify address, a deploy
     // preview or a local server (decision 0021).
     robots: indexed ? { index: true, follow: true } : { index: false, follow: false },
+    // The picture WhatsApp, Facebook and others show when a link to the shop is shared:
+    // the shop's logo (decision 0022). The tab and home-screen icons are files in app/.
+    openGraph: {
+      siteName: t('siteName'),
+      images: [{ url: '/images/brand/share.jpg', width: 1200, height: 630, alt: t('siteName') }],
+    },
   };
 }
 

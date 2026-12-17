@@ -21,4 +21,4 @@
 
 - A change of domain is a code change (`SITE_ORIGIN`), followed by Search Console on the new address.
 - `pnpm test:routes` checks both sides by sending `Host: laportacake.com` to the local server.
-- Not done yet: Open Graph images and structured data (JSON-LD) from the blueprint (section 9).
+- Not done yet: structured data (JSON-LD) from the blueprint (section 9). A site-wide Open Graph image (the logo) came with decision 0022.
