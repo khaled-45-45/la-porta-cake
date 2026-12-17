@@ -2,11 +2,11 @@ import { useTranslations } from 'next-intl';
 
 import type { SizeOption } from '@/components/catalog';
 import {
-  PRODUCT_CARD_SIZES,
   ProductAvailability,
   ProductCard,
   ProductImage,
   ProductOrder,
+  ProductPhotos,
 } from '@/components/catalog';
 import { InstagramIcon } from '@/components/icons';
 import { Breadcrumbs, CardGrid } from '@/components/shared';
@@ -34,7 +34,6 @@ export function ProductView({ data }: { data: ProductPageData }) {
   const locale = useSiteLocale();
   const { product, category, images, priceJod, leadTime, related, settings } = data;
   const name = product.name[locale];
-  const [mainImage, ...moreImages] = images;
   const variants = product.variants;
   const named = variants.some((v) => v.label !== null);
   // One size without a name ("serves 12", "per kg"): the single price box says it all.
@@ -94,27 +93,22 @@ export function ProductView({ data }: { data: ProductPageData }) {
         />
         <div className="grid grid-cols-1 items-start gap-10 pt-8 pb-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-18">
           <div className="flex flex-col gap-4">
-            <ProductImage
-              image={mainImage}
-              name={name}
-              eager
-              sizes="(min-width: 1024px) 640px, 100vw"
-              className="aspect-[4/4.8] rounded-panel"
-            />
-            {moreImages.length > 0 ? (
-              <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0">
-                {moreImages.map((image) => (
-                  <li key={image.src}>
-                    <ProductImage
-                      image={image}
-                      name={name}
-                      sizes={PRODUCT_CARD_SIZES}
-                      className="aspect-square rounded-card"
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            {/* Several photos: pressing a small one shows it big. One photo, or none yet
+                (the placeholder), needs nothing to press. */}
+            {images.length > 1 ? (
+              <ProductPhotos
+                photos={images.map((image) => ({ src: image.src, alt: image.alt[locale] }))}
+                name={name}
+              />
+            ) : (
+              <ProductImage
+                image={images[0]}
+                name={name}
+                eager
+                sizes="(min-width: 1024px) 640px, 100vw"
+                className="aspect-[4/4.8] rounded-panel"
+              />
+            )}
           </div>
 
           <div className="flex min-w-0 flex-col gap-7">

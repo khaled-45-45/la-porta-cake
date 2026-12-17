@@ -30,6 +30,11 @@ interface DesignCardProps {
  * tags and the "I want one like this" button. The title links to the design's page; the
  * button opens the custom-order form with this design chosen.
  *
+ * The whole card opens the design's page, like a product card, so a tap on the photo works
+ * too (the owner's ask, 2026-12-17). It is one link, not two: the title's link stretches
+ * over the card (its ::after covers the article), and the button sits above that layer.
+ * Keyboard and screen-reader users meet a single stop for the page and one for the button.
+ *
  * Draws nothing for an unpublished design or one whose photo is not public, so a pending
  * image can never reach a page even if a data source passes one by mistake.
  */
@@ -51,7 +56,7 @@ export function DesignCard({
     .map((o) => o.name[locale]);
 
   return (
-    <article data-design={design.slug} className={cn('flex flex-col gap-3', className)}>
+    <article data-design={design.slug} className={cn('relative flex flex-col gap-3', className)}>
       <ArchFrame outlined>
         <div className="relative aspect-[4/5] bg-sand">
           <Image
@@ -71,7 +76,7 @@ export function DesignCard({
         <Heading className="m-0 font-title text-base leading-[1.45] sm:text-[1.0625rem]">
           <Link
             href={routes.design(design.slug)}
-            className="text-ink no-underline hover:underline focus-visible:underline"
+            className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
           >
             {title}
           </Link>
@@ -83,7 +88,8 @@ export function DesignCard({
           size="sm"
           block
           aria-label={t('orderLikeThisLabel', { title })}
-          className="mt-auto"
+          // Above the title link's layer, so it still opens the custom-order form.
+          className="relative z-[1] mt-auto"
         >
           {t('orderLikeThis')}
         </Button>

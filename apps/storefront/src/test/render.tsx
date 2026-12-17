@@ -36,3 +36,14 @@ export function allClassNames(container: HTMLElement): string[] {
     .map((el) => el.getAttribute('class') ?? '')
     .filter(Boolean);
 }
+
+/**
+ * Where a click on a photo goes: the link around it, or, on a card whose title link
+ * stretches over the whole card (DesignCard), that link. Null when the photo opens nothing.
+ */
+export function photoLinkHref(img: Element): string | null {
+  const around = img.closest('a');
+  if (around) return around.getAttribute('href');
+  const stretched = img.closest('article')?.querySelector('a[class~="after:inset-0"]');
+  return stretched?.getAttribute('href') ?? null;
+}

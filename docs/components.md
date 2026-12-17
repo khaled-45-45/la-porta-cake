@@ -47,6 +47,7 @@ Rules that apply to all of them:
 |---|---|
 | `ProductCard` | Photo (or placeholder) in the outlined arch, standing on a shelf with its availability at its foot, then a price card with the name and price; links to the product page. The link is named by the product name, with availability and price as its description. Draws nothing for an inactive product |
 | `ProductImage` | Photo in a fixed-ratio frame via `next/image`, or the placeholder |
+| `ProductPhotos` | Client: a product page's photos when there are several. The big photo, and a small copy of each below it as a button (`aria-pressed`) that shows it big. Receives only the approved photos' address and text |
 | `ProductPrice` | A card's prices (`cardPrices` in `lib/catalog.ts`): the default size, or else every priced size on its own line, so a cake in two sizes shows both; or "Price on request" |
 | `ProductAvailability` | Badge, optionally with what it means |
 | `AvailabilityLegend` | All states and their meaning |
@@ -59,7 +60,7 @@ Rules that apply to all of them:
 
 | Component | Purpose |
 |---|---|
-| `DesignCard` | Photo in the outlined arch, decoration type, title (linking to the design's page), occasion tags, "I want one like this" (the custom-order form with this design). Draws nothing for unpublished designs or non-public photos |
+| `DesignCard` | Photo in the outlined arch, decoration type, title (linking to the design's page), occasion tags, "I want one like this" (the custom-order form with this design). The title's link stretches over the whole card (a tap on the photo opens the design too), and the button sits above it, so there are still only two keyboard stops. Draws nothing for unpublished designs or non-public photos |
 | `OccasionTags` | Occasion and "Mini" tags |
 | `DesignGallery` | Client: decoration and occasion filters, "Mini cakes only", live count, empty state. The filter bar is sticky from 640px only |
 | `WorkGallery` | Server entry point: keeps public designs, renders the cards, hands them to `DesignGallery` |
@@ -68,7 +69,7 @@ Rules that apply to all of them:
 
 | Component | Purpose |
 |---|---|
-| `ChosenDesign` | Server: the chosen gallery design beside the form (photo, title, decoration, "choose another", "no design"). Rendered by the page and handed to the form, which hides it if the design is no longer published |
+| `ChosenDesign` | Server: the chosen gallery design beside the form (photo, title, decoration, "choose another", "no design"). Photo and title both open the design's page; the photo's link is out of the tab order and hidden from screen readers, since the title is the same link. Rendered by the page and handed to the form, which hides it if the design is no longer published |
 | `CustomOrderForm` | Client: the inquiry form. Controlled fields with visible labels, hints and character counts tied to each control; posts to the server action (works without JavaScript); shows a focused error summary with links to the fields, or the prepared message as text with "Open WhatsApp". Says the message is not sent yet and that the shop confirms in the chat |
 
 ## Filters (`components/filters`) and shared (`components/shared`)
@@ -105,10 +106,10 @@ Each route is a thin server component: it loads data through a loader in `lib/st
 
 | Route | View | Contents |
 |---|---|---|
-| `/ar`, `/en` | `HomeView` | Hero (prototype cakes), four ready flavour cakes, shop-window band, four published designs, sugar paste or printed photo, category doors, visit details |
+| `/ar`, `/en` | `HomeView` | Hero (prototype cakes), four ready flavour cakes, shop-window band, four published designs, sugar paste or printed photo, category doors, visit details. Every photo opens a page: its product, design or section, and the shop-window photo opens our work |
 | `/[locale]/shop` | `ShopView` | Every public product with search, section chips and "Ready only". No availability legend (removed 2026-12-04; it stays on the FAQ page). Cards show no category line |
 | `/[locale]/shop/[category]` | `CategoryView` | Breadcrumbs, description, WhatsApp question, section links; `flavour-wall` categories use the searchable grid, `menu-list` categories the availability menu |
-| `/[locale]/products/[slug]` | `ProductView` | Breadcrumbs, photo or placeholder, category, availability, description, lead time (made-to-order items), one price box (no size, or a single size given by its servings or unit) or a size choice (`ProductOrder`: several sizes as radio options, unnamed sizes listed by the people they serve; the chosen size and its price are added to the WhatsApp message), price or "Price on request", WhatsApp and Instagram, a WhatsApp bar fixed to the bottom of small screens while the order button is out of view, related products |
+| `/[locale]/products/[slug]` | `ProductView` | Breadcrumbs, photo or placeholder (several photos: `ProductPhotos`), category, availability, description, lead time (made-to-order items), one price box (no size, or a single size given by its servings or unit) or a size choice (`ProductOrder`: several sizes as radio options, unnamed sizes listed by the people they serve; the chosen size and its price are added to the WhatsApp message), price or "Price on request", WhatsApp and Instagram, a WhatsApp bar fixed to the bottom of small screens while the order button is out of view, related products |
 | `/[locale]/our-work` | `GalleryView` | Phase 6. Breadcrumbs, the three kinds of decoration, every published design with decoration, occasion and "Mini" filters, empty state, custom-order band |
 | `/[locale]/our-work/[slug]` | `DesignView` | Phase 6. Breadcrumbs, photo, title, decoration type, occasions, "I want one like this", up to four related designs (same decoration first, then a shared occasion). Built ahead for published designs only |
 | `/[locale]/custom-order` | `CustomOrderView` | Phase 6. Rendered per request. What happens (a WhatsApp message, no payment), the chosen design from `?design=` (re-checked as published), the inquiry form (decision 0013) |

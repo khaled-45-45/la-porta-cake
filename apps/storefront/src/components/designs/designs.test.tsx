@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 
 import { birthday, design, graduation, image } from '@/test/fixtures';
 import { setPathname } from '@/test/mock-navigation';
-import { allClassNames, PHYSICAL_DIRECTION_CLASS, renderWithLocale } from '@/test/render';
+import {
+  allClassNames,
+  PHYSICAL_DIRECTION_CLASS,
+  photoLinkHref,
+  renderWithLocale,
+} from '@/test/render';
 
 import { DesignCard, OccasionTags, WorkGallery } from './index';
 
@@ -29,6 +34,22 @@ describe('DesignCard', () => {
       'href',
       '/current/our-work/rose-cake',
     );
+  });
+
+  it('opens the design page from the photo too, with one link for it (the owner, 2026-12-17)', () => {
+    renderWithLocale(<DesignCard design={design()} occasions={occasions} />, 'en');
+    const card = screen.getByRole('article');
+    // The card's link covers it, and the photo with it.
+    expect(card).toHaveClass('relative');
+    expect(photoLinkHref(within(card).getByRole('img'))).toBe('/current/our-work/rose-cake');
+    // Still two stops for the keyboard: the design's page and "I want one like this", which
+    // sits above the covering link.
+    const links = within(card).getAllByRole('link');
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/current/our-work/rose-cake',
+      '/current/custom-order?design=rose-cake',
+    ]);
+    expect(links[1]).toHaveClass('relative', 'z-[1]');
   });
 
   it('adds the "Mini" tag to mini cakes', () => {
