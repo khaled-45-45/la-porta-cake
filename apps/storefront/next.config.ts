@@ -29,9 +29,9 @@ const sentryDsn = parseSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
  *
  * The Content-Security-Policy is not in this list: pages get a per-request policy with a
  * nonce from `src/proxy.ts`. Responses the proxy does not see (built assets, public
- * photos, /favicon.ico, /api/revalidate) get the no-script file policy below; the image
- * optimizer sends its own sandbox policy. So every page, redirect and file response
- * carries exactly one policy. Only two kinds of plain-text error carry none: the image optimizer's error
+ * photos, /favicon.ico, /robots.txt, /sitemap.xml, /api/revalidate) get the no-script
+ * file policy below; the image optimizer sends its own sandbox policy. So every page,
+ * redirect and file response carries exactly one policy. Only two kinds of plain-text error carry none: the image optimizer's error
  * answers (they keep these headers) and a path with broken percent-encoding, which
  * Next.js rejects before any of this runs (docs/deployment.md, section 5).
  *
@@ -97,6 +97,9 @@ const nextConfig: NextConfig = {
       { source: '/_next/static/:path*', headers: fileHeaders },
       { source: '/images/:path*', headers: fileHeaders },
       { source: '/favicon.ico', headers: fileHeaders },
+      // Answered outside the proxy for crawlers (decision 0021).
+      { source: '/robots.txt', headers: fileHeaders },
+      { source: '/sitemap.xml', headers: fileHeaders },
       // The dashboard's refresh call (decision 0017) answers JSON, outside the proxy.
       { source: '/api/revalidate', headers: fileHeaders },
     ];

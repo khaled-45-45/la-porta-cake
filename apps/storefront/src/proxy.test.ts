@@ -92,6 +92,9 @@ describe('proxy', () => {
       '/api/x',
       '/api/revalidate/x',
       '/api/revalidates',
+      '/ar/robots.txt',
+      '/robots.txt.bak',
+      '/sitemap.xml/x',
     ]) {
       expect(matcher.test(path), path).toBe(true);
     }
@@ -102,6 +105,9 @@ describe('proxy', () => {
       '/favicon.ico',
       // The dashboard's refresh call must not get a locale prefix (decision 0017).
       '/api/revalidate',
+      // Crawlers read these at the root (decision 0021).
+      '/robots.txt',
+      '/sitemap.xml',
     ]) {
       expect(matcher.test(path), path).toBe(false);
     }

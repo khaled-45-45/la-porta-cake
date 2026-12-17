@@ -1,6 +1,6 @@
 # Deployment readiness
 
-Status (Phase 7, 2026-11-26): the storefront builds and runs as a production server locally and passes every check below. **It is not deployed.** No host, domain or DNS has been chosen or configured; those are the owner's decisions and are listed as blockers at the end. Hosting follows decision 0008 (local first, ready for Vercel or any Node.js host).
+Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
 
 ## 1. What the site needs to run
 
@@ -34,7 +34,7 @@ Two Netlify sites from the same GitHub repository, one per app, on the free plan
 | Site | Package directory | Variables (section 3) |
 |---|---|---|
 | Storefront | `apps/storefront` | `DATA_SOURCE=db`, `DATABASE_URL`, `REVALIDATE_SECRET` |
-| Dashboard | `apps/admin` | `DATABASE_URL`, `REVALIDATE_SECRET` (same value), `STOREFRONT_URL` |
+| Dashboard | `apps/admin` | `DATABASE_URL`, `REVALIDATE_SECRET` (same value), `STOREFRONT_URL=https://laportacake.com` |
 
 - Leave the **base directory** empty (the repository root: pnpm installs the whole workspace there) and set the **package directory** per site. Each app's `netlify.toml` holds its build command, publish folder and Node.js 26; Netlify installs pnpm 12.23.0 through Corepack from `packageManager` in the root `package.json`.
 - **Credits.** The free plan has 300 credits a month and pauses every site until the next month when they run out (checked 2026-12-16: a production deploy costs 15, 1 GB of traffic 20, 10,000 requests 2, deploy previews nothing). So each app builds only when its own folder, `packages/` or the dependencies changed (`scripts/netlify-ignore.sh`): merge in batches, not one small pull request at a time. Watch the usage page after launch.
@@ -45,6 +45,8 @@ Two Netlify sites from the same GitHub repository, one per app, on the free plan
 - **Starting from the local database instead:** with the local database running (`pnpm db:dev`), `$env:TARGET_DATABASE_URL = "…"; pnpm db:copy` migrates the new database and copies the content, dashboard accounts (passwords, two-step keys, recovery codes) and audit log into it in one transaction. It refuses a target that already holds data or a source with missing migrations. Sign-in sessions are not copied.
 - **Forgotten dashboard password:** with the database address set for that shell, `pnpm db:reset-password -- --email you@example.com` asks for a new password twice (typed, never an argument) and signs the account out everywhere. Two-step sign-in stays on; a lost phone is `pnpm db:reset-two-step`.
 - The dashboard's per-address sign-in limit reads Netlify's `x-nf-client-connection-ip` first (`apps/admin/src/lib/client-address.ts`).
+- **After changing a variable**, deploy that site again so its functions read the new value. A plain "Trigger deploy" of an unchanged commit is skipped by `scripts/netlify-ignore.sh`; use the live deploy's menu > **Retry without cache with latest branch commit**, which always builds (15 credits).
+- **Domain** (2026-12-17): at Cloudflare, `CNAME @` and `CNAME www` → `laportacake.netlify.app`, `CNAME admin` → `laportacake-admin.netlify.app`, all DNS only (grey cloud), so Netlify issues and renews the certificates. `laportacake.com` is the storefront's primary domain; Netlify redirects `www` and `http://` to it.
 
 ## 3. Environment variables
 
@@ -71,7 +73,8 @@ No variable is required for the storefront alone (the dashboard needs the databa
 - DNS records follow the chosen host's instructions (A/AAAA or CNAME).
 - Once HTTPS works on the final domain, enable **HSTS at the host**: `Strict-Transport-Security: max-age=63072000; includeSubDomains`. Start with a short `max-age` (for example one day) and raise it after a week without problems. Add `preload` only as a separate, deliberate decision; it is hard to undo.
 - The app does not send HSTS itself (a route check confirms this), so it cannot lock a non-HTTPS environment.
-- Pages are marked `noindex` until launch (`[locale]/layout.tsx`); removing that is part of the launch SEO work.
+- **On Netlify (checked 2026-12-17):** the canonical host is `laportacake.com` (no `www`). `http://` answers 301 to `https://`, `www` answers 301 to the bare domain, and the certificates are valid on `laportacake.com`, `www` and `admin`. Netlify sends `Strict-Transport-Security: max-age=31536000` on its own for HTTPS responses, without `includeSubDomains` or `preload`; nothing needs to be added. Keep `preload` out unless decided separately.
+- **Search engines (decision 0021):** pages are indexed only on https://laportacake.com, with canonical links there; any other address (the Netlify address, deploy previews, a local server) answers `noindex` and a `/robots.txt` that disallows everything. `/sitemap.xml` lists every public page in both languages. After launch, add the domain to Google Search Console and submit `https://laportacake.com/sitemap.xml`.
 
 ## 5. Security headers: who sends what
 
@@ -141,9 +144,9 @@ Setup, once, by the owner:
 
 ## 9. Pre-launch checklist
 
-- [ ] Host chosen; Node.js 26 and pnpm 12.23.0 available there
-- [ ] Domain chosen; DNS records created; HTTPS working; `http://` redirects to `https://`
-- [ ] HSTS enabled at the host (short `max-age` first)
+- [x] Host chosen; Node.js 26 and pnpm 12.23.0 available there (Netlify, decision 0020)
+- [x] Domain chosen; DNS records created; HTTPS working; `http://` redirects to `https://` (2026-12-17)
+- [x] HSTS enabled at the host (Netlify sends one year on its own, 2026-12-17)
 - [ ] No extra CSP or `X-Frame-Options` added by the host or CDN; HTML not cached
 - [ ] `private-assets/` not uploaded; backed up separately
 - [ ] `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` set if more than one instance runs
@@ -153,12 +156,10 @@ Setup, once, by the owner:
 - [ ] Sentry: two projects, IP addresses not stored, `NEXT_PUBLIC_SENTRY_DSN` set for each app before its build, an alert rule, and one test error seen (section 6)
 - [ ] Neon plan and restore window chosen, and one restore practised (section 7)
 - [ ] GitHub Actions green on the release commit
-- [ ] Business details confirmed (prices for the 7 products still without one, and servings for the caramel cake, which the owner enters in the dashboard; Phase 6 questions) and `noindex` removed at launch. The Messenger link, the FAQ answers and the About intro are editable in the dashboard and no longer block launch (2026-12-06)
+- [ ] Business details confirmed (prices for the 7 products still without one, and servings for the caramel cake, which the owner enters in the dashboard; Phase 6 questions). `noindex` was replaced by indexing on the shop's own address (decision 0021, 2026-12-17). The Messenger link, the FAQ answers and the About intro are editable in the dashboard and no longer block launch (2026-12-06)
 
 ## Blockers (need the owner)
 
-- Hosting provider, domain name and DNS access.
-- Confirmation that the final domain is HTTPS-only, before HSTS is turned on.
 - Error tracking: the code is ready (Sentry, decision 0018), off until the owner creates the Sentry projects and sets `NEXT_PUBLIC_SENTRY_DSN` (section 6). CSP violation reports go to the same project.
 - Database backups: the Neon plan and its restore window (section 7).
 - Open business content: prices and sizes for the 7 products still without a price, and the caramel cake's servings (content-gaps, section 7), and the custom-order questions from Phase 6 (decision 0013). Since 2026-12-06 the owner enters prices in the dashboard; the Messenger link stays hidden until it is added there, the FAQ answers the owner had not given send customers to WhatsApp, and the About intro can be rewritten in the dashboard settings.

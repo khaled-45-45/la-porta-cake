@@ -6,6 +6,8 @@ import { isLocale } from '@la-porta/domain/locale';
 
 import { ProductView } from '@/components/pages';
 import { getRepositories } from '@/lib/data';
+import { routes } from '@/lib/routes';
+import { pageAlternates } from '@/lib/seo';
 import { loadProductPage, productSlugs } from '@/lib/storefront';
 
 interface PageProps {
@@ -28,7 +30,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const data = await loadProductPage(getRepositories(), slug);
   if (!data || !isLocale(locale)) return {};
   const meta = await getTranslations({ locale, namespace: 'Metadata' });
-  return { title: meta('pageTitle', { page: data.product.name[locale], site: meta('siteName') }) };
+  return {
+    title: meta('pageTitle', { page: data.product.name[locale], site: meta('siteName') }),
+    alternates: pageAlternates(locale, routes.product(data.product.slug)),
+  };
 }
 
 /** A product: /ar/products/[slug] and /en/products/[slug]. */
