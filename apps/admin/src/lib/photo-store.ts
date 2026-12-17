@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 import { AwsClient } from 'aws4fetch';
 
+import type { PhotoBucket } from './cloudflare';
 import type { PhotoStore } from './photo-settings';
 
 /** Uploaded names never repeat (random suffix), so browsers and Cloudflare keep them a year. */
@@ -49,4 +50,20 @@ export async function putPhoto(
     const code = /<Code>([^<]{1,80})<\/Code>/.exec(detail)?.[1] ?? 'no code';
     throw new Error(`R2 refused the photo: ${response.status} ${code}`);
   }
+}
+
+/**
+ * The same, on Cloudflare (decision 0024): through the Worker's binding to the bucket, so
+ * no access key is needed. R2 checks the photo's SHA-256 here too.
+ */
+export async function putPhotoInBucket(
+  bucket: PhotoBucket,
+  key: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  contentType: string,
+): Promise<void> {
+  await bucket.put(key, bytes, {
+    httpMetadata: { contentType, cacheControl: CACHE_CONTROL },
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  });
 }

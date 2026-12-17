@@ -1,6 +1,6 @@
 # Deployment readiness
 
-Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
+Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The dashboard is being moved to Cloudflare Workers (decision 0024). The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
 
 ## 1. What the site needs to run
 
@@ -44,9 +44,22 @@ Two Netlify sites from the same GitHub repository, one per app, on the free plan
 - **Database scripts:** run `pnpm db:migrate`, then `pnpm db:seed`, then `pnpm db:create-owner` from a computer with the repository, with the Neon address set only for that shell (PowerShell: `$env:DATABASE_URL = "…"`). An address already in the environment wins over `.env.local`, so the local development settings stay untouched. Run `pnpm db:migrate` again before deploying any change that adds a migration.
 - **Starting from the local database instead:** with the local database running (`pnpm db:dev`), `$env:TARGET_DATABASE_URL = "…"; pnpm db:copy` migrates the new database and copies the content, dashboard accounts (passwords, two-step keys, recovery codes) and audit log into it in one transaction. It refuses a target that already holds data or a source with missing migrations. Sign-in sessions are not copied.
 - **Forgotten dashboard password:** with the database address set for that shell, `pnpm db:reset-password -- --email you@example.com` asks for a new password twice (typed, never an argument) and signs the account out everywhere. Two-step sign-in stays on; a lost phone is `pnpm db:reset-two-step`.
-- The dashboard's per-address sign-in limit reads Netlify's `x-nf-client-connection-ip` first (`apps/admin/src/lib/client-address.ts`).
+- The dashboard's per-address sign-in limit reads Netlify's `x-nf-client-connection-ip` first, and only `cf-connecting-ip` on Cloudflare (`apps/admin/src/lib/client-address.ts`).
 - **After changing a variable**, deploy that site again so its functions read the new value. A plain "Trigger deploy" of an unchanged commit is skipped by `scripts/netlify-ignore.sh`; use the live deploy's menu > **Retry without cache with latest branch commit**, which always builds (15 credits).
 - **Domain** (2026-12-17): at Cloudflare, `CNAME @` and `CNAME www` → `laportacake.netlify.app`, `CNAME admin` → `laportacake-admin.netlify.app`, all DNS only (grey cloud), so Netlify issues and renews the certificates. `laportacake.com` is the storefront's primary domain; Netlify redirects `www` and `http://` to it.
+
+### The dashboard on Cloudflare Workers (decision 0024)
+
+Being moved from Netlify (2026-12-17): first a trial on a test address, then `admin.laportacake.com`. The storefront stays on Netlify.
+
+- **Build:** Workers Builds, connected to the GitHub repository. Root directory `apps/admin`. Build variables `NODE_VERSION=26` and `SKIP_DEPENDENCY_INSTALL=true`. Build command `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @la-porta/admin build:cloudflare`. Deploy command `pnpm deploy:cloudflare`. Build watch paths: `apps/admin/*`, `packages/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`. Builds for non-production branches **off** (they would reach the production database).
+- **Database:** a Hyperdrive configuration (Storage & databases > Hyperdrive) with Neon's **direct** connection string (not the `-pooler` one; Hyperdrive pools itself) and **caching off**. Its id goes in `wrangler.jsonc` (`hyperdrive[0].id`); the id is not secret, the connection string is, and stays in Hyperdrive. `DATABASE_URL` is not set on the Worker.
+- **Photos:** the `PHOTOS` binding to the bucket `laporta-photos` in `wrangler.jsonc`. No `R2_*` settings on the Worker. Once Netlify's dashboard is gone, delete the R2 API token "laporta-dashboard-uploads".
+- **Variables:** `STOREFRONT_URL` and `PHOTOS_PUBLIC_HOST` are in `wrangler.jsonc`. `REVALIDATE_SECRET` is a **secret** (Worker > Settings > Variables and Secrets), the same value as the storefront's.
+- **Access:** Zero Trust > Access > Applications > self-hosted, for the dashboard's hostnames (the test address and `admin.laportacake.com`), policy Allow for the owner's and staff e-mail addresses, login with the one-time code. Create it **before** connecting a hostname to the Worker. The Worker has no workers.dev or preview address, so nothing reaches it around Access.
+- **Domain:** Worker > Settings > Domains & Routes > Custom domain. For `admin.laportacake.com`, first delete the `CNAME admin` record that points to Netlify.
+- **Watch after the switch:** Worker > Metrics: CPU time per request and errors. Error 1102 means the free plan's 10 ms CPU limit was hit too often (decision 0024).
+- **Locally, in the Workers runtime:** with the local database running, `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://postgres:local@127.0.0.1:5433/postgres pnpm --filter @la-porta/admin preview:cloudflare` builds and serves it on http://localhost:3301 (the address needs a password, any one does for the local database). `pnpm dev:admin` stays the normal way to work on it.
 
 ## 3. Environment variables
 

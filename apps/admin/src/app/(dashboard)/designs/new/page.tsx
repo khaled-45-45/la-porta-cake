@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { DesignForm } from '@/components/DesignForm';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
+import { photoUploads } from '@/lib/photo-uploads';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'تصميم جديد' };
@@ -19,7 +20,7 @@ export default async function NewDesignPage() {
         design={null}
         occasions={occasions.map((o) => ({ id: o.id, name: o.name.ar }))}
         nextSort={Math.max(-1, ...designs.map((d) => d.sort)) + 1}
-        uploadsEnabled={env.uploadsEnabled}
+        uploadsEnabled={photoUploads() !== undefined}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

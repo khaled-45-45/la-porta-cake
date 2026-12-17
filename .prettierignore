@@ -8,6 +8,9 @@ playwright-report
 test-results
 pnpm-lock.yaml
 next-env.d.ts
+# The dashboard's Cloudflare Workers build (OpenNext) and Wrangler's local state.
+.open-next
+.wrangler
 
 # Editor and tool settings, not project code.
 .claude

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { ProductForm } from '@/components/ProductForm';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
+import { photoUploads } from '@/lib/photo-uploads';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'منتج جديد' };
@@ -21,7 +22,7 @@ export default async function NewProductPage() {
         nextSort={Math.max(-1, ...products.map((p) => p.sort)) + 1}
         canEditPrices={can(user.role, 'catalog.prices')}
         canDelete={false}
-        uploadsEnabled={env.uploadsEnabled}
+        uploadsEnabled={photoUploads() !== undefined}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

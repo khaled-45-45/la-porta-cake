@@ -35,5 +35,14 @@ export default defineConfig([
       ],
     },
   },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts']),
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'build/**',
+    'coverage/**',
+    'next-env.d.ts',
+    // The Cloudflare Workers build (OpenNext) and Wrangler's local state.
+    '.open-next/**',
+    '.wrangler/**',
+  ]),
 ]);
