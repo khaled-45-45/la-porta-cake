@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <!-- The tab icon: the logo's pink ring on black with "LP" in slab capitals. Every edge
-       sits on a whole unit of the 16-unit grid, so it stays sharp at 16, 32 and 48 px. -->
+  <!-- The tab icon: the logo's cake drawn simply (pink mousse, dark berries dusted with
+       sugar, white plate) on the logo's black disc with its pink ring. The cake's edges
+       sit on whole units of the 16-unit grid, so it stays sharp at 16, 32 and 48 px. -->
   <circle cx="8" cy="8" r="8" fill="#CB7B7D"/>
   <circle cx="8" cy="8" r="7" fill="#000"/>
-  <path fill="#F4F0EF" d="M4 4H5V12H4ZM3 4H6V5H3ZM3 11H8V12H3ZM7 9H8V11H7ZM10 4H11V12H10ZM9 4H10V5H9ZM9 11H12V12H9ZM11 4H11.5A2.5 2.5 0 0 1 11.5 9H11V8H11.5A1.5 1.5 0 0 0 11.5 5H11Z"/>
+  <rect x="3" y="11" width="10" height="1" rx="0.5" fill="#F1E6E8"/>
+  <rect x="4" y="7" width="8" height="4" fill="#C97A8E"/>
+  <g fill="#83405F">
+    <circle cx="5.6" cy="6.5" r="1.5"/>
+    <circle cx="10.4" cy="6.5" r="1.5"/>
+    <circle cx="8" cy="5.7" r="1.6"/>
+  </g>
+  <g fill="#F0E2E8">
+    <circle cx="5.08" cy="5.93" r="0.54"/>
+    <circle cx="9.88" cy="5.93" r="0.54"/>
+    <circle cx="7.44" cy="5.09" r="0.58"/>
+  </g>
 </svg>
