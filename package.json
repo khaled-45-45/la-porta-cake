@@ -27,7 +27,8 @@
     "db:seed": "pnpm --filter @la-porta/db db:seed",
     "db:create-owner": "pnpm --filter @la-porta/db db:create-owner",
     "db:reset-two-step": "pnpm --filter @la-porta/db db:reset-two-step",
-    "db:copy": "pnpm --filter @la-porta/db db:copy"
+    "db:copy": "pnpm --filter @la-porta/db db:copy",
+    "db:reset-password": "pnpm --filter @la-porta/db db:reset-password"
   },
   "devDependencies": {
     "@la-porta/config": "workspace:*",

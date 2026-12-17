@@ -447,4 +447,29 @@ describe('audit log of accounts', () => {
     await updateUser(db, boss, member.id, { isActive: false });
     expect(await lastAudit(member.email)).toMatchObject({ detail: 'deactivated' });
   });
+
+  it('sets a forgotten password from the command line, keeping two-step sign-in', async () => {
+    const at = new Date('2026-12-16T10:00:00Z');
+    const owner = await createUser(db, null, {
+      email: 'forgot@example.test',
+      name: 'Forgot',
+      role: 'owner',
+      password: 'forgotten-password-1',
+    });
+    const key = await startTwoStepSetup(db, owner);
+    await confirmTwoStepSetup(db, owner, codeAt(key, at), undefined, at);
+
+    await updateUser(db, null, owner.id, { password: 'new-password-123' });
+    expect(await lastAudit(owner.email)).toMatchObject({
+      userId: null,
+      detail: 'password, command-line',
+    });
+    expect(
+      await signIn(db, { email: owner.email, password: 'forgotten-password-1' }, at),
+    ).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(
+      await signIn(db, { email: owner.email, password: 'new-password-123' }, at),
+    ).toMatchObject({ ok: false, reason: 'code' });
+    await expect(updateUser(db, null, owner.id, { password: 'short' })).rejects.toThrow();
+  });
 });

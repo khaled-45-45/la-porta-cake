@@ -609,14 +609,18 @@ export async function listUsers(db: Database, actor: Actor) {
     .orderBy(asc(users.createdAt));
 }
 
+/**
+ * Changes an account. `actor` is null only from the command line (`pnpm db:reset-password`),
+ * for an owner who forgot their password: only someone who controls the database can do that.
+ */
 export async function updateUser(
   db: Database,
-  actor: Actor,
+  actor: Actor | null,
   userId: string,
   changes: { role?: Role; isActive?: boolean; password?: string },
 ): Promise<void> {
-  requirePermission(actor, 'users.manage');
-  if (userId === actor.id && (changes.role === 'staff' || changes.isActive === false)) {
+  if (actor) requirePermission(actor, 'users.manage');
+  if (userId === actor?.id && (changes.role === 'staff' || changes.isActive === false)) {
     // Keeps at least the acting owner able to manage the shop.
     throw new Error('You cannot remove your own owner access.');
   }
@@ -645,6 +649,9 @@ export async function updateUser(
     // A changed role, password or deactivation signs the account out everywhere.
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(signInChallenges).where(eq(signInChallenges.userId, userId));
-    await audit(tx, actor.id, 'update', user.email, details);
+    await audit(tx, actor?.id ?? null, 'update', user.email, [
+      ...details,
+      ...(actor ? [] : ['command-line']),
+    ]);
   });
 }

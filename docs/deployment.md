@@ -43,6 +43,7 @@ Two Netlify sites from the same GitHub repository, one per app, on the free plan
 - **Photo uploads** from the dashboard stay off on Netlify for now (`BLOB_*` unset): the photos in `public/images` are served as before. Choosing a free photo store is a follow-up.
 - **Database scripts:** run `pnpm db:migrate`, then `pnpm db:seed`, then `pnpm db:create-owner` from a computer with the repository, with the Neon address set only for that shell (PowerShell: `$env:DATABASE_URL = "…"`). An address already in the environment wins over `.env.local`, so the local development settings stay untouched. Run `pnpm db:migrate` again before deploying any change that adds a migration.
 - **Starting from the local database instead:** with the local database running (`pnpm db:dev`), `$env:TARGET_DATABASE_URL = "…"; pnpm db:copy` migrates the new database and copies the content, dashboard accounts (passwords, two-step keys, recovery codes) and audit log into it in one transaction. It refuses a target that already holds data or a source with missing migrations. Sign-in sessions are not copied.
+- **Forgotten dashboard password:** with the database address set for that shell, `pnpm db:reset-password -- --email you@example.com` asks for a new password twice (typed, never an argument) and signs the account out everywhere. Two-step sign-in stays on; a lost phone is `pnpm db:reset-two-step`.
 - The dashboard's per-address sign-in limit reads Netlify's `x-nf-client-connection-ip` first (`apps/admin/src/lib/client-address.ts`).
 
 ## 3. Environment variables
