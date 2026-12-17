@@ -20,7 +20,7 @@
   // dashboard reads what it has just written and checks sessions on every request.
   // Locally, `pnpm preview:cloudflare` reads the address from
   // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID_PENDING" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "d74747fdc44d40fbb5150d7034829183" }],
 
   // Photo uploads (decision 0023) write to the bucket through this binding: no access key.
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "laporta-photos" }],
