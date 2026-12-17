@@ -46,7 +46,7 @@ pnpm dev:admin                 # dashboard:  http://localhost:3300
 Owners set up two-step sign-in (an authenticator app such as Google Authenticator) at their first sign-in, before they can change anything. An owner who lost both the phone and the recovery codes: `pnpm db:reset-two-step -- --email you@example.com`, then set it up again.
 
 Changing the database: edit `packages/db/src/schema.ts`, run `pnpm db:generate`, then `pnpm db:migrate`.
-For production you need a Neon database, a Vercel Blob store for photos (`BLOB_READ_WRITE_TOKEN` and `BLOB_PUBLIC_HOST`), an https `STOREFRONT_URL` and a shared `REVALIDATE_SECRET` (decision 0017, docs/deployment.md).
+For production you need a Neon database, a Cloudflare R2 bucket for uploaded photos (`R2_*` and `PHOTOS_PUBLIC_HOST`, decision 0023), an https `STOREFRONT_URL` and a shared `REVALIDATE_SECRET` (decision 0017, docs/deployment.md).
 Error tracking (Sentry) is optional and off until `NEXT_PUBLIC_SENTRY_DSN` is set for the build (decision 0018, docs/deployment.md section 6).
 
 ## Requirements

@@ -11,7 +11,7 @@ export default defineConfig([
   {
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
-      // Photos come from two hosts (the storefront and the Blob store) and are small
+      // Photos come from two hosts (the storefront and the photo store) and are small
       // previews in a signed-in tool; Next's image optimizer adds nothing here.
       '@next/next/no-img-element': 'off',
     },

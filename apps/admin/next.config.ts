@@ -2,8 +2,11 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { parseSentryDsn, sentryBuildOptions } from '@la-porta/domain/monitoring';
+import { parsePhotoHost } from '@la-porta/domain/photo-host';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
+
+import { readPhotoStore } from './src/lib/photo-settings';
 
 // Same settings file as the storefront: .env.local at the repository root.
 const rootEnv = fileURLToPath(new URL('../../.env.local', import.meta.url));
@@ -12,6 +15,11 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 // Error tracking (decision 0018): off unless NEXT_PUBLIC_SENTRY_DSN is set when building.
 // A malformed DSN stops the build.
 const sentryDsn = parseSentryDsn(process.env.NEXT_PUBLIC_SENTRY_DSN);
+
+// Photo uploads (decision 0023): a wrong or half-set R2 or PHOTOS_PUBLIC_HOST setting stops
+// the build, so the dashboard already live keeps running instead of failing to start.
+readPhotoStore(process.env);
+parsePhotoHost(process.env.PHOTOS_PUBLIC_HOST);
 
 const securityHeaders = [
   {

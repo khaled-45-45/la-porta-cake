@@ -30,8 +30,7 @@ import {
   verifySignInCode,
   type Mode,
 } from '@la-porta/db';
-import { isOnBlobHost, slugSchema, UPLOADED_IMAGE_PATTERN } from '@la-porta/domain';
-import { del, put } from '@vercel/blob';
+import { isOnPhotoHost, slugSchema, UPLOADED_IMAGE_PATTERN } from '@la-porta/domain';
 import { revalidatePath } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -42,6 +41,7 @@ import { clientAddress } from '@/lib/client-address';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
 import { readImageInfo } from '@/lib/image-info';
+import { putPhoto } from '@/lib/photo-store';
 import { foreignPhotos } from '@/lib/photos';
 import { runAction, UserFacingError } from '@/lib/run-action';
 import {
@@ -196,7 +196,7 @@ export async function resetUserTwoStepAction(id: unknown): Promise<ActionResult>
 
 /** Photos must be the shop's own (see lib/photos.ts). */
 function checkPhotos(input: unknown) {
-  const foreign = foreignPhotos(input, readAdminEnv().blobHost);
+  const foreign = foreignPhotos(input, readAdminEnv().photoHost);
   if (foreign.length > 0) {
     throw new UserFacingError(
       `في صورة مش من مخزن صور المحل، فما انحفظ. ارفعها من جديد من هون: ${foreign.join('، ')}`,
@@ -299,7 +299,7 @@ export type UploadResult =
   { ok: true; src: string; width: number; height: number } | { ok: false; error: string };
 
 /**
- * Stores a photo in the shop's Vercel Blob store and returns its public address.
+ * Stores a photo in the shop's photo store (R2, decision 0023) and returns its public address.
  * The photo becomes part of the site only when the record that uses it is saved.
  *
  * Nothing the browser says about the file is trusted: the format and the size come from
@@ -332,42 +332,29 @@ export async function uploadPhotoAction(form: FormData): Promise<UploadResult> {
     return { ok: false, error: 'الصورة كبيرة كثير. لازم تكون 10,000 بكسل أو أقل بكل اتجاه.' };
   }
 
-  const { blobToken, blobHost } = readAdminEnv();
-  if (!blobToken || !blobHost) {
+  const { photoStore, photoHost } = readAdminEnv();
+  if (!photoStore || !photoHost) {
     return {
       ok: false,
       error:
-        'رفع الصور مش مفعّل: لازم BLOB_READ_WRITE_TOKEN و BLOB_PUBLIC_HOST من Vercel Blob بالإعدادات.',
+        'رفع الصور مش مفعّل: لازم إعدادات R2 (R2_ACCOUNT_ID و R2_ACCESS_KEY_ID و R2_SECRET_ACCESS_KEY و R2_BUCKET) و PHOTOS_PUBLIC_HOST.',
     };
   }
 
-  const pathname = `${folder.data}/${slug.data}-${randomBytes(4).toString('hex')}.${image.extension}`;
-  // Gives up after 30 seconds instead of keeping the form waiting when the store cannot be
-  // reached. A plain abort() is needed: the Blob client retries on AbortSignal.timeout()'s
-  // TimeoutError instead of stopping.
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), 30_000);
-  let blob;
+  const key = `${folder.data}/${slug.data}-${randomBytes(4).toString('hex')}.${image.extension}`;
+  const src = `https://${photoHost}/${key}`;
+  // The address is built here, so this only guards against a slug or host the site's
+  // rules would refuse later; checked before anything is stored.
+  if (!UPLOADED_IMAGE_PATTERN.test(src) || !isOnPhotoHost(src, photoHost)) {
+    return { ok: false, error: 'عنوان الصورة مش مقبول. غيّر الرابط (slug) وجرّب مرة ثانية.' };
+  }
+  // Gives up after 20 seconds instead of keeping the form waiting when the store cannot be
+  // reached (the hosting platform ends the request soon after anyway).
   try {
-    blob = await put(pathname, Buffer.from(bytes), {
-      access: 'public',
-      token: blobToken,
-      contentType: image.mime,
-      addRandomSuffix: false,
-      abortSignal: abort.signal,
-    });
+    await putPhoto(photoStore, key, bytes, image.mime, AbortSignal.timeout(20_000));
   } catch (error) {
     console.error(error);
     return { ok: false, error: 'ما قدرنا نرفع الصورة على مخزن الصور. جرّب كمان شوي.' };
-  } finally {
-    clearTimeout(timer);
   }
-  if (!UPLOADED_IMAGE_PATTERN.test(blob.url) || !isOnBlobHost(blob.url, blobHost)) {
-    await del(blob.url, { token: blobToken }).catch(() => undefined);
-    return {
-      ok: false,
-      error: 'انرفعت الصورة على عنوان غير متوقع، فما رح نستخدمها. تأكد إنه BLOB_PUBLIC_HOST صح.',
-    };
-  }
-  return { ok: true, src: blob.url, width: image.width, height: image.height };
+  return { ok: true, src, width: image.width, height: image.height };
 }

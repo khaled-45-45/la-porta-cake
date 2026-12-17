@@ -6,6 +6,45 @@ import { uploadPhotoAction } from '@/app/actions';
 
 import { Button } from './ui';
 
+/** The longest side of an uploaded photo; the site shows photos at most about 1,200 wide. */
+const LONG_SIDE = 2400;
+const JPEG_QUALITY = 0.86;
+
+/**
+ * Phone photos are often bigger than the 4 MB the server takes, and carry hidden details
+ * (where and when they were taken, which phone). The browser redraws the photo, turned
+ * the way it is shown, at most 2,400 pixels on its long side, as a JPEG on white: the
+ * hidden details are not copied. When the browser cannot read the file, it is sent as it
+ * is and the server checks it as before.
+ */
+async function preparePhoto(file: File): Promise<Blob> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, LONG_SIDE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      bitmap.close();
+      return file;
+    }
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const jpeg = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+    );
+    return jpeg ?? file;
+  } catch {
+    return file;
+  }
+}
+
 export interface UploadedPhoto {
   src: string;
   width: number;
@@ -32,7 +71,7 @@ export function PhotoUpload({
   if (!enabled) {
     return (
       <p className="text-xs text-muted">
-        رفع الصور مش مفعّل بعد: بده مخزن Vercel Blob (BLOB_READ_WRITE_TOKEN و BLOB_PUBLIC_HOST).
+        رفع الصور مش مفعّل بعد: بده مخزن الصور على Cloudflare R2 (إعدادات R2_* و PHOTOS_PUBLIC_HOST).
       </p>
     );
   }
@@ -41,10 +80,11 @@ export function PhotoUpload({
     setError(null);
     startTransition(async () => {
       // The server reads the format and the size from the file itself.
+      const photo = await preparePhoto(file);
       const form = new FormData();
       form.set('folder', folder);
       form.set('slug', slug);
-      form.set('file', file);
+      form.set('file', photo, photo === file ? file.name : 'photo.jpg');
       const result = await uploadPhotoAction(form);
       if (result.ok) onUploaded(result);
       else setError(result.error);

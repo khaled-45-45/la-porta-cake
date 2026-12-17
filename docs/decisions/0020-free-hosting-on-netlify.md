@@ -8,7 +8,7 @@
 - Both apps run on **Netlify's free plan**, one site each, deployed from GitHub: the storefront from `apps/storefront`, the dashboard from `apps/admin`. Settings live in each app's `netlify.toml`; the steps are in docs/deployment.md.
 - The database is **Neon's free plan**, in AWS US East 2 (Ohio), next to Netlify's default function region.
 - The domain is bought separately (Cloudflare, DNS only) and pointed at the storefront site.
-- Photo uploads from the dashboard stay off until a free photo store is chosen; the photos in `public/images` keep working.
+- Photo uploads from the dashboard stay off until a free photo store is chosen; the photos in `public/images` keep working. (Chosen in 0023: Cloudflare R2.)
 
 ## Why
 
@@ -20,5 +20,4 @@
 
 - **Credits:** 300 a month; when they run out, every site shows "Site not available" until the next month. Production deploys cost 15 credits each, so each app builds only when its own files, `packages/` or the dependencies change (`scripts/netlify-ignore.sh`), and changes are merged in batches. Traffic is cheap at a small shop's size; a sudden rush (for example a paid campaign) should be checked against the usage page first.
 - **Region:** free-plan functions run in Ohio only, so a visitor in Jordan waits for one trip there per page; built files and images come from Netlify's CDN. Moving the functions to Frankfurt needs a paid plan.
-- **Photos uploaded from the dashboard** need a store that works outside Vercel; until then `BLOB_*` stays unset and the upload buttons stay off.
-- `@vercel/blob` stays in the dashboard's code for now; it is unused while uploads are off.
+- **Photos uploaded from the dashboard** need a store that works outside Vercel; until then `BLOB_*` stays unset and the upload buttons stay off. Superseded by 0023 (Cloudflare R2), which also removes `@vercel/blob`.
