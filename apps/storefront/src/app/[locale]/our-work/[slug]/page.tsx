@@ -6,6 +6,8 @@ import { isLocale } from '@la-porta/domain/locale';
 
 import { DesignView } from '@/components/pages';
 import { getRepositories } from '@/lib/data';
+import { routes } from '@/lib/routes';
+import { pageAlternates } from '@/lib/seo';
 import { designSlugs, loadDesignPage } from '@/lib/storefront';
 
 interface PageProps {
@@ -28,7 +30,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const data = await loadDesignPage(getRepositories(), slug);
   if (!data || !isLocale(locale)) return {};
   const meta = await getTranslations({ locale, namespace: 'Metadata' });
-  return { title: meta('pageTitle', { page: data.design.title[locale], site: meta('siteName') }) };
+  return {
+    title: meta('pageTitle', { page: data.design.title[locale], site: meta('siteName') }),
+    alternates: pageAlternates(locale, routes.design(data.design.slug)),
+  };
 }
 
 /** A design from the gallery: /ar/our-work/[slug] and /en/our-work/[slug]. */

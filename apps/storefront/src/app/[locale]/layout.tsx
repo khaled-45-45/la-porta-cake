@@ -13,6 +13,7 @@ import { SkipLink } from '@/components/ui';
 import { fontVariables } from '@/fonts';
 import { routing } from '@/i18n/routing';
 import { getRepositories } from '@/lib/data';
+import { isIndexedRequest, SITE_ORIGIN } from '@/lib/seo';
 import { parseTheme, THEME_COOKIE } from '@/lib/theme';
 
 import '../globals.css';
@@ -29,12 +30,18 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: LocaleLayoutProps): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: 'Metadata' });
+  const [t, indexed] = await Promise.all([
+    getTranslations({ locale, namespace: 'Metadata' }),
+    isIndexedRequest(),
+  ]);
   return {
+    // Canonical links are relative to the shop's own address (decision 0021).
+    metadataBase: new URL(SITE_ORIGIN),
     title: t('siteName'),
     description: t('description'),
-    // Not indexed until launch.
-    robots: { index: false, follow: false },
+    // Indexed only on https://laportacake.com, never on the Netlify address, a deploy
+    // preview or a local server (decision 0021).
+    robots: indexed ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
 

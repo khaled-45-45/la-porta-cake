@@ -38,10 +38,14 @@ async function get(path) {
   return { status: res.status, headers: res.headers, body };
 }
 
-/** A GET sent exactly as written (no URL tidying), returning the raw body bytes. */
-function rawGet(path) {
+/**
+ * A GET sent exactly as written (no URL tidying), returning the raw body bytes. `headers`
+ * may set the Host header, which fetch() does not allow.
+ */
+function rawGet(path, headers = {}) {
   return new Promise((resolvePromise, reject) => {
-    const req = request({ host: '127.0.0.1', port: PORT, path, method: 'GET' }, (res) => {
+    const options = { host: '127.0.0.1', port: PORT, path, method: 'GET', headers };
+    const req = request(options, (res) => {
       const chunks = [];
       res.on('data', (chunk) => chunks.push(chunk));
       res.on('end', () =>
@@ -1159,6 +1163,112 @@ async function checkContentSecurityPolicy() {
   );
 }
 
+// ---------------------------------------------------------------- search engines (decision 0021)
+
+const SITE_ORIGIN = 'https://laportacake.com';
+// Requests as they arrive on the shop's own address. Any other Host (this server's own
+// 127.0.0.1, the Netlify address, a deploy preview) must stay out of search results.
+const ON_SITE = { host: 'laportacake.com' };
+
+const robotsMeta = (html) => html.match(/<meta name="robots" content="([^"]*)"/)?.[1] ?? null;
+const canonicalLink = (html) => html.match(/<link rel="canonical" href="([^"]*)"/)?.[1] ?? null;
+
+async function checkSearchEngines() {
+  console.log('Search engines');
+
+  // Pages: indexed with a canonical link on the shop's address only.
+  for (const [path, canonical] of [
+    ['/ar', '/ar'],
+    ['/en/shop?category=flavour-cakes', '/en/shop'],
+    ['/en/products/kitkat-cake', '/en/products/kitkat-cake'],
+    ['/ar/our-work', '/ar/our-work'],
+    ['/ar/custom-order?design=x', '/ar/custom-order'],
+  ]) {
+    const local = (await rawGet(path)).body.toString('utf8');
+    const onSite = await rawGet(path, ON_SITE);
+    const html = onSite.body.toString('utf8');
+    check(
+      robotsMeta(local) === 'noindex, nofollow',
+      `${path} is noindex on any other address (got ${robotsMeta(local)})`,
+    );
+    check(
+      onSite.status === 200 &&
+        robotsMeta(html) === 'index, follow' &&
+        !html.includes('noindex') &&
+        canonicalLink(html) === SITE_ORIGIN + canonical &&
+        canonicalLink(local) === SITE_ORIGIN + canonical,
+      `${path} is indexed on laportacake.com, canonical ${canonical} (got ${onSite.status}, ${robotsMeta(html)}, ${canonicalLink(html)})`,
+    );
+  }
+  const missing = (await rawGet('/ar/missing', ON_SITE)).body.toString('utf8');
+  check(canonicalLink(missing) === null, '/ar/missing has no canonical link');
+
+  // robots.txt: at the root (outside the proxy, so no locale redirect), under the
+  // no-script file policy, open with the sitemap on the shop's address, closed elsewhere.
+  const fileProblems = (res) => {
+    const csp = String(res.headers['content-security-policy'] ?? '');
+    const problems = [];
+    if (res.status !== 200) problems.push(`status ${res.status}`);
+    if (!csp.includes("default-src 'none'") || csp.includes('nonce-'))
+      problems.push(`policy ${csp.slice(0, 40)}`);
+    if (res.headers['x-content-type-options'] !== 'nosniff') problems.push('no nosniff');
+    if (res.headers['set-cookie']) problems.push('sets a cookie');
+    return problems;
+  };
+  const robotsLocal = await rawGet('/robots.txt');
+  const robotsOnSite = await rawGet('/robots.txt', ON_SITE);
+  const closed = robotsLocal.body.toString('utf8');
+  const open = robotsOnSite.body.toString('utf8');
+  check(
+    fileProblems(robotsLocal).length === 0 &&
+      robotsLocal.contentType.startsWith('text/plain') &&
+      /^Disallow: \/$/m.test(closed) &&
+      !closed.includes('Sitemap:'),
+    `/robots.txt disallows everything on any other address${report(fileProblems(robotsLocal))}`,
+  );
+  check(
+    fileProblems(robotsOnSite).length === 0 &&
+      /^Allow: \/$/m.test(open) &&
+      !/^Disallow:/m.test(open) &&
+      open.includes(`Sitemap: ${SITE_ORIGIN}/sitemap.xml`),
+    `/robots.txt on laportacake.com allows everything and names the sitemap${report(fileProblems(robotsOnSite))}`,
+  );
+
+  // sitemap.xml: every public page in both languages, each answering 200; nothing hidden.
+  const sitemap = await rawGet('/sitemap.xml');
+  const xml = sitemap.body.toString('utf8');
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  check(
+    fileProblems(sitemap).length === 0 &&
+      sitemap.contentType.startsWith('application/xml') &&
+      locs.includes(`${SITE_ORIGIN}/ar`) &&
+      locs.includes(`${SITE_ORIGIN}/en/shop`) &&
+      locs.includes(`${SITE_ORIGIN}/ar/products/kitkat-cake`) &&
+      xml.includes(`hreflang="en" href="${SITE_ORIGIN}/en/products/kitkat-cake"`),
+    `/sitemap.xml lists the pages with their other language (${locs.length} addresses)${report(fileProblems(sitemap))}`,
+  );
+  const broken = [];
+  for (const loc of locs) {
+    if (!loc.startsWith(`${SITE_ORIGIN}/`)) broken.push(loc);
+    else if ((await rawGet(loc.slice(SITE_ORIGIN.length), ON_SITE)).status !== 200)
+      broken.push(loc);
+  }
+  check(broken.length === 0, `every sitemap address answers 200${report(broken)}`);
+  const hidden = [
+    ...content('products.json')
+      .filter((p) => !p.isActive)
+      .map((p) => `/products/${p.slug}`),
+    ...content('designs.json')
+      .filter((d) => !d.isPublished)
+      .map((d) => `/our-work/${d.slug}`),
+  ];
+  const listedHidden = hidden.filter((path) => locs.some((loc) => loc.endsWith(path)));
+  check(
+    listedHidden.length === 0,
+    `/sitemap.xml leaves out ${hidden.length} hidden products and designs${report(listedHidden)}`,
+  );
+}
+
 async function run() {
   console.log('Static output');
   const staticDir = join(app, '.next/static');
@@ -1279,6 +1389,7 @@ async function run() {
   await checkGalleryAndCustomOrder();
   await checkInfoPagesAndLinks();
   await checkContentSecurityPolicy();
+  await checkSearchEngines();
 
   // Product and design cards use next/image: approved photos are optimized, while private
   // review files are never served, through the optimizer or directly.

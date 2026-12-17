@@ -6,6 +6,8 @@ import { CUSTOM_ORDER_LIMITS } from '@la-porta/domain';
 import { CustomOrderView } from '@/components/pages';
 import { loadCustomOrderPage } from '@/lib/custom-order';
 import { getRepositories } from '@/lib/data';
+import { routes } from '@/lib/routes';
+import { pageAlternates } from '@/lib/seo';
 
 import { submitCustomOrder } from './actions';
 
@@ -20,7 +22,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     getTranslations({ locale, namespace: 'Metadata' }),
     getTranslations({ locale, namespace: 'Nav' }),
   ]);
-  return { title: meta('pageTitle', { page: nav('customOrder'), site: meta('siteName') }) };
+  return {
+    title: meta('pageTitle', { page: nav('customOrder'), site: meta('siteName') }),
+    alternates: pageAlternates(locale, routes.customOrder),
+  };
 }
 
 /**

@@ -48,7 +48,10 @@ export const config = {
   // the localized 404 with a nonce). Left out: built assets and the image optimizer
   // (/_next), the public photos (/images) and /favicon.ico, which next.config.ts and
   // app/images, app/favicon.ico cover with a no-script policy, and the dashboard's
-  // refresh call /api/revalidate (decision 0017), which must not get a locale prefix.
+  // refresh call /api/revalidate (decision 0017), which must not get a locale prefix,
+  // and /robots.txt and /sitemap.xml (decision 0021), which crawlers expect at the root.
   // A public file or API route added later must be left out here too.
-  matcher: ['/((?!_next/|_vercel/|images/|favicon\\.ico$|api/revalidate$).*)'],
+  matcher: [
+    '/((?!_next/|_vercel/|images/|favicon\\.ico$|api/revalidate$|robots\\.txt$|sitemap\\.xml$).*)',
+  ],
 };
