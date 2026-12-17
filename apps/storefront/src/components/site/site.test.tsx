@@ -5,7 +5,7 @@ import { flavourCakes, settings, sweets } from '@/test/fixtures';
 import { setPathname } from '@/test/mock-navigation';
 import { allClassNames, PHYSICAL_DIRECTION_CLASS, renderWithLocale } from '@/test/render';
 
-import { SiteFooter, SiteHeader } from './index';
+import { SiteCrown, SiteFooter, SiteHeader } from './index';
 
 vi.mock('@/i18n/navigation', () => import('@/test/mock-navigation'));
 
@@ -64,16 +64,15 @@ describe('SiteHeader', () => {
   });
 
   it('has the night-mode switch next to the language switch, in both bar sizes', () => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: false,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }));
-    renderWithLocale(<SiteHeader whatsappUrl={WA} theme="dark" />, 'ar');
+    renderWithLocale(<SiteHeader whatsappUrl={WA} theme="light" />, 'ar');
     const toggle = screen.getByRole('button', { name: 'الوضع الليلي' });
     expect(toggle).not.toHaveClass('max-nav:hidden');
     expect(toggle.nextElementSibling).toBe(screen.getByRole('link', { name: /^EN – / }));
-    vi.unstubAllGlobals();
+  });
+
+  it('floats at the top of the page while it scrolls', () => {
+    const { container } = renderWithLocale(<SiteHeader whatsappUrl={WA} />, 'en');
+    expect(container.querySelector('header')).toHaveClass('sticky', 'top-0');
   });
 
   it('has the WhatsApp order button with the store link', () => {
@@ -93,6 +92,23 @@ describe('SiteHeader', () => {
     const { container } = renderWithLocale(<SiteHeader whatsappUrl={WA} />, locale);
     expect(allClassNames(container).filter((c) => PHYSICAL_DIRECTION_CLASS.test(c))).toEqual([]);
   });
+});
+
+describe('SiteCrown', () => {
+  it.each(['ar', 'en'] as const)(
+    'is decoration only, symmetrical, with logical classes (%s)',
+    (locale) => {
+      const { container } = renderWithLocale(<SiteCrown />, locale);
+      // The test wrapper sets the language direction; the crown is inside it.
+      const crown = container.firstElementChild!.firstElementChild!;
+      // Hidden from assistive technology, nothing in it can take focus.
+      expect(crown).toHaveAttribute('aria-hidden', 'true');
+      expect(crown.querySelector('a, button, [tabindex]')).toBeNull();
+      // Drawn left to right in both languages: it is the same both ways round.
+      expect(crown).toHaveAttribute('dir', 'ltr');
+      expect(allClassNames(container).filter((c) => PHYSICAL_DIRECTION_CLASS.test(c))).toEqual([]);
+    },
+  );
 });
 
 describe('MobileMenu', () => {

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { parseTheme, THEME_COOKIE, themeCookie } from './theme';
+import { DEFAULT_THEME, parseTheme, THEME_COOKIE, themeCookie } from './theme';
 
 describe('parseTheme (decision 0016)', () => {
   it('accepts the two choices and nothing else', () => {
@@ -11,21 +11,25 @@ describe('parseTheme (decision 0016)', () => {
   });
 });
 
-describe('themeCookie', () => {
-  it('stores a choice that differs from the device for a year, for the whole site', () => {
-    expect(themeCookie('dark', 'light', { secure: false })).toBe(
-      `${THEME_COOKIE}=dark; Max-Age=31536000; Path=/; SameSite=Lax`,
+describe('themeCookie (decision 0019)', () => {
+  it('shows night by default', () => {
+    expect(DEFAULT_THEME).toBe('dark');
+  });
+
+  it('stores day for a year, for the whole site', () => {
+    expect(themeCookie('light', { secure: false })).toBe(
+      `${THEME_COOKIE}=light; Max-Age=31536000; Path=/; SameSite=Lax`,
     );
-    expect(themeCookie('light', 'dark', { secure: true })).toBe(
+    expect(themeCookie('light', { secure: true })).toBe(
       `${THEME_COOKIE}=light; Max-Age=31536000; Path=/; SameSite=Lax; Secure`,
     );
   });
 
-  it('clears the choice when it matches the device, so the site follows the device again', () => {
-    expect(themeCookie('dark', 'dark', { secure: true })).toBe(
+  it('clears the choice when the visitor goes back to night, the default', () => {
+    expect(themeCookie('dark', { secure: true })).toBe(
       `${THEME_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax; Secure`,
     );
-    expect(themeCookie('light', 'light', { secure: false })).toBe(
+    expect(themeCookie('dark', { secure: false })).toBe(
       `${THEME_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax`,
     );
   });

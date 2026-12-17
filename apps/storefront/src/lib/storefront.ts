@@ -32,23 +32,27 @@ import {
  * nothing is invented when data is missing (decision 0005).
  */
 
-/** Hero photos, as in the prototype: the Lotus cake, with the chocolate and strawberry cake. */
-export const HERO_PRODUCT_SLUGS = ['lotus-cake', 'chocolate-and-strawberry'] as const;
-const FEATURED_PRODUCT_COUNT = 4;
+const SHELF_PRODUCT_COUNT = 4;
 const FEATURED_DESIGN_COUNT = 4;
+const HERO_DESIGN_COUNT = 3;
+const HERO_PRODUCT_COUNT = 2;
 const RELATED_PRODUCT_COUNT = 4;
-/** The category whose ready cakes are featured ("from the shop window"). */
-export const FEATURED_CATEGORY_SLUG = 'flavour-cakes';
-
-export interface HeroImage {
-  image: ImageRef;
-  productName: Product['name'];
-}
 
 export interface CategoryDoor {
   category: Category;
   /** A public photo from the category's products, if any. */
   image: ImageRef | undefined;
+  /** How many public products the category has. */
+  productCount: number;
+}
+
+/** A slide of the home page's photo slideshow: a design or a product, with its photo. */
+export type HeroSlide = { kind: 'design'; design: Design } | { kind: 'product'; product: Product };
+
+/** One shelf of the home page's shop window: a category's ready products with a photo. */
+export interface Shelf {
+  category: Category;
+  products: Product[];
 }
 
 export interface DecorationExample {
@@ -58,9 +62,10 @@ export interface DecorationExample {
 
 export interface HomeData {
   settings: StoreSettings;
-  hero: HeroImage[];
-  featuredCategory: Category | undefined;
-  featuredProducts: Product[];
+  /** The photo slideshow that opens the page. */
+  heroSlides: HeroSlide[];
+  /** The shop window, one shelf per category that has something ready to show. */
+  shelves: Shelf[];
   categories: Category[];
   featuredDesigns: Design[];
   occasions: Occasion[];
@@ -90,45 +95,67 @@ export async function loadHome(repositories: Repositories): Promise<HomeData> {
   const products = publicProducts(allProducts);
   const visibleDesigns = publicDesigns(allDesigns);
 
-  const hero = HERO_PRODUCT_SLUGS.flatMap((slug) => {
-    const product = products.find((p) => p.slug === slug);
-    const image = product ? primaryPublicImage(product) : undefined;
-    return product && image ? [{ image, productName: product.name }] : [];
-  });
+  // The shop window: for each category, the first ready products with a photo, in the
+  // shop's own order. A category with none gets no shelf (its door still leads to it).
+  const shelves = categories
+    .map((category) => ({
+      category,
+      products: products
+        .filter(
+          (p) =>
+            p.categoryId === category.id &&
+            p.availability === 'ready' &&
+            primaryPublicImage(p) !== undefined,
+        )
+        .slice(0, SHELF_PRODUCT_COUNT),
+    }))
+    .filter((shelf) => shelf.products.length > 0);
 
-  // Featured: ready cakes from the shop window, with a photo, in the shop's own order,
-  // leaving out the cakes already shown in the hero.
-  const featuredCategory = categories.find((c) => c.slug === FEATURED_CATEGORY_SLUG);
-  const featuredProducts = products
-    .filter(
-      (p) =>
-        p.categoryId === featuredCategory?.id &&
-        p.availability === 'ready' &&
-        primaryPublicImage(p) !== undefined &&
-        !(HERO_PRODUCT_SLUGS as readonly string[]).includes(p.slug),
-    )
-    .slice(0, FEATURED_PRODUCT_COUNT);
+  // The slideshow: designs and ready products, taking turns. It shows other cakes than the
+  // rows below it (the designs row, the shelves) when there are enough to choose from.
+  const featuredDesigns = visibleDesigns.slice(0, FEATURED_DESIGN_COUNT);
+  const otherDesigns = visibleDesigns.slice(FEATURED_DESIGN_COUNT);
+  const heroDesigns = (otherDesigns.length > 0 ? otherDesigns : featuredDesigns).slice(
+    0,
+    HERO_DESIGN_COUNT,
+  );
+  const onShelves = new Set(shelves.flatMap((shelf) => shelf.products.map((p) => p.id)));
+  const readyWithPhoto = products.filter(
+    (p) => p.availability === 'ready' && primaryPublicImage(p) !== undefined,
+  );
+  const offShelves = readyWithPhoto.filter((p) => !onShelves.has(p.id));
+  const heroProducts = (offShelves.length > 0 ? offShelves : readyWithPhoto).slice(
+    0,
+    HERO_PRODUCT_COUNT,
+  );
+  const heroSlides: HeroSlide[] = [];
+  for (let i = 0; i < Math.max(heroDesigns.length, heroProducts.length); i++) {
+    const design = heroDesigns[i];
+    const product = heroProducts[i];
+    if (design) heroSlides.push({ kind: 'design', design });
+    if (product) heroSlides.push({ kind: 'product', product });
+  }
 
   const decorationExamples = (['sugar', 'print'] as const).flatMap((decoration) => {
     const design = visibleDesigns.find((d) => d.decoration === decoration);
     return design ? [{ decoration, design }] : [];
   });
 
-  const categoryDoors = categories.map((category) => ({
-    category,
-    image: products
-      .filter((p) => p.categoryId === category.id)
-      .map(primaryPublicImage)
-      .find((image) => image !== undefined),
-  }));
+  const categoryDoors = categories.map((category) => {
+    const inCategory = products.filter((p) => p.categoryId === category.id);
+    return {
+      category,
+      image: inCategory.map(primaryPublicImage).find((image) => image !== undefined),
+      productCount: inCategory.length,
+    };
+  });
 
   return {
     settings,
-    hero,
-    featuredCategory,
-    featuredProducts,
+    heroSlides,
+    shelves,
     categories,
-    featuredDesigns: visibleDesigns.slice(0, FEATURED_DESIGN_COUNT),
+    featuredDesigns,
     occasions,
     decorationExamples,
     categoryDoors,

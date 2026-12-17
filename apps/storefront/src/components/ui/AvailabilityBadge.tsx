@@ -26,7 +26,7 @@ export function AvailabilityBadge({ availability, className }: AvailabilityBadge
     <span
       data-availability={availability}
       className={cn(
-        'inline-flex items-center gap-2 rounded-pill border border-line bg-paper px-3 py-[7px] text-[0.8125rem] leading-none font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-2 rounded-pill bg-cream px-3 py-[7px] text-[0.8125rem] leading-none font-bold whitespace-nowrap shadow-[0_1px_2px_rgb(22_32_56/0.12)]',
         style.text,
         className,
       )}

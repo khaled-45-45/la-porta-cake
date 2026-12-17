@@ -125,7 +125,7 @@ export function ProductOrder({
       )}
 
       <div ref={panelRef} className="flex flex-col gap-3">
-        <Button href={href} block className="min-h-14 text-[1.0625rem]">
+        <Button href={href} variant="rose" block className="min-h-14 text-[1.0625rem]">
           <WhatsAppIcon />
           {nav('orderWhatsApp')}
         </Button>
@@ -150,7 +150,7 @@ export function ProductOrder({
                 )}
               </span>
             </div>
-            <Button href={href} size="sm" className="shrink-0">
+            <Button href={href} variant="rose" size="sm" className="shrink-0">
               <WhatsAppIcon />
               {nav('orderWhatsApp')}
             </Button>

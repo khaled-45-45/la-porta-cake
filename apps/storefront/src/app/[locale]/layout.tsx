@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { directionFor } from '@la-porta/domain/locale';
 
-import { SiteFooter, SiteHeader } from '@/components/site';
+import { SiteCrown, SiteFooter, SiteHeader } from '@/components/site';
 import { SkipLink } from '@/components/ui';
 import { fontVariables } from '@/fonts';
 import { routing } from '@/i18n/routing';
@@ -55,7 +55,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
     repositories.catalog.listCategories(),
     cookies(),
   ]);
-  // The visitor's day or night choice (decision 0016). Without one, CSS follows the device.
+  // The visitor's day or night choice (decisions 0016, 0019). Without one, night shows.
   const theme = parseTheme(cookieStore.get(THEME_COOKIE)?.value);
 
   return (
@@ -68,6 +68,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
       <body className="flex min-h-screen flex-col bg-cream text-ink antialiased">
         <NextIntlClientProvider>
           <SkipLink />
+          <SiteCrown />
           <SiteHeader whatsappUrl={settings.whatsapp.url} theme={theme} />
           {children}
           <SiteFooter settings={settings} categories={categories} />

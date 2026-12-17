@@ -1,64 +1,103 @@
 /**
- * Design tokens of La Porta Cake. The day palette is taken unchanged from the approved
- * prototype (lp.css); the night palette (decision 0016) gives every colour the same role
- * on a dark page. globals.css defines the same values; a test keeps the two in sync.
+ * Design tokens of La Porta Cake (redesign 2026-12, decision 0019). globals.css defines the
+ * same values; a test keeps the two in sync.
+ *
+ * Night is the default look: a ganache page, cocoa panels, cream text and a caramel
+ * accent. Day, the visitor's choice, is the "vitrine": a warm cream page, white cards, rosy panels,
+ * navy text and a cherry accent.
+ *
+ * The names are roles kept from the first design: cream = page, paper = cards and inputs,
+ * sand = panels, blush = pink panels, ink = text and dark areas, rose = the accent of the
+ * main actions.
  */
 export const colors = {
-  cream: '#f7efe8',
-  paper: '#fffbf7',
-  sand: '#ede0d5',
-  blush: '#efd9d6',
-  ink: '#0a0a0a',
-  'ink-hover': '#2a2422',
-  muted: '#5a504d',
-  line: '#dfcfc3',
-  rose: '#c98790',
-  'rose-dark': '#b56e78',
-  'rose-ink': '#8a4550',
-  'rose-soft': '#e7b9bf',
+  cream: '#fcf5f1',
+  paper: '#ffffff',
+  sand: '#f6e9e5',
+  blush: '#f8e4e4',
+  ink: '#162038',
+  'ink-hover': '#2b3654',
+  muted: '#525d77',
+  line: '#ecdcd7',
+  rose: '#c8203a',
+  'rose-dark': '#a3172e',
+  'rose-ink': '#ad1a32',
+  'rose-soft': '#f2b8c1',
   ok: '#2e6a3e',
   pre: '#8a570c',
-  off: '#6b6360',
+  off: '#5f6677',
   white: '#ffffff',
-  // Text on rose buttons: dark in both palettes.
-  'on-rose': '#0a0a0a',
-  // Footer (prototype .ft): text and rules on the ink background.
-  'on-ink': '#e9e0da',
-  'on-ink-muted': '#cfc4be',
-  'on-ink-faint': '#a99e98',
-  'ink-line': '#2b2523',
+  // Text on cherry (rose) buttons.
+  'on-rose': '#ffffff',
+  // Footer and other deep areas: text and rules on the navy (ink) background.
+  'on-ink': '#e6eaf2',
+  'on-ink-muted': '#c5ccdb',
+  'on-ink-faint': '#a3acc0',
+  'ink-line': '#2e3a5a',
+  // The crown and gate drawn round the top of the site: thin mauve lines, decoration only.
+  gate: '#ab8f90',
+  // Text laid on the photos' pink backdrop, the same in both palettes.
+  'photo-ink': '#2b1d16',
+  'photo-muted': '#5b4537',
+  'photo-accent': '#6e3510',
 } as const;
 
 export type ColorToken = keyof typeof colors;
 
 /**
- * Night: the page, cards and sections turn dark and ink, the text colour, turns light, so
- * ink areas (dark buttons, selected chips, the CTA band) turn light with dark text, and
- * the on-ink colours and the two rose accents swap with them. Rose and rose-dark stay, with
- * dark text. The footer keeps the day palette (palette-day).
+ * Night, the default: every colour keeps its role on a ganache page. Ink, the text colour,
+ * turns light, so ink areas (dark buttons, selected chips, the CTA band) turn light with
+ * dark text, and the on-ink colours swap with them. The accent turns caramel, with dark
+ * text on it.
  */
 export const nightColors: Record<ColorToken, string> = {
-  cream: '#0e0c0b',
-  paper: '#1a1615',
-  sand: '#27201e',
-  blush: '#3a2a2c',
-  ink: '#f2e9e3',
-  'ink-hover': '#d9cdc5',
-  muted: '#b3a7a1',
-  line: '#3b322e',
-  rose: '#c98790',
-  'rose-dark': '#b56e78',
-  'rose-ink': '#e9a5b0',
-  'rose-soft': '#8a4550',
-  ok: '#73c48a',
-  pre: '#e2a85a',
-  off: '#a9a09c',
+  cream: '#17110e',
+  paper: '#201814',
+  sand: '#2a1f19',
+  blush: '#3a2428',
+  ink: '#f6ecdf',
+  'ink-hover': '#e6d7c4',
+  muted: '#c3b09c',
+  line: '#3d2f26',
+  rose: '#d9a465',
+  'rose-dark': '#c38c4b',
+  'rose-ink': '#e9ba7c',
+  'rose-soft': '#8a5414',
+  ok: '#8bcb9c',
+  pre: '#e8b060',
+  off: '#b5a898',
   white: '#ffffff',
-  'on-rose': '#0a0a0a',
-  'on-ink': '#2a2422',
-  'on-ink-muted': '#514744',
-  'on-ink-faint': '#685d59',
-  'ink-line': '#d3c6bd',
+  'on-rose': '#1a120e',
+  'on-ink': '#2b2019',
+  'on-ink-muted': '#5a4738',
+  'on-ink-faint': '#6e5a49',
+  'ink-line': '#d8c7b2',
+  gate: '#9b8275',
+  'photo-ink': '#2b1d16',
+  'photo-muted': '#5b4537',
+  'photo-accent': '#6e3510',
+};
+
+/**
+ * Deep areas at night (palette-deep: the footer, the shop-window strip, the occasion
+ * card): ink turns near black and the text on it light, so they stay dark as they are by
+ * day. Only these colours change; the rest is the night palette.
+ */
+export const deepNightOverrides = {
+  ink: '#0e0a08',
+  'ink-hover': '#241b16',
+  paper: '#f6ecdf',
+  muted: '#8f7b69',
+  'rose-soft': '#e9ba7c',
+  'on-ink': '#efe3d4',
+  'on-ink-muted': '#cdb9a5',
+  'on-ink-faint': '#ae9985',
+  'ink-line': '#34271f',
+} as const satisfies Partial<Record<ColorToken, string>>;
+
+export const deepNightColors: Record<ColorToken, string> = {
+  ...nightColors,
+  ...deepNightOverrides,
 };
 
 /**
@@ -74,12 +113,13 @@ export const textColorPairs: readonly [ColorToken, ColorToken, string][] = [
   ['muted', 'cream', 'secondary text on the page background'],
   ['muted', 'paper', 'secondary text on cards'],
   ['muted', 'sand', 'secondary text on sand sections'],
-  ['rose-ink', 'cream', 'eyebrow and meta text'],
+  ['rose-ink', 'cream', 'eyebrow, meta text and prices'],
   ['rose-ink', 'paper', 'meta text on cards'],
   ['paper', 'ink', 'dark buttons and footer text'],
   ['paper', 'ink-hover', 'dark buttons on hover'],
-  ['on-rose', 'rose', 'text on rose buttons'],
-  ['on-rose', 'rose-dark', 'text on rose buttons on hover'],
+  ['on-rose', 'rose', 'text on cherry buttons'],
+  ['on-rose', 'rose-dark', 'text on cherry buttons on hover'],
+  ['rose-ink', 'sand', 'links and prices on panels'],
   ['ok', 'paper', '"Ready" badge'],
   ['pre', 'paper', '"Preorder" badge'],
   ['off', 'paper', '"Unavailable" and "Seasonal" badges'],
@@ -103,3 +143,30 @@ export const focusRingPairs: readonly [ColorToken, ColorToken, string][] = [
   ['rose-ink', 'blush', 'notes'],
   ['rose-soft', 'ink', 'footer and ink sections (focus-ring-on-dark)'],
 ];
+
+/**
+ * What deep areas draw on ink: text, links and focus rings. The day palette checks these
+ * through textColorPairs; deepNightColors must meet them too.
+ */
+export const deepAreaTextPairs: readonly [ColorToken, ColorToken, string][] = [
+  ['paper', 'ink', 'headings and links'],
+  ['paper', 'ink-hover', 'the photo frame behind the occasion card text'],
+  ['on-ink', 'ink', 'footer text'],
+  ['on-ink-muted', 'ink', 'footer details and card text'],
+  ['on-ink-faint', 'ink', 'footer small print'],
+  ['rose-soft', 'ink', 'links on hover'],
+  ['on-rose', 'rose', 'accent buttons'],
+];
+
+/**
+ * The darkest backdrop behind the slideshow's words among the home photos (sampled from the
+ * shown slides, 2026-12-09). The photo colours must stay readable on it.
+ */
+export const photoBackdrop = '#d7b2b5';
+
+/** Photo text colours, each checked at WCAG AA on the photo backdrop. */
+export const photoTextColors = [
+  'photo-ink',
+  'photo-muted',
+  'photo-accent',
+] as const satisfies readonly ColorToken[];

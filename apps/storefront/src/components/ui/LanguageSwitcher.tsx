@@ -26,7 +26,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       // Starts with the visible label, so voice-control users can say "EN" or "ع".
       aria-label={`${t('label')} – ${t('description')}`}
       className={cn(
-        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-pill text-base no-underline hover:bg-paper',
+        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-field bg-sand text-[0.9375rem] font-bold no-underline transition-colors hover:bg-line',
         className,
       )}
     >

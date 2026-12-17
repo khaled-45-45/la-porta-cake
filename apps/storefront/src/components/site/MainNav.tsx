@@ -19,8 +19,8 @@ interface MainNavProps {
 }
 
 /**
- * Desktop navigation (prototype .nav-links). The current section is underlined in rose
- * and announced with aria-current="page". Hidden below the nav breakpoint, where the
+ * Desktop navigation. The current section is cherry with a cherry underline and is
+ * announced with aria-current="page". Hidden below the nav breakpoint, where the
  * mobile menu takes over.
  */
 export function MainNav({ items, label, className }: MainNavProps) {
@@ -28,7 +28,7 @@ export function MainNav({ items, label, className }: MainNavProps) {
 
   return (
     <nav aria-label={label} className={cn('max-nav:hidden', className)}>
-      <ul className="m-0 flex list-none gap-6.5 p-0 text-[0.9375rem] font-medium">
+      <ul className="m-0 flex list-none gap-6 p-0 text-[0.9375rem] font-medium">
         {items.map((item) => {
           const active = item.key === current;
           return (
@@ -37,8 +37,8 @@ export function MainNav({ items, label, className }: MainNavProps) {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'inline-block border-b-[1.5px] py-1.5 no-underline transition-colors',
-                  active ? 'border-rose-dark' : 'border-transparent hover:border-line',
+                  'inline-block border-b-[3px] py-1.5 no-underline transition-colors',
+                  active ? 'border-rose text-rose-ink' : 'border-transparent hover:border-line',
                 )}
               >
                 {item.label}

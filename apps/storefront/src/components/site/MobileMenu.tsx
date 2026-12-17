@@ -62,13 +62,19 @@ export function MobileMenu({ items, labels, whatsappUrl }: MobileMenuProps) {
         aria-controls={panelId}
         onClick={() => setOpenOn(open ? null : pathname)}
         onKeyDown={onKeyDown}
-        className="inline-flex size-[46px] shrink-0 items-center justify-center rounded-pill border-[1.5px] border-ink bg-transparent text-ink nav:hidden"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-field bg-sand text-ink transition-colors hover:bg-line nav:hidden"
       >
         {open ? <CloseIcon className="size-[22px]" /> : <MenuIcon className="size-[22px]" />}
       </button>
 
-      <div id={panelId} hidden={!open} onKeyDown={onKeyDown} className="basis-full nav:hidden">
-        <nav aria-label={labels.menu} className="flex flex-col gap-0.5 pt-2 pb-6">
+      {/* The header floats, so a long panel scrolls inside itself on short screens. */}
+      <div
+        id={panelId}
+        hidden={!open}
+        onKeyDown={onKeyDown}
+        className="max-h-[calc(100dvh-6rem)] basis-full overflow-y-auto nav:hidden"
+      >
+        <nav aria-label={labels.menu} className="flex flex-col gap-0.5 pt-1 pb-4">
           <Link
             href={routes.home}
             onClick={close}
@@ -88,7 +94,7 @@ export function MobileMenu({ items, labels, whatsappUrl }: MobileMenuProps) {
               {item.label}
             </Link>
           ))}
-          <Button href={whatsappUrl} variant="dark" block className="mt-4">
+          <Button href={whatsappUrl} variant="rose" block className="mt-4">
             {labels.orderWhatsApp}
           </Button>
         </nav>

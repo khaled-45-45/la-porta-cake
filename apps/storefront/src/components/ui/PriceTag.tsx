@@ -26,21 +26,34 @@ export function PriceTag({ priceJod, unit = null, servings = null, className }: 
   const locale = isLocale(current) ? current : DEFAULT_LOCALE;
 
   let text = t('onRequest');
+  // The amount (with its unit) stands out in cherry; the servings stay quiet beside it.
+  let amount: string | null = null;
   if (priceJod !== null) {
     const price = formatPriceJod(priceJod, locale);
     text = unit === null ? price : t('perUnit', { price, unit });
+    amount = text;
     if (servings !== null) {
       const serves = t('serves', { count: servings, n: formatNumber(servings, locale) });
       text = t('withServings', { price: text, serves });
     }
   }
 
+  const at = amount === null ? -1 : text.indexOf(amount);
+
   return (
     <span
       data-price={priceJod === null ? 'on-request' : 'confirmed'}
       className={cn('text-small text-muted', className)}
     >
-      {text}
+      {amount !== null && at >= 0 ? (
+        <>
+          {text.slice(0, at)}
+          <span className="font-bold text-rose-ink">{amount}</span>
+          {text.slice(at + amount.length)}
+        </>
+      ) : (
+        text
+      )}
     </span>
   );
 }

@@ -679,6 +679,8 @@ async function checkMenuPrices() {
   for (const locale of ['ar', 'en']) {
     const problems = [];
     const shop = (await get(`/${locale}/shop`)).body;
+    // The cards set the amount apart in its own element: compare the text, not the markup.
+    const shopText = shop.replace(/<[^>]+>/g, '');
     const cards = (shop.match(/data-product="/g) ?? []).length;
     if (cards !== products.length) problems.push(`/${locale}/shop: ${cards} cards`);
     for (const product of products) {
@@ -691,12 +693,13 @@ async function checkMenuPrices() {
         const price = formatJod(v.priceJod, locale);
         const text = v.unit ? `${price} ${UNIT_WORDS[locale][v.unit]}` : price;
         if (!page.includes(text)) problems.push(`${path}: no "${text}"`);
-        if (!shop.includes(text)) problems.push(`/${locale}/shop: no "${text}" (${product.id})`);
+        if (!shopText.includes(text))
+          problems.push(`/${locale}/shop: no "${text}" (${product.id})`);
         if (locale === 'en' && v.servings !== null) {
           const serves =
             product.variants.length > 1 ? `${v.servings} people` : `Serves ${v.servings}`;
           if (!page.includes(serves)) problems.push(`${path}: no "${serves}"`);
-          if (!shop.includes(`${text}, serves ${v.servings}`))
+          if (!shopText.includes(`${text}, serves ${v.servings}`))
             problems.push(`/en/shop: no "${text}, serves ${v.servings}" (${product.id})`);
         }
       }
@@ -771,16 +774,9 @@ async function checkAvailabilityCopy() {
     }
     for (const old of ALWAYS_READY_COPY)
       if (home.includes(old)) problems.push(`/${locale}: "${old}"`);
-    // The home intro: its "made to order" is about sugar-paste and printed-photo cakes, so for
-    // the flavour cakes it uses the preorder badge's own word, next to "in the shop".
-    const intro = homeCopy.heroLede;
-    const preorder = messages[locale].Availability.preorder;
-    if (!home.includes(intro)) problems.push(`/${locale}: the intro "${intro}" is not shown`);
-    if (!IN_SHOP[locale].test(intro) || !intro.toLowerCase().includes(preorder.toLowerCase()))
-      problems.push(`/${locale}: the intro "${intro}" does not say "${preorder}"`);
     check(
       problems.length === 0 && mixed === 2,
-      `${locale}: the home intro and the ${mixed} categories with items both in the shop and made to order say so, on the home page and their own pages${report(problems)}`,
+      `${locale}: the ${mixed} categories with items both in the shop and made to order say so, on the home page and their own pages${report(problems)}`,
     );
   }
 }
@@ -1229,17 +1225,18 @@ async function run() {
       `/${locale} has the footer's WhatsApp and map links`,
     );
 
-    // Night mode (decision 0016): a switch in the header; the page arrives in the palette
-    // the visitor chose (theme cookie), follows the device without a choice, ignores any
-    // other cookie value, and the server never sets the cookie itself.
+    // Night mode (decisions 0016 and 0019): a switch in the header; night shows by default
+    // (pressed switch, no data-theme), the page arrives in the palette the visitor chose
+    // (theme cookie), any other cookie value is ignored, and the server never sets the
+    // cookie itself. The footer is a deep area, dark in both palettes.
     const night = messages[locale].Theme.night;
     const toggle = res.body.match(/<button type="button" aria-pressed="(true|false)"[^>]*>/);
     check(
-      toggle !== null &&
+      toggle?.[1] === 'true' &&
         res.body.includes(`<span class="sr-only">${night}</span></button>`) &&
         !htmlTag(res.body).includes('data-theme') &&
-        res.body.includes('class="palette-day '),
-      `/${locale} has the night-mode switch; without a choice it follows the device; the footer keeps the day palette`,
+        res.body.includes('class="palette-deep '),
+      `/${locale} has the night-mode switch, on by default; the footer is a deep area`,
     );
     const themeProblems = [];
     for (const [cookie, expected] of [

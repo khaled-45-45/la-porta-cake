@@ -2,7 +2,17 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { colors, focusRingPairs, nightColors, textColorPairs } from './tokens';
+import {
+  colors,
+  deepAreaTextPairs,
+  deepNightColors,
+  deepNightOverrides,
+  focusRingPairs,
+  nightColors,
+  photoBackdrop,
+  photoTextColors,
+  textColorPairs,
+} from './tokens';
 
 const css = readFileSync(fileURLToPath(new URL('../app/globals.css', import.meta.url)), 'utf8');
 
@@ -35,35 +45,36 @@ const palettes = [
 ] as const;
 
 describe('design tokens', () => {
-  it('keep the prototype colours by day (lp.css)', () => {
+  it('keep the vitrine colours by day', () => {
     expect(colors).toMatchObject({
-      cream: '#f7efe8',
-      paper: '#fffbf7',
-      sand: '#ede0d5',
-      blush: '#efd9d6',
-      ink: '#0a0a0a',
-      muted: '#5a504d',
-      line: '#dfcfc3',
-      rose: '#c98790',
-      'rose-dark': '#b56e78',
-      'rose-ink': '#8a4550',
-      'rose-soft': '#e7b9bf',
+      cream: '#fcf5f1',
+      paper: '#ffffff',
+      sand: '#f6e9e5',
+      blush: '#f8e4e4',
+      ink: '#162038',
+      muted: '#525d77',
+      line: '#ecdcd7',
+      rose: '#c8203a',
+      'rose-dark': '#a3172e',
+      'rose-ink': '#ad1a32',
+      'rose-soft': '#f2b8c1',
       ok: '#2e6a3e',
       pre: '#8a570c',
-      off: '#6b6360',
-      'on-ink': '#e9e0da',
-      'on-ink-muted': '#cfc4be',
-      'on-ink-faint': '#a99e98',
-      'ink-line': '#2b2523',
+      off: '#5f6677',
+      'on-rose': '#ffffff',
+      'on-ink': '#e6eaf2',
+      'on-ink-muted': '#c5ccdb',
+      'on-ink-faint': '#a3acc0',
+      'ink-line': '#2e3a5a',
     });
   });
 
   it('define the same day and night colours in globals.css and tokens.ts', () => {
-    // Day on the page and wherever palette-day brings it back (the footer).
-    expect(paletteIn(':root,\n.palette-day')).toEqual(colors);
-    // Night when chosen with the switch, and from the device's setting: the same values.
-    expect(paletteIn(":root[data-theme='dark']")).toEqual(nightColors);
-    expect(paletteIn(":root:not([data-theme='light'])")).toEqual(nightColors);
+    // Night is the page's own palette; day applies when the visitor chose it.
+    expect(paletteIn(':root')).toEqual(nightColors);
+    expect(paletteIn(":root[data-theme='light']")).toEqual(colors);
+    // Deep areas at night change only the colours they draw with.
+    expect(paletteIn(":root:not([data-theme='light']) .palette-deep")).toEqual(deepNightOverrides);
     expect(Object.keys(nightColors).sort()).toEqual(Object.keys(colors).sort());
   });
 
@@ -75,13 +86,28 @@ describe('design tokens', () => {
     expect(css).not.toMatch(/--color-[a-z-]+: #/);
   });
 
-  it('turn night on from the switch or the device, and let the visitor keep day', () => {
+  it('show night by default and day when the visitor chose it (decision 0019)', () => {
     const flat = css.replace(/\s+/g, ' ');
-    expect(flat).toContain(":root[data-theme='dark'] { color-scheme: dark;");
-    expect(flat).toContain(
-      "@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { color-scheme: dark;",
-    );
-    expect(flat).toContain(':root, .palette-day { color-scheme: light;');
+    expect(flat).toContain('/* Night: the default. */ :root { color-scheme: dark;');
+    expect(flat).toContain(":root[data-theme='light'] { color-scheme: light;");
+    // The device setting no longer decides.
+    expect(css).not.toContain('prefers-color-scheme');
+  });
+
+  describe('deep areas at night', () => {
+    it.each(deepAreaTextPairs)('%s on %s meets WCAG AA contrast (%s)', (text, background) => {
+      expect(contrast(deepNightColors[text], deepNightColors[background])).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    });
+
+    it('draw focus rings at 3:1 on their ink', () => {
+      expect(contrast(deepNightColors['rose-soft'], deepNightColors.ink)).toBeGreaterThanOrEqual(3);
+    });
+
+    it('stay darker than the night page', () => {
+      expect(luminance(deepNightColors.ink)).toBeLessThan(luminance(nightColors.cream));
+    });
   });
 
   describe.each(palettes)('%s', (_, palette) => {
@@ -92,6 +118,11 @@ describe('design tokens', () => {
     it.each(focusRingPairs)('%s focus ring on %s reaches 3:1 (%s)', (ring, background) => {
       expect(contrast(palette[ring], palette[background])).toBeGreaterThanOrEqual(3);
     });
+  });
+
+  it.each(photoTextColors)('%s on the photos is readable in both palettes', (token) => {
+    expect(colors[token]).toBe(nightColors[token]);
+    expect(contrast(colors[token], photoBackdrop)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the night page dark and its text light', () => {
@@ -110,7 +141,11 @@ describe('design tokens', () => {
     expect(contrast(colors['rose-ink'], colors.ink)).toBeLessThan(3);
   });
 
-  it('would fail with ink text on rose buttons at night (regression guard)', () => {
-    expect(contrast(nightColors.ink, nightColors.rose)).toBeLessThan(4.5);
+  it('would fail with navy text on cherry buttons (why on-rose is white by day)', () => {
+    expect(contrast(colors.ink, colors.rose)).toBeLessThan(4.5);
+  });
+
+  it('would fail with white text on caramel buttons (why on-rose is dark at night)', () => {
+    expect(contrast(colors.white, nightColors.rose)).toBeLessThan(4.5);
   });
 });
