@@ -18,9 +18,16 @@
   // The database, through Hyperdrive (free plan: 100,000 queries a day). The Hyperdrive
   // configuration holds the Neon address; its query cache must stay off, because the
   // dashboard reads what it has just written and checks sessions on every request.
-  // Locally, `pnpm preview:cloudflare` reads the address from
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "d74747fdc44d40fbb5150d7034829183" }],
+  // localConnectionString is only for local runs (`pnpm preview:cloudflare`, and the deploy
+  // step, which starts the bindings locally once): the local database from `pnpm db:dev`.
+  // The deployed Worker never uses it.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "d74747fdc44d40fbb5150d7034829183",
+      "localConnectionString": "postgres://postgres:local@127.0.0.1:5433/postgres",
+    },
+  ],
 
   // Photo uploads (decision 0023) write to the bucket through this binding: no access key.
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "laporta-photos" }],

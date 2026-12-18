@@ -60,7 +60,7 @@ Being moved from Netlify (2026-12-17): first a trial on a test address, then `ad
 - **Access:** Zero Trust > Access > Applications > self-hosted, for the dashboard's hostnames (the test address and `admin.laportacake.com`), policy Allow for the owner's and staff e-mail addresses, login with the one-time code. Create it **before** connecting a hostname to the Worker. The Worker has no workers.dev or preview address, so nothing reaches it around Access.
 - **Domain:** Worker > Settings > Domains & Routes > Custom domain. For `admin.laportacake.com`, first delete the `CNAME admin` record that points to Netlify.
 - **Watch after the switch:** Worker > Metrics: CPU time per request and errors. Error 1102 means the free plan's 10 ms CPU limit was hit too often (decision 0024).
-- **Locally, in the Workers runtime:** with the local database running, `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgres://postgres:local@127.0.0.1:5433/postgres pnpm --filter @la-porta/admin preview:cloudflare` builds and serves it on http://localhost:3301 (the address needs a password, any one does for the local database). `pnpm dev:admin` stays the normal way to work on it.
+- **Locally, in the Workers runtime:** with the local database running, `pnpm --filter @la-porta/admin preview:cloudflare` builds and serves it on http://localhost:3301. It reaches the local database through `localConnectionString` in `wrangler.jsonc` (the deploy step needs that field too, though the Worker never uses it). `pnpm dev:admin` stays the normal way to work on it.
 
 ## 3. Environment variables
 
