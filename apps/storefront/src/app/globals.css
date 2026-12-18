@@ -4,8 +4,8 @@
  * La Porta Cake colours (src/design/tokens.ts holds the same values; a test keeps them in
  * sync and checks their contrast). Redesign 2026-12, decision 0019.
  *
- * - Night is the site's own look and shows by default: a ganache page (warm black),
- *   cocoa panels, cream text and a caramel accent for the main actions.
+ * - Night is the site's own look and shows by default: the day palette in the dark
+ *   (owner, 2026-12-18): a deep rose page, wine panels, pale pink text and a pink accent.
  * - Day, the visitor's choice (<html data-theme="light">, a cookie set by the header
  *   switch), is the "vitrine": a warm cream page, white cards, rosy panels, navy text and a cherry
  *   accent.
@@ -53,31 +53,31 @@
 /* Night: the default. */
 :root {
   color-scheme: dark;
-  --lp-cream: #17110e;
-  --lp-paper: #201814;
-  --lp-sand: #2a1f19;
-  --lp-blush: #3a2428;
-  --lp-ink: #f6ecdf;
-  --lp-ink-hover: #e6d7c4;
-  --lp-muted: #c3b09c;
-  --lp-line: #3d2f26;
-  --lp-rose: #d9a465;
-  --lp-rose-dark: #c38c4b;
-  --lp-rose-ink: #e9ba7c;
-  --lp-rose-soft: #8a5414;
+  --lp-cream: #1f1318;
+  --lp-paper: #2a1a21;
+  --lp-sand: #36212b;
+  --lp-blush: #46283a;
+  --lp-ink: #fbeef0;
+  --lp-ink-hover: #f0dde1;
+  --lp-muted: #c9aab2;
+  --lp-line: #4a3140;
+  --lp-rose: #ee6f84;
+  --lp-rose-dark: #e0566d;
+  --lp-rose-ink: #f59aaa;
+  --lp-rose-soft: #8c2a3c;
   --lp-ok: #8bcb9c;
   --lp-pre: #e8b060;
-  --lp-off: #b5a898;
+  --lp-off: #b9a8ad;
   --lp-white: #ffffff;
-  /* Text on the accent buttons: dark on caramel at night, white on cherry by day. */
-  --lp-on-rose: #1a120e;
+  /* Text on the accent buttons: dark on pink at night, white on cherry by day. */
+  --lp-on-rose: #22090f;
   /* Text and rules on ink areas, which are light at night. */
-  --lp-on-ink: #2b2019;
-  --lp-on-ink-muted: #5a4738;
-  --lp-on-ink-faint: #6e5a49;
-  --lp-ink-line: #d8c7b2;
+  --lp-on-ink: #2a1a20;
+  --lp-on-ink-muted: #5e4550;
+  --lp-on-ink-faint: #725763;
+  --lp-ink-line: #e5cdd3;
   /* The crown and the gate drawn at the top of the site: thin lines, decoration only. */
-  --lp-gate: #9b8275;
+  --lp-gate: #ab8f90;
   /* Text laid on the photos' pink backdrop: the same in both palettes. */
   --lp-photo-ink: #2b1d16;
   --lp-photo-muted: #5b4537;
@@ -123,15 +123,15 @@
  * navy.
  */
 :root:not([data-theme='light']) .palette-deep {
-  --lp-ink: #0e0a08;
-  --lp-ink-hover: #241b16;
-  --lp-paper: #f6ecdf;
-  --lp-muted: #8f7b69;
-  --lp-rose-soft: #e9ba7c;
-  --lp-on-ink: #efe3d4;
-  --lp-on-ink-muted: #cdb9a5;
-  --lp-on-ink-faint: #ae9985;
-  --lp-ink-line: #34271f;
+  --lp-ink: #120b0e;
+  --lp-ink-hover: #2a1a20;
+  --lp-paper: #fbeef0;
+  --lp-muted: #a3848d;
+  --lp-rose-soft: #f59aaa;
+  --lp-on-ink: #f6e6ea;
+  --lp-on-ink-muted: #d6bcc3;
+  --lp-on-ink-faint: #b89aa3;
+  --lp-ink-line: #3a2830;
 }
 
 /*
