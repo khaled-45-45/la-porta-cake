@@ -2,8 +2,8 @@
  * Design tokens of La Porta Cake (redesign 2026-12, decision 0019). globals.css defines the
  * same values; a test keeps the two in sync.
  *
- * Night is the default look: a ganache page, cocoa panels, cream text and a caramel
- * accent. Day, the visitor's choice, is the "vitrine": a warm cream page, white cards, rosy panels,
+ * Night is the default look: the day palette in the dark (owner, 2026-12-18): a deep rose
+ * page, wine panels, pale pink text and a pink accent. Day, the visitor's choice, is the "vitrine": a warm cream page, white cards, rosy panels,
  * navy text and a cherry accent.
  *
  * The names are roles kept from the first design: cream = page, paper = cards and inputs,
@@ -47,32 +47,32 @@ export type ColorToken = keyof typeof colors;
 /**
  * Night, the default: every colour keeps its role on a ganache page. Ink, the text colour,
  * turns light, so ink areas (dark buttons, selected chips, the CTA band) turn light with
- * dark text, and the on-ink colours swap with them. The accent turns caramel, with dark
+ * dark text, and the on-ink colours swap with them. The accent turns pink, with dark
  * text on it.
  */
 export const nightColors: Record<ColorToken, string> = {
-  cream: '#17110e',
-  paper: '#201814',
-  sand: '#2a1f19',
-  blush: '#3a2428',
-  ink: '#f6ecdf',
-  'ink-hover': '#e6d7c4',
-  muted: '#c3b09c',
-  line: '#3d2f26',
-  rose: '#d9a465',
-  'rose-dark': '#c38c4b',
-  'rose-ink': '#e9ba7c',
-  'rose-soft': '#8a5414',
+  cream: '#1f1318',
+  paper: '#2a1a21',
+  sand: '#36212b',
+  blush: '#46283a',
+  ink: '#fbeef0',
+  'ink-hover': '#f0dde1',
+  muted: '#c9aab2',
+  line: '#4a3140',
+  rose: '#ee6f84',
+  'rose-dark': '#e0566d',
+  'rose-ink': '#f59aaa',
+  'rose-soft': '#8c2a3c',
   ok: '#8bcb9c',
   pre: '#e8b060',
-  off: '#b5a898',
+  off: '#b9a8ad',
   white: '#ffffff',
-  'on-rose': '#1a120e',
-  'on-ink': '#2b2019',
-  'on-ink-muted': '#5a4738',
-  'on-ink-faint': '#6e5a49',
-  'ink-line': '#d8c7b2',
-  gate: '#9b8275',
+  'on-rose': '#22090f',
+  'on-ink': '#2a1a20',
+  'on-ink-muted': '#5e4550',
+  'on-ink-faint': '#725763',
+  'ink-line': '#e5cdd3',
+  gate: '#ab8f90',
   'photo-ink': '#2b1d16',
   'photo-muted': '#5b4537',
   'photo-accent': '#6e3510',
@@ -84,15 +84,15 @@ export const nightColors: Record<ColorToken, string> = {
  * day. Only these colours change; the rest is the night palette.
  */
 export const deepNightOverrides = {
-  ink: '#0e0a08',
-  'ink-hover': '#241b16',
-  paper: '#f6ecdf',
-  muted: '#8f7b69',
-  'rose-soft': '#e9ba7c',
-  'on-ink': '#efe3d4',
-  'on-ink-muted': '#cdb9a5',
-  'on-ink-faint': '#ae9985',
-  'ink-line': '#34271f',
+  ink: '#120b0e',
+  'ink-hover': '#2a1a20',
+  paper: '#fbeef0',
+  muted: '#a3848d',
+  'rose-soft': '#f59aaa',
+  'on-ink': '#f6e6ea',
+  'on-ink-muted': '#d6bcc3',
+  'on-ink-faint': '#b89aa3',
+  'ink-line': '#3a2830',
 } as const satisfies Partial<Record<ColorToken, string>>;
 
 export const deepNightColors: Record<ColorToken, string> = {

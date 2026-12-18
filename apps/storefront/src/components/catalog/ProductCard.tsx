@@ -71,7 +71,7 @@ export function ProductCard({
           <AvailabilityBadge availability={product.availability} />
         </span>
         {/* The shelf. It reaches into the grid gap (--shelf-bleed), so a row reads as one.
-            At night it catches the caramel light, or it would vanish on the dark glass. */}
+            At night it catches the pink light, or it would vanish on the dark glass. */}
         <span
           aria-hidden="true"
           className="absolute -inset-x-[var(--shelf-bleed,6px)] bottom-0 h-2.5 rounded-[3px] bg-line shadow-[inset_0_-3px_0_rgb(0_0_0/0.1)] night:bg-rose/35"
