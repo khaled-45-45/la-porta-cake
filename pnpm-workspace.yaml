@@ -16,7 +16,7 @@ allowBuilds:
   # tsx and drizzle-kit (packages/db scripts) use esbuild's prebuilt binary; its install
   # script only checks that binary.
   esbuild: false
-  # wrangler (the dashboard on Cloudflare Workers, decision 0024) runs the Workers runtime
-  # from workerd's prebuilt binary package; like esbuild's, its install script only checks
-  # that binary.
+  # wrangler (both apps on Cloudflare Workers, decisions 0024 and 0025) runs the Workers
+  # runtime from workerd's prebuilt binary package; like esbuild's, its install script only
+  # checks that binary.
   workerd: false

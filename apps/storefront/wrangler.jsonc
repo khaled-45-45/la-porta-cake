@@ -1,0 +1,50 @@
+// The storefront on Cloudflare Workers, free plan (decision 0025, docs/deployment.md).
+// Built and deployed by Workers Builds from this folder (build settings in
+// docs/deployment.md). Secrets (REVALIDATE_SECRET) are set in the Cloudflare dashboard,
+// never here.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "laportacake",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "laportacake" }],
+
+  // Run next to the database (Neon, AWS US East 2, Ohio), like the Netlify functions did:
+  // a page reads the catalogue in a few queries, so each must stay a short trip. Built
+  // files and photos are still served from the Cloudflare location nearest the visitor.
+  "placement": { "region": "aws:us-east-2" },
+
+  // The database, through the same Hyperdrive configuration as the dashboard
+  // ("laporta-neon", cache off: a change saved in the dashboard shows on the next visit).
+  // localConnectionString is only for local runs (`pnpm preview:cloudflare`, and the
+  // deploy step, which starts the bindings locally once): the local database from
+  // `pnpm db:dev`. The deployed Worker never uses it.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "d74747fdc44d40fbb5150d7034829183",
+      "localConnectionString": "postgres://postgres:local@127.0.0.1:5433/postgres",
+    },
+  ],
+
+  // next/image resizes photos with Cloudflare Images through this binding (free plan:
+  // 5,000 different resized photos a month; past that, new sizes fail until the next
+  // month and nothing is charged). Without it the original photo would be sent.
+  "images": { "binding": "IMAGES" },
+
+  "vars": {
+    // The site reads its content from PostgreSQL (decision 0017).
+    "DATA_SOURCE": "db",
+  },
+
+  // The trial runs on the workers.dev address next to the live Netlify site; that address
+  // answers noindex and a disallowing robots.txt (decision 0021). No preview addresses:
+  // they would be more copies of the site on the production database.
+  "workers_dev": true,
+  "preview_urls": false,
+
+  "observability": { "enabled": true },
+  "upload_source_maps": false,
+}

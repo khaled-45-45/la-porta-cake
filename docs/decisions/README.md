@@ -28,3 +28,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0022](0022-site-icon-from-the-shop-logo.md) | Site icon from the shop's logo | Proposed | 2026-12-17 |
 | [0023](0023-photo-uploads-on-cloudflare-r2.md) | Photo uploads on Cloudflare R2 | Approved | 2026-12-17 |
 | [0024](0024-dashboard-on-cloudflare-workers.md) | The dashboard on Cloudflare Workers (free plan, trial first) | Accepted | 2026-12-18 |
+| [0025](0025-storefront-on-cloudflare-workers.md) | The storefront on Cloudflare Workers (free plan, trial first) | Proposed | 2026-12-19 |

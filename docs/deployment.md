@@ -1,6 +1,6 @@
 # Deployment readiness
 
-Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The dashboard is being moved to Cloudflare Workers (decision 0024). The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
+Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The dashboard is being moved to Cloudflare Workers (decision 0024), and the storefront after it (decision 0025, 2026-12-19). The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
 
 ## 1. What the site needs to run
 
@@ -50,7 +50,7 @@ Two Netlify sites from the same GitHub repository, one per app, on the free plan
 
 ### The dashboard on Cloudflare Workers (decision 0024)
 
-Being moved from Netlify (2026-12-17): first a trial on a test address, then `admin.laportacake.com`. The storefront stays on Netlify.
+Being moved from Netlify (2026-12-17): first a trial on a test address, then `admin.laportacake.com`. The storefront follows (next section).
 
 - **Build:** Workers Builds, connected to the GitHub repository. Root directory `apps/admin`. Build variables `NODE_VERSION=26` and `SKIP_DEPENDENCY_INSTALL=true`. Build command `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @la-porta/admin build:cloudflare`. Deploy command `pnpm deploy:cloudflare`. Build watch paths: `apps/admin/*`, `packages/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`. Builds for non-production branches **off** (they would reach the production database).
 - **Production branch:** the pull request's branch during the trial (the Worker is named `laportacake-admin`, like `wrangler.jsonc`); set it back to `main` when the pull request merges.
@@ -61,6 +61,19 @@ Being moved from Netlify (2026-12-17): first a trial on a test address, then `ad
 - **Domain:** Worker > Settings > Domains & Routes > Custom domain. For `admin.laportacake.com`, first delete the `CNAME admin` record that points to Netlify.
 - **Watch after the switch:** Worker > Metrics: CPU time per request and errors. Error 1102 means the free plan's 10 ms CPU limit was hit too often (decision 0024).
 - **Locally, in the Workers runtime:** with the local database running, `pnpm --filter @la-porta/admin preview:cloudflare` builds and serves it on http://localhost:3301. It reaches the local database through `localConnectionString` in `wrangler.jsonc` (the deploy step needs that field too, though the Worker never uses it). `pnpm dev:admin` stays the normal way to work on it.
+
+### The storefront on Cloudflare Workers (decision 0025)
+
+Being moved from Netlify (2026-12-19): first a trial on the Worker's workers.dev address, then `laportacake.com`. Same pattern as the dashboard above.
+
+- **Build:** Workers Builds, a second Worker connected to the same GitHub repository. Root directory `apps/storefront`. Build variables `NODE_VERSION=26`, `SKIP_DEPENDENCY_INSTALL=true` and `PHOTOS_PUBLIC_HOST=images.laportacake.com` (read at build time). No `DATA_SOURCE` or `DATABASE_URL` in the build: it lists page slugs from the JSON files. Build command `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @la-porta/storefront build:cloudflare`. Deploy command `pnpm deploy:cloudflare`. Build watch paths: `apps/storefront/*`, `packages/*`, `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`. Builds for non-production branches **off**.
+- **Production branch:** the pull request's branch during the trial (the Worker is named `laportacake`, like `wrangler.jsonc`); `main` once it merges.
+- **Database:** the dashboard's Hyperdrive configuration `laporta-neon` (its id is already in `wrangler.jsonc`). `DATA_SOURCE=db` is in `wrangler.jsonc`.
+- **Photos:** the `IMAGES` binding (Cloudflare Images) resizes them; nothing to set up beyond the binding. If resized photos fail with error 9432, the account is on Images' old billing and must be moved to the Images subscription (Images > Plans); error 9422 means the month's 5,000 free resizes are used up.
+- **Secret:** `REVALIDATE_SECRET` (Worker > Settings > Variables and Secrets), the same value as the dashboard's.
+- **Trial:** open `https://laportacake.<account>.workers.dev/ar`, browse every page type and send the custom-order form to WhatsApp once; check the headers of a page, a 404, a photo and a built file against section 5; save a change in the dashboard and see it on the next visit. Then watch Worker > Metrics for CPU time and errors for a few days (error 1102: decision 0025).
+- **Switch to laportacake.com:** in DNS delete `CNAME @` and `CNAME www` (→ Netlify); Worker > Settings > Domains & Routes: add custom domains `laportacake.com` and `www.laportacake.com`; Rules > Redirect Rules: `www.laportacake.com/*` → `https://laportacake.com/${1}` (301, keep the query string); SSL/TLS > Edge Certificates: Always Use HTTPS on, and HSTS with `max-age` one year, without `includeSubDomains` and `preload` (as Netlify sent). The dashboard's `STOREFRONT_URL` stays `https://laportacake.com`. Then set `workers_dev` to false in `wrangler.jsonc`, and remove the Netlify site once the Worker has run well.
+- **Locally, in the Workers runtime:** with the local database running, `pnpm --filter @la-porta/storefront preview:cloudflare` builds and serves it on http://localhost:3001 (not in a plain Windows shell, see decision 0025).
 
 ## 3. Environment variables
 
