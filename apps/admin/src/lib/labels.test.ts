@@ -21,8 +21,12 @@ describe('dashboard settings', () => {
       revalidateSecret: undefined,
       photoStore: undefined,
       photoHost: undefined,
-      uploadsEnabled: false,
     });
+  });
+
+  it('takes the database from Hyperdrive on Cloudflare', () => {
+    expect(readAdminEnv({}, true).databaseUrl).toBeUndefined();
+    expect(readAdminEnv({ DATABASE_URL: 'postgres://x' }, true).databaseUrl).toBe('postgres://x');
   });
 
   it('needs an https storefront in production, except on this computer', () => {
@@ -43,7 +47,7 @@ describe('dashboard settings', () => {
     ).toBe('http://192.168.1.5:3000');
   });
 
-  it('turns uploads on only with the R2 bucket and its public host', () => {
+  it('reads the R2 bucket and its public host', () => {
     const base = {
       DATABASE_URL: 'postgres://x',
       R2_ACCOUNT_ID: 'D4BE95008AC6A04916E5E8F8460E494C',
@@ -51,18 +55,13 @@ describe('dashboard settings', () => {
       R2_SECRET_ACCESS_KEY: 'b'.repeat(64),
       R2_BUCKET: 'laporta-photos',
     };
-    expect(readAdminEnv(base).uploadsEnabled).toBe(false);
+    expect(readAdminEnv(base).photoHost).toBeUndefined();
     expect(
       readAdminEnv({ ...base, PHOTOS_PUBLIC_HOST: 'https://Images.LaportaCake.com/' }),
     ).toMatchObject({
       photoHost: 'images.laportacake.com',
       photoStore: { accountId: 'd4be95008ac6a04916e5e8f8460e494c', bucket: 'laporta-photos' },
-      uploadsEnabled: true,
     });
-    expect(
-      readAdminEnv({ DATABASE_URL: 'postgres://x', PHOTOS_PUBLIC_HOST: 'images.laportacake.com' })
-        .uploadsEnabled,
-    ).toBe(false);
     for (const host of ['images.laportacake.com/photos', '127.0.0.1', 'localhost', 'a.b:8080']) {
       expect(() => readAdminEnv({ ...base, PHOTOS_PUBLIC_HOST: host })).toThrow(
         /PHOTOS_PUBLIC_HOST/,

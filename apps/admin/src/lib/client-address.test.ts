@@ -26,6 +26,25 @@ describe('the visitor network address for sign-in limits', () => {
     );
   });
 
+  it("on Cloudflare, trusts only Cloudflare's connection address", () => {
+    const onCloudflare = (headers: Record<string, string>) =>
+      clientAddress(new Headers(headers), true);
+    expect(
+      onCloudflare({
+        'cf-connecting-ip': '203.0.113.8',
+        'x-nf-client-connection-ip': '198.51.100.5',
+        'x-real-ip': '198.51.100.6',
+      }),
+    ).toBe('203.0.113.8');
+    expect(onCloudflare({ 'cf-connecting-ip': '2001:db8:7:8::1' })).toBe('2001:db8:7:8::/64');
+    // Headers a visitor can send themselves count for nothing there.
+    expect(
+      onCloudflare({ 'x-nf-client-connection-ip': '198.51.100.5', 'x-forwarded-for': '1.2.3.4' }),
+    ).toBeNull();
+    // And elsewhere Cloudflare's header is just another header a visitor can send.
+    expect(from({ 'cf-connecting-ip': '203.0.113.8' })).toBeNull();
+  });
+
   it('ignores values that are not addresses', () => {
     expect(from({ 'x-real-ip': 'evil', 'x-forwarded-for': 'also evil' })).toBeNull();
     expect(from({ 'x-real-ip': 'nope', 'x-forwarded-for': '198.51.100.2' })).toBe('198.51.100.2');

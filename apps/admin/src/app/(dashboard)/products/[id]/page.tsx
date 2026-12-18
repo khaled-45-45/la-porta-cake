@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { ProductForm } from '@/components/ProductForm';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
+import { photoUploads } from '@/lib/photo-uploads';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'تعديل منتج' };
@@ -41,7 +42,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         nextSort={product.sort}
         canEditPrices={can(user.role, 'catalog.prices')}
         canDelete={can(user.role, 'catalog.structure')}
-        uploadsEnabled={env.uploadsEnabled}
+        uploadsEnabled={photoUploads() !== undefined}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

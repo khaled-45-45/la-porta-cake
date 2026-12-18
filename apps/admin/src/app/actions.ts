@@ -41,7 +41,7 @@ import { clientAddress } from '@/lib/client-address';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
 import { readImageInfo } from '@/lib/image-info';
-import { putPhoto } from '@/lib/photo-store';
+import { photoUploads } from '@/lib/photo-uploads';
 import { foreignPhotos } from '@/lib/photos';
 import { runAction, UserFacingError } from '@/lib/run-action';
 import {
@@ -332,26 +332,26 @@ export async function uploadPhotoAction(form: FormData): Promise<UploadResult> {
     return { ok: false, error: 'الصورة كبيرة كثير. لازم تكون 10,000 بكسل أو أقل بكل اتجاه.' };
   }
 
-  const { photoStore, photoHost } = readAdminEnv();
-  if (!photoStore || !photoHost) {
+  const uploads = photoUploads();
+  if (!uploads) {
     return {
       ok: false,
       error:
-        'رفع الصور مش مفعّل: لازم إعدادات R2 (R2_ACCOUNT_ID و R2_ACCESS_KEY_ID و R2_SECRET_ACCESS_KEY و R2_BUCKET) و PHOTOS_PUBLIC_HOST.',
+        'رفع الصور مش مفعّل: لازم مخزن الصور (R2) و PHOTOS_PUBLIC_HOST. التفاصيل بملف docs/deployment.md.',
     };
   }
 
   const key = `${folder.data}/${slug.data}-${randomBytes(4).toString('hex')}.${image.extension}`;
-  const src = `https://${photoHost}/${key}`;
+  const src = `https://${uploads.host}/${key}`;
   // The address is built here, so this only guards against a slug or host the site's
   // rules would refuse later; checked before anything is stored.
-  if (!UPLOADED_IMAGE_PATTERN.test(src) || !isOnPhotoHost(src, photoHost)) {
+  if (!UPLOADED_IMAGE_PATTERN.test(src) || !isOnPhotoHost(src, uploads.host)) {
     return { ok: false, error: 'عنوان الصورة مش مقبول. غيّر الرابط (slug) وجرّب مرة ثانية.' };
   }
   // Gives up after 20 seconds instead of keeping the form waiting when the store cannot be
   // reached (the hosting platform ends the request soon after anyway).
   try {
-    await putPhoto(photoStore, key, bytes, image.mime, AbortSignal.timeout(20_000));
+    await uploads.put(key, bytes, image.mime, AbortSignal.timeout(20_000));
   } catch (error) {
     console.error(error);
     return { ok: false, error: 'ما قدرنا نرفع الصورة على مخزن الصور. جرّب كمان شوي.' };

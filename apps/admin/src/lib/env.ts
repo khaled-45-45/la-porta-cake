@@ -3,28 +3,37 @@ import 'server-only';
 import { parsePhotoHost } from '@la-porta/domain';
 
 import { type PhotoStore, readPhotoStore } from './photo-settings';
+import { onCloudflare } from './platform';
 
 export interface AdminEnv {
-  databaseUrl: string;
+  /**
+   * The PostgreSQL address (DATABASE_URL). Not needed on Cloudflare, where the HYPERDRIVE
+   * binding holds it (decision 0024).
+   */
+  databaseUrl: string | undefined;
   /** Where the public site runs; used to show its photos and to refresh its pages. */
   storefrontUrl: string;
   /** Shared with the storefront's /api/revalidate. Without it the site refreshes on rebuild only. */
   revalidateSecret: string | undefined;
-  /** The R2 bucket that uploads are written to (R2_* settings, decision 0023). */
+  /**
+   * The R2 bucket that uploads are written to with an access key (R2_* settings, decision
+   * 0023). On Cloudflare the PHOTOS binding is used instead (lib/photo-uploads.ts).
+   */
   photoStore: PhotoStore | undefined;
   /** The photo store's public host (PHOTOS_PUBLIC_HOST). Only photos from it can be saved. */
   photoHost: string | undefined;
-  /** Uploads need both the bucket and its public host. */
-  uploadsEnabled: boolean;
 }
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 export function readAdminEnv(
   env: Readonly<Record<string, string | undefined>> = process.env,
+  cloudflare = onCloudflare(),
 ): AdminEnv {
-  const databaseUrl = env.DATABASE_URL?.trim();
-  if (!databaseUrl) throw new Error('The dashboard needs DATABASE_URL. See .env.example.');
+  const databaseUrl = env.DATABASE_URL?.trim() || undefined;
+  if (!databaseUrl && !cloudflare) {
+    throw new Error('The dashboard needs DATABASE_URL. See .env.example.');
+  }
 
   const production = env.NODE_ENV === 'production';
   const configured = env.STOREFRONT_URL?.trim();
@@ -45,14 +54,11 @@ export function readAdminEnv(
     throw new Error('STOREFRONT_URL must start with https:// in production.');
   }
 
-  const photoStore = readPhotoStore(env);
-  const photoHost = parsePhotoHost(env.PHOTOS_PUBLIC_HOST);
   return {
     databaseUrl,
     storefrontUrl,
     revalidateSecret: env.REVALIDATE_SECRET?.trim() || undefined,
-    photoStore,
-    photoHost,
-    uploadsEnabled: Boolean(photoStore && photoHost),
+    photoStore: readPhotoStore(env),
+    photoHost: parsePhotoHost(env.PHOTOS_PUBLIC_HOST),
   };
 }

@@ -22,3 +22,8 @@ export function createDatabase(url: string, options: { max?: number } = {}): Dat
   const pool = new pg.Pool({ connectionString: url, max: options.max ?? 5 });
   return drizzle(pool, { schema }) as unknown as Database;
 }
+
+/** Closes the connections of a database from `createDatabase`. */
+export async function closeDatabase(db: Database): Promise<void> {
+  await (db as unknown as { $client: pg.Pool }).$client.end();
+}

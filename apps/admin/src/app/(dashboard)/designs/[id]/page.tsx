@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { DesignForm } from '@/components/DesignForm';
 import { getDb } from '@/lib/db';
 import { readAdminEnv } from '@/lib/env';
+import { photoUploads } from '@/lib/photo-uploads';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'تعديل تصميم' };
@@ -27,7 +28,7 @@ export default async function EditDesignPage({ params }: { params: Promise<{ id:
         design={design}
         occasions={occasions.map((o) => ({ id: o.id, name: o.name.ar }))}
         nextSort={design.sort}
-        uploadsEnabled={env.uploadsEnabled}
+        uploadsEnabled={photoUploads() !== undefined}
         storefrontUrl={env.storefrontUrl}
       />
     </div>

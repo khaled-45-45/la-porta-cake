@@ -42,6 +42,10 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: pnpm test:routes
+      - name: The dashboard's Cloudflare Workers bundle (decision 0024)
+        run: pnpm --filter @la-porta/admin build:cloudflare
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
   database:
     # Production reads the site from PostgreSQL (DATA_SOURCE=db, decision 0017). This job

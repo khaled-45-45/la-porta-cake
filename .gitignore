@@ -22,6 +22,11 @@ blob-report/
 # Deployment
 .vercel/
 .netlify/
+# The dashboard's Cloudflare Workers build (OpenNext), Wrangler's local state, and its
+# local secrets file
+.open-next/
+.wrangler/
+.dev.vars*
 
 # Logs and OS files
 *.log

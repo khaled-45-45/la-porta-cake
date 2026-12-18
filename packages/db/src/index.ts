@@ -1,4 +1,4 @@
-export { createDatabase } from './client';
+export { closeDatabase, createDatabase } from './client';
 export type { Database, Executor, Transaction } from './client';
 export { checkContent, ContentError, loadContentBundle } from './content';
 export { createDbRepositories } from './repositories';
