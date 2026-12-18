@@ -2,6 +2,11 @@
 // Run after `pnpm build`: `pnpm test:routes`. It starts `next start`, requests each route,
 // checks status codes, redirects, <html lang/dir>, localized "not found" pages and the
 // language switcher links, then stops the server. Exits with code 1 on any failure.
+//
+// With ROUTES_SERVER=cloudflare it checks the Cloudflare Workers build instead (decision
+// 0025): run `pnpm --filter @la-porta/storefront build:cloudflare` first; the Worker then
+// runs locally in Cloudflare's runtime (workerd) with the settings of wrangler.jsonc, so it
+// reads the database from `pnpm db:dev`.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -12,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 const app = join(root, 'apps/storefront');
 const PORT = 3107;
+const ON_CLOUDFLARE = process.env.ROUTES_SERVER === 'cloudflare';
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const messages = {
@@ -78,9 +84,9 @@ function listFiles(dir) {
 }
 
 async function waitForServer(server) {
-  const deadline = Date.now() + 60_000;
+  const deadline = Date.now() + (ON_CLOUDFLARE ? 120_000 : 60_000);
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error('next start exited early');
+    if (server.exitCode !== null) throw new Error('The server exited early');
     try {
       await fetch(`${BASE}/ar`, { redirect: 'manual' });
       return;
@@ -88,7 +94,7 @@ async function waitForServer(server) {
       await new Promise((r) => setTimeout(r, 500));
     }
   }
-  throw new Error(`Server did not answer on port ${PORT} within 60 s`);
+  throw new Error(`Server did not answer on port ${PORT} within ${ON_CLOUDFLARE ? 120 : 60} s`);
 }
 
 function stop(server) {
@@ -1109,7 +1115,10 @@ async function checkContentSecurityPolicy() {
         res.contentType.startsWith('text/plain') &&
         body === 'Not found\n' &&
         csp.includes("default-src 'none'") &&
-        res.headers['cache-control'] === 'no-store' &&
+        // On Cloudflare, OpenNext sends its own uncached form (private, no-cache, no-store…).
+        (ON_CLOUDFLARE
+          ? /\bno-store\b/.test(res.headers['cache-control'] ?? '')
+          : res.headers['cache-control'] === 'no-store') &&
         res.headers['x-content-type-options'] === 'nosniff',
       `${path} answers a plain, uncached 404 with the file policy (got ${res.status} ${res.contentType}, ${res.headers['cache-control']})`,
     );
@@ -1307,7 +1316,8 @@ async function checkSiteIcons() {
     return problems;
   };
   for (const [path, type] of [
-    ['/favicon.ico', 'image/x-icon'],
+    // Cloudflare's static files name the same type by its registered name.
+    ['/favicon.ico', ON_CLOUDFLARE ? 'image/vnd.microsoft.icon' : 'image/x-icon'],
     ['/icon.png', 'image/png'],
     ['/apple-icon.png', 'image/png'],
     ['/manifest.webmanifest', 'application/manifest+json'],
@@ -1545,7 +1555,17 @@ async function run() {
 
 const server = spawn(
   process.execPath,
-  [join(app, 'node_modules/next/dist/bin/next'), 'start', '-p', String(PORT)],
+  ON_CLOUDFLARE
+    ? [
+        join(app, 'node_modules/wrangler/bin/wrangler.js'),
+        'dev',
+        '--port',
+        String(PORT),
+        '--ip',
+        '127.0.0.1',
+        '--show-interactive-dev-session=false',
+      ]
+    : [join(app, 'node_modules/next/dist/bin/next'), 'start', '-p', String(PORT)],
   {
     cwd: app,
     env: { ...process.env, NODE_ENV: 'production' },
