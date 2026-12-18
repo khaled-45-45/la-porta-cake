@@ -13,13 +13,17 @@ export function BrandLink({ className }: { className?: string }) {
   const t = useTranslations('Nav');
 
   return (
-    <Link href={routes.home} className={cn('flex items-center gap-3 no-underline', className)}>
-      <DoorwayMark className="h-[36px] w-[28px] shrink-0 text-rose [&_path]:stroke-[2.4]" />
+    <Link
+      href={routes.home}
+      className={cn('flex items-center gap-2 no-underline sm:gap-3', className)}
+    >
+      {/* A little smaller on phones under 360px, so the header keeps one row. */}
+      <DoorwayMark className="h-[36px] w-[28px] shrink-0 text-rose max-[22.5rem]:h-[32px] max-[22.5rem]:w-[25px] [&_path]:stroke-[2.4]" />
       <span className="flex flex-col leading-[1.1]">
         {/* The brand name is Latin on both pages. */}
         <span
           lang="en"
-          className="font-latin text-[1.5rem] font-extrabold tracking-[-0.02em] whitespace-nowrap"
+          className="font-latin text-[1.5rem] font-extrabold tracking-[-0.02em] whitespace-nowrap max-[22.5rem]:text-[1.3125rem]"
         >
           La Porta
         </span>

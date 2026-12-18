@@ -20,6 +20,8 @@ interface MobileMenuProps {
     orderWhatsApp: string;
   };
   whatsappUrl: string;
+  /** Extra classes for the menu button, e.g. a smaller size on small phones. */
+  buttonClassName?: string;
 }
 
 /**
@@ -32,7 +34,7 @@ interface MobileMenuProps {
  * search) is left alone. Following a link or changing page closes it. Rendered as two siblings (button, panel) so the header
  * can place the panel on its own row under the bar.
  */
-export function MobileMenu({ items, labels, whatsappUrl }: MobileMenuProps) {
+export function MobileMenu({ items, labels, whatsappUrl, buttonClassName }: MobileMenuProps) {
   const pathname = usePathname();
   // The menu belongs to the page it was opened on: any navigation closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -62,7 +64,10 @@ export function MobileMenu({ items, labels, whatsappUrl }: MobileMenuProps) {
         aria-controls={panelId}
         onClick={() => setOpenOn(open ? null : pathname)}
         onKeyDown={onKeyDown}
-        className="inline-flex size-11 shrink-0 items-center justify-center rounded-field bg-sand text-ink transition-colors hover:bg-line nav:hidden"
+        className={cn(
+          'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-field bg-sand text-ink transition-colors hover:bg-line nav:hidden',
+          buttonClassName,
+        )}
       >
         {open ? <CloseIcon className="size-[22px]" /> : <MenuIcon className="size-[22px]" />}
       </button>
