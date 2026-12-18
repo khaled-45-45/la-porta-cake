@@ -1,6 +1,6 @@
 # 0024. The dashboard on Cloudflare Workers
 
-- **Status:** Proposed, 2026-12-17 (the owner asked to move the dashboard to Cloudflare; live only after a trial on a test address and his go).
+- **Status:** Accepted, 2026-12-18 (the owner asked on 2026-12-17 to move the dashboard to Cloudflare, and on 2026-12-18 to finish the move; the Netlify dashboard site stays as a fallback until the Worker has run well for a while).
 - **Builds on:** 0017 (dashboard and PostgreSQL), 0020 (free hosting on Netlify), 0023 (photos on Cloudflare R2). The storefront stays on Netlify.
 
 ## Decision
