@@ -1,6 +1,6 @@
 # Deployment readiness
 
-Status (2026-12-17): both apps are live on Netlify (decision 0020): the storefront at https://laportacake.com and the dashboard at https://admin.laportacake.com. The dashboard is being moved to Cloudflare Workers (decision 0024). The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
+Status (2026-12-18): the dashboard runs on Cloudflare Workers at https://admin.laportacake.com (decision 0024). The storefront at https://laportacake.com is moving from Netlify (decision 0020) to Cloudflare Workers too (decision 0025), because the Netlify free credits ran out; its Netlify builds are stopped. The domain is registered at Cloudflare (DNS only). The sections below were written in Phase 7 (2026-11-26) for any Node.js host and still apply.
 
 ## 1. What the site needs to run
 
@@ -61,6 +61,20 @@ Being moved from Netlify (2026-12-17): first a trial on a test address, then `ad
 - **Domain:** Worker > Settings > Domains & Routes > Custom domain. For `admin.laportacake.com`, first delete the `CNAME admin` record that points to Netlify.
 - **Watch after the switch:** Worker > Metrics: CPU time per request and errors. Error 1102 means the free plan's 10 ms CPU limit was hit too often (decision 0024).
 - **Locally, in the Workers runtime:** with the local database running, `pnpm --filter @la-porta/admin preview:cloudflare` builds and serves it on http://localhost:3301. It reaches the local database through `localConnectionString` in `wrangler.jsonc` (the deploy step needs that field too, though the Worker never uses it). `pnpm dev:admin` stays the normal way to work on it.
+
+### The storefront on Cloudflare Workers (decision 0025)
+
+Pages are served from Cloudflare's cache for a minute, then refreshed in the background (decision 0026), because the free plan's 10 ms of CPU per request is too little to render a page every time. A dashboard change shows within about a minute.
+
+The same setup as the dashboard above, with these differences:
+
+- **Build:** Workers Builds, Worker `laportacake` (as in `wrangler.jsonc`), root directory `apps/storefront`. Build variables `NODE_VERSION=26`, `SKIP_DEPENDENCY_INSTALL=true` and `PHOTOS_PUBLIC_HOST=images.laportacake.com` (read **at build**). Build command `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @la-porta/storefront build:cloudflare`. Deploy command `pnpm deploy:cloudflare`. Watch paths: everything (`*`, the default; builds are free on Workers). Non-production branch builds off. Production branch: the pull request's branch during the trial, `main` once it merges.
+- **Variables:** `DATA_SOURCE=db` is in `wrangler.jsonc`. `REVALIDATE_SECRET` is a **secret** on the Worker, the same value as on the dashboard's Worker (a secret cannot be read back, so set a new value on both). No `DATABASE_URL`: the `HYPERDRIVE` binding holds the address.
+- **Photos:** the `IMAGES` binding (Cloudflare Images) resizes `/_next/image`; free up to 5,000 different resizings a month.
+- **Domains:** a test hostname first (Worker > Settings > Domains & Routes > Custom domain). For the switch: delete the `CNAME @` and `CNAME www` records that point to Netlify, add `laportacake.com` and `www.laportacake.com` as custom domains, then a Redirect Rule `www.laportacake.com/*` → `https://laportacake.com/${1}` (301, keep the query string), and SSL/TLS > Edge Certificates: **Always Use HTTPS** on, **HSTS** `max-age` 1 year without `includeSubDomains` or `preload` (what Netlify sent). Then remove both domains from the Netlify site.
+- **Static files:** built files and `public/` are served without running the Worker; their headers come from `.open-next/assets/_headers`, written by `scripts/cloudflare-assets-headers.mjs` from `next.config.ts`. `worker.ts` adds the security headers to the proxy's redirects and `/_next/image`.
+- **Watch after the switch:** Worker > Metrics (CPU time per request, errors 1102) and Hyperdrive > Metrics (queries per day, 100,000 for the account).
+- **Locally, in the Workers runtime:** with the local database running, `pnpm --filter @la-porta/storefront preview:cloudflare` (http://localhost:3101), or `pnpm --filter @la-porta/storefront build:cloudflare && ROUTES_SERVER=cloudflare pnpm test:routes` for the full route checks.
 
 ## 3. Environment variables
 

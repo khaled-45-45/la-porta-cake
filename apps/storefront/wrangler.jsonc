@@ -1,0 +1,50 @@
+// The shop on Cloudflare Workers, free plan (decision 0025, docs/deployment.md).
+// Built and deployed by Workers Builds from this folder (build settings in
+// docs/deployment.md). Secrets (REVALIDATE_SECRET) are set in the Cloudflare dashboard,
+// never here.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "laportacake",
+  // worker.ts: OpenNext's worker (.open-next/worker.js) plus the security headers.
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Built files and public photos are served straight from Cloudflare, without running the
+  // Worker. Their headers come from .open-next/assets/_headers, written at build from
+  // next.config.ts (scripts/cloudflare-assets-headers.mjs).
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "laportacake" }],
+
+  // Run next to the database (Neon, AWS US East 2, Ohio), like the dashboard: a page that
+  // must read the catalogue makes nine queries one after another.
+  "placement": { "region": "aws:us-east-2" },
+
+  // The database, through the same Hyperdrive configuration as the dashboard (free plan:
+  // 100,000 queries a day for the account). Its query cache stays off; the site keeps the
+  // catalogue for a minute itself (src/lib/data/shared-snapshot.ts). localConnectionString
+  // is only for local runs (`pnpm preview:cloudflare`, and the deploy step, which starts
+  // the bindings locally once): the local database from `pnpm db:dev`.
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "d74747fdc44d40fbb5150d7034829183",
+      "localConnectionString": "postgres://postgres:local@127.0.0.1:5433/postgres",
+    },
+  ],
+
+  // Photo resizing for next/image (/_next/image), done by Cloudflare Images. The free plan
+  // includes 5,000 different resizings a month; past that, new sizes fail and no charge is
+  // made (checked 2026-12-18).
+  "images": { "binding": "IMAGES" },
+
+  "vars": {
+    "DATA_SOURCE": "db",
+  },
+
+  // Only the shop's own domains: no workers.dev address and no preview addresses.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  "observability": { "enabled": true },
+  "upload_source_maps": false,
+}

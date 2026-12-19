@@ -51,6 +51,13 @@ describe('data source setting', () => {
     expect(() => readServerEnv({ DATA_SOURCE: 'db' })).toThrow(/needs DATABASE_URL/);
   });
 
+  it('needs no DATABASE_URL on Cloudflare, where Hyperdrive holds the address', () => {
+    expect(readServerEnv({ DATA_SOURCE: 'db' }, true)).toEqual({
+      dataSource: 'db',
+      databaseUrl: undefined,
+    });
+  });
+
   it('accepts no revalidation secret, or one of at least 32 characters', () => {
     expect(readRevalidateSecret({})).toBeUndefined();
     expect(() => readRevalidateSecret({ REVALIDATE_SECRET: 'short' })).toThrow(/32/);

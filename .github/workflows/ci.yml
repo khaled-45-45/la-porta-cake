@@ -85,6 +85,12 @@ jobs:
         run: pnpm db:migrate
       - run: pnpm --filter @la-porta/storefront build
       - run: pnpm test:routes
+      - name: The shop's Cloudflare Workers build, checked in Cloudflare's runtime (decision 0025)
+        run: |
+          pnpm --filter @la-porta/storefront build:cloudflare
+          ROUTES_SERVER=cloudflare pnpm test:routes
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
       - name: Database log
         if: failure()

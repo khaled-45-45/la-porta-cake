@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { revalidatePath } from 'next/cache';
 
+import { forgetSharedCatalogue } from '@/lib/data';
 import { readRevalidateSecret } from '@/lib/env';
 
 /**
@@ -9,7 +10,8 @@ import { readRevalidateSecret } from '@/lib/env';
  *   POST /api/revalidate  with  Authorization: Bearer <REVALIDATE_SECRET>
  * Marks every page as stale, so the next visit rebuilds it from the database.
  * The whole catalogue is small, so refreshing everything is simpler and safer than
- * working out which pages one change affects.
+ * working out which pages one change affects. On Cloudflare it also drops the catalogue
+ * this Worker instance keeps for a minute (lib/data/shared-snapshot.ts).
  */
 export async function POST(request: Request): Promise<Response> {
   const secret = readRevalidateSecret();
@@ -19,6 +21,7 @@ export async function POST(request: Request): Promise<Response> {
   const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length) : '';
   if (!sameSecret(token, secret)) return new Response(null, { status: 401 });
 
+  forgetSharedCatalogue();
   revalidatePath('/', 'layout');
   return Response.json({ revalidated: true });
 }
