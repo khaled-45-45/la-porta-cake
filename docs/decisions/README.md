@@ -29,3 +29,4 @@ Each record states one decision, why it was made, and what follows from it. Reco
 | [0023](0023-photo-uploads-on-cloudflare-r2.md) | Photo uploads on Cloudflare R2 | Approved | 2026-12-17 |
 | [0024](0024-dashboard-on-cloudflare-workers.md) | The dashboard on Cloudflare Workers (free plan, trial first) | Accepted | 2026-12-18 |
 | [0025](0025-storefront-on-cloudflare-workers.md) | The shop on Cloudflare Workers (Netlify credits ran out) | Approved | 2026-12-18 |
+| [0026](0026-shop-page-cache-on-cloudflare.md) | The shop's page cache on Cloudflare (free plan CPU limit) | Approved | 2026-12-19 |

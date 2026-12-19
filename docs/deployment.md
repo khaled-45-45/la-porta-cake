@@ -64,6 +64,8 @@ Being moved from Netlify (2026-12-17): first a trial on a test address, then `ad
 
 ### The storefront on Cloudflare Workers (decision 0025)
 
+Pages are served from Cloudflare's cache for a minute, then refreshed in the background (decision 0026), because the free plan's 10 ms of CPU per request is too little to render a page every time. A dashboard change shows within about a minute.
+
 The same setup as the dashboard above, with these differences:
 
 - **Build:** Workers Builds, Worker `laportacake` (as in `wrangler.jsonc`), root directory `apps/storefront`. Build variables `NODE_VERSION=26`, `SKIP_DEPENDENCY_INSTALL=true` and `PHOTOS_PUBLIC_HOST=images.laportacake.com` (read **at build**). Build command `cd ../.. && pnpm install --frozen-lockfile && pnpm --filter @la-porta/storefront build:cloudflare`. Deploy command `pnpm deploy:cloudflare`. Watch paths: everything (`*`, the default; builds are free on Workers). Non-production branch builds off. Production branch: the pull request's branch during the trial, `main` once it merges.

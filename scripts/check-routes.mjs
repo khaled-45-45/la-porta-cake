@@ -958,13 +958,26 @@ async function checkContentSecurityPolicy() {
     'CSP check catches unsafe policies, scripts without the nonce and inline handlers (self-test)',
   );
 
-  // A new nonce for every response, never reused in another page.
+  // A new nonce for every response, never reused in another page. On Cloudflare a page's
+  // copy is served from the cache with the nonce it was rendered with (decision 0026), so
+  // the same page may repeat its nonce, but two pages never share one.
   const nonces = new Set();
+  const nonceByPage = new Map();
   for (let i = 0; i < 6; i += 1) {
-    const res = await get(i % 2 ? '/en/shop' : '/ar');
-    nonces.add(nonceOf(res.headers));
+    const path = i % 2 ? '/en/shop' : '/ar';
+    const nonce = nonceOf((await get(path)).headers);
+    nonces.add(nonce);
+    nonceByPage.set(path, [...(nonceByPage.get(path) ?? []), nonce]);
   }
-  check(!nonces.has(null) && nonces.size === 6, `6 page requests get 6 different nonces`);
+  if (ON_CLOUDFLARE) {
+    const shared = nonceByPage.get('/ar').some((n) => nonceByPage.get('/en/shop').includes(n));
+    check(
+      !nonces.has(null) && !shared,
+      'pages never share a nonce (a cached page repeats its own, decision 0026)',
+    );
+  } else {
+    check(!nonces.has(null) && nonces.size === 6, `6 page requests get 6 different nonces`);
+  }
 
   // Error tracking (decision 0018). With NEXT_PUBLIC_SENTRY_DSN set at build, pages may
   // also connect to the Sentry project's ingest address and report violations there;
