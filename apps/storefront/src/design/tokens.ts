@@ -51,14 +51,14 @@ export type ColorToken = keyof typeof colors;
  * text on it.
  */
 export const nightColors: Record<ColorToken, string> = {
-  cream: '#1f1318',
-  paper: '#2a1a21',
-  sand: '#36212b',
+  cream: '#08080a',
+  paper: '#0d0d0f',
+  sand: '#16161a',
   blush: '#46283a',
   ink: '#fbeef0',
   'ink-hover': '#f0dde1',
   muted: '#c9aab2',
-  line: '#4a3140',
+  line: '#27272c',
   rose: '#ee6f84',
   'rose-dark': '#e0566d',
   'rose-ink': '#f59aaa',
@@ -84,15 +84,15 @@ export const nightColors: Record<ColorToken, string> = {
  * day. Only these colours change; the rest is the night palette.
  */
 export const deepNightOverrides = {
-  ink: '#120b0e',
-  'ink-hover': '#2a1a20',
+  ink: '#000000',
+  'ink-hover': '#16161a',
   paper: '#fbeef0',
   muted: '#a3848d',
   'rose-soft': '#f59aaa',
   'on-ink': '#f6e6ea',
   'on-ink-muted': '#d6bcc3',
   'on-ink-faint': '#b89aa3',
-  'ink-line': '#3a2830',
+  'ink-line': '#27272c',
 } as const satisfies Partial<Record<ColorToken, string>>;
 
 export const deepNightColors: Record<ColorToken, string> = {

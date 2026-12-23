@@ -53,14 +53,14 @@
 /* Night: the default. */
 :root {
   color-scheme: dark;
-  --lp-cream: #1f1318;
-  --lp-paper: #2a1a21;
-  --lp-sand: #36212b;
+  --lp-cream: #08080a;
+  --lp-paper: #0d0d0f;
+  --lp-sand: #16161a;
   --lp-blush: #46283a;
   --lp-ink: #fbeef0;
   --lp-ink-hover: #f0dde1;
   --lp-muted: #c9aab2;
-  --lp-line: #4a3140;
+  --lp-line: #27272c;
   --lp-rose: #ee6f84;
   --lp-rose-dark: #e0566d;
   --lp-rose-ink: #f59aaa;
@@ -123,15 +123,15 @@
  * navy.
  */
 :root:not([data-theme='light']) .palette-deep {
-  --lp-ink: #120b0e;
-  --lp-ink-hover: #2a1a20;
+  --lp-ink: #000000;
+  --lp-ink-hover: #16161a;
   --lp-paper: #fbeef0;
   --lp-muted: #a3848d;
   --lp-rose-soft: #f59aaa;
   --lp-on-ink: #f6e6ea;
   --lp-on-ink-muted: #d6bcc3;
   --lp-on-ink-faint: #b89aa3;
-  --lp-ink-line: #3a2830;
+  --lp-ink-line: #27272c;
 }
 
 /*
