@@ -5,17 +5,16 @@ import type { Category, StoreSettings } from '@la-porta/domain';
 import type { Locale } from '@la-porta/domain/locale';
 import { DEFAULT_LOCALE, isLocale } from '@la-porta/domain/locale';
 
+import { FacebookIcon, InstagramIcon, WhatsAppIcon } from '@/components/icons';
 import { buttonClassName, Container } from '@/components/ui';
-import { Link } from '@/i18n/navigation';
-import { routes } from '@/lib/routes';
 
 import { useOpeningHoursLines } from './OpeningHours';
 
 interface SiteFooterProps {
   /** Verified store details (Phase 2 content); nothing here is typed in by hand. */
   settings: StoreSettings;
-  /** Shop categories, linked under "Pages". */
-  categories: readonly Category[];
+  /** Kept for caller compatibility. */
+  categories?: readonly Category[];
 }
 
 function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
@@ -36,7 +35,7 @@ const linkClass = 'no-underline transition-colors hover:text-rose-soft';
  * Every contact detail comes from the store settings; Messenger appears only once its
  * link is known.
  */
-export function SiteFooter({ settings, categories }: SiteFooterProps) {
+export function SiteFooter({ settings }: SiteFooterProps) {
   const t = useTranslations('Footer');
   const nav = useTranslations('Nav');
   const current = useLocale();
@@ -49,7 +48,7 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
     // set off from the night page by its top rule (decision 0016).
     <footer className="palette-deep border-t border-ink-line bg-ink text-on-ink focus-ring-on-dark">
       <Container>
-        <div className="grid grid-cols-1 gap-8 pt-14 pb-8 sm:grid-cols-2 sm:gap-12 sm:pt-18 sm:pb-12 nav:grid-cols-[1.4fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-1 gap-8 pt-14 pb-8 sm:grid-cols-2 sm:gap-12 sm:pt-18 sm:pb-12 nav:grid-cols-[1.4fr_1fr_1fr]">
           <div className="flex flex-col gap-3.5">
             <p className="m-0 font-display text-[2rem] font-bold tracking-[-0.02em] text-paper">
               {nav('brandName')}
@@ -91,19 +90,29 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
 
           <FooterColumn title={t('contact')}>
             <li>
-              <a href={settings.whatsapp.url} className={linkClass}>
-                {t('whatsapp')}: <bdi dir="ltr">{settings.phone.display}</bdi>
-              </a>
-            </li>
-            <li>
-              <a href={settings.instagram.url} className={linkClass}>
-                {t('instagram')}: <bdi dir="ltr">@{settings.instagram.handle}</bdi>
-              </a>
-            </li>
-            <li>
-              <a href={settings.facebook.url} className={linkClass}>
-                {t('facebook')}: {settings.name[locale]}
-              </a>
+              <div className="flex flex-wrap items-center gap-3">
+                <a
+                  href={settings.whatsapp.url}
+                  aria-label={t('whatsapp')}
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-ink-line text-paper transition-colors hover:border-rose-soft hover:text-rose-soft"
+                >
+                  <WhatsAppIcon className="size-5" />
+                </a>
+                <a
+                  href={settings.instagram.url}
+                  aria-label={t('instagram')}
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-ink-line text-paper transition-colors hover:border-rose-soft hover:text-rose-soft"
+                >
+                  <InstagramIcon className="size-5" />
+                </a>
+                <a
+                  href={settings.facebook.url}
+                  aria-label={t('facebook')}
+                  className="inline-flex size-11 items-center justify-center rounded-full border border-ink-line text-paper transition-colors hover:border-rose-soft hover:text-rose-soft"
+                >
+                  <FacebookIcon className="size-5" />
+                </a>
+              </div>
             </li>
             {settings.messenger.url ? (
               <li>
@@ -113,46 +122,6 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
               </li>
             ) : null}
             {settings.delivery.available ? <li>{t('delivery')}</li> : null}
-          </FooterColumn>
-
-          <FooterColumn title={t('pages')}>
-            <li>
-              <Link href={routes.shop} className={linkClass}>
-                {nav('shop')}
-              </Link>
-            </li>
-            {categories.map((category) => (
-              <li key={category.id}>
-                <Link href={routes.category(category.slug)} className={linkClass}>
-                  {category.name[locale]}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link href={routes.customOrder} className={linkClass}>
-                {nav('customOrder')}
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.ourWork} className={linkClass}>
-                {nav('ourWork')}
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.about} className={linkClass}>
-                {nav('about')}
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.faq} className={linkClass}>
-                {nav('faq')}
-              </Link>
-            </li>
-            <li>
-              <Link href={routes.contact} className={linkClass}>
-                {nav('contact')}
-              </Link>
-            </li>
           </FooterColumn>
         </div>
 

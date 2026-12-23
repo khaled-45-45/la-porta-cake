@@ -242,13 +242,17 @@ describe('SiteFooter', () => {
       'href',
       settings.mapsUrl,
     );
-    expect(within(footer).getByRole('link', { name: 'WhatsApp: 0788890049' })).toHaveAttribute(
+    expect(within(footer).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
       'href',
       settings.whatsapp.url,
     );
-    expect(within(footer).getByRole('link', { name: 'Instagram: @laportacake' })).toHaveAttribute(
+    expect(within(footer).getAllByRole('link', { name: 'Instagram' })[0]).toHaveAttribute(
       'href',
       settings.instagram.url,
+    );
+    expect(within(footer).getByRole('link', { name: 'Facebook' })).toHaveAttribute(
+      'href',
+      settings.facebook.url,
     );
   });
 
@@ -260,11 +264,21 @@ describe('SiteFooter', () => {
     expect(footer.textContent).not.toMatch(/[٠-٩]/);
   });
 
-  it('writes the phone number left to right inside Arabic text', () => {
+  it('shows social icon links for WhatsApp, Instagram and Facebook', () => {
     renderWithLocale(<SiteFooter settings={settings} categories={categories} />, 'ar');
-    const number = screen.getByText('0788890049');
-    expect(number.tagName).toBe('BDI');
-    expect(number).toHaveAttribute('dir', 'ltr');
+    expect(screen.getByRole('link', { name: 'واتساب' })).toHaveAttribute(
+      'href',
+      settings.whatsapp.url,
+    );
+    expect(screen.getAllByRole('link', { name: 'إنستغرام' })[0]).toHaveAttribute(
+      'href',
+      settings.instagram.url,
+    );
+    expect(screen.getByRole('link', { name: 'فيسبوك' })).toHaveAttribute(
+      'href',
+      settings.facebook.url,
+    );
+    expect(screen.queryByRole('heading', { name: 'صفحات' })).toBeNull();
   });
 
   it('leaves Messenger out until its link is known, and shows it once it is', () => {
@@ -286,20 +300,6 @@ describe('SiteFooter', () => {
     const noDelivery = { ...settings, delivery: { ...settings.delivery, available: false } };
     renderWithLocale(<SiteFooter settings={noDelivery} categories={categories} />, 'en');
     expect(screen.queryByText('Delivery available')).toBeNull();
-  });
-
-  it('links the site pages, with category names from the content', () => {
-    renderWithLocale(<SiteFooter settings={settings} categories={categories} />, 'ar');
-    const pages = screen.getByRole('heading', { name: 'صفحات' }).parentElement!;
-    expect(within(pages).getByRole('link', { name: 'حلويات' })).toHaveAttribute(
-      'href',
-      '/current/shop/sweets',
-    );
-    expect(within(pages).getByRole('link', { name: 'من نحن' })).toHaveAttribute(
-      'href',
-      '/current/about',
-    );
-    expect(within(pages).getAllByRole('link')).toHaveLength(8);
   });
 
   it('switches focus rings to the light colour on its dark background (WCAG 1.4.11)', () => {
