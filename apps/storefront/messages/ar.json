@@ -283,11 +283,13 @@
       "decoration": "نوع الزينة",
       "decorationHint": "شوف أمثلة بمعرض أعمالنا",
       "mini": "ميني كيك",
+      "sponge": "نوع السبونج",
       "description": "شو الكيكة اللي ببالك؟",
       "descriptionHint": "مثلًا الألوان والشكل والفكرة.",
       "descriptionHintDesign": "اكتب أي تعديل بدك ياه على التصميم.",
-      "flavour": "الحشوة أو النكهة",
-      "flavourHint": "اكتب النكهة اللي بتحبها.",
+      "flavour": "الحشوة",
+      "flavourHint": "اختار الحشوة المطلوبة.",
+      "flavourPlaceholder": "اختار الحشوة",
       "writing": "الكتابة على الكيكة",
       "writingHint": "خلّيها قصيرة لتطلع واضحة.",
       "date": "موعد الاستلام المطلوب",
@@ -306,6 +308,8 @@
     "errorSummary": "في شي لازم يتصلّح قبل ما نجهّز الرسالة:",
     "errors": {
       "descriptionRequired": "احكيلنا عن الكيكة اللي ببالك، أو اختار تصميم من معرض أعمالنا.",
+      "spongeRequired": "اختار نوع السبونج (شوكولاتة أو فانيلا).",
+      "flavourRequired": "اختار الحشوة المطلوبة.",
       "tooLong": "خلّيها لحد {max} حرف.",
       "tooSoon": "أقرب موعد منقدر عليه {date}.",
       "tooFar": "اختار موعد لحد {date}.",
@@ -328,13 +332,27 @@
       "occasion": "المناسبة",
       "decoration": "الزينة",
       "mini": "ميني كيك",
-      "flavour": "النكهة",
+      "sponge": "السبونج",
+      "flavour": "الحشوة",
       "writing": "الكتابة على الكيكة",
       "date": "الموعد المطلوب",
       "name": "الاسم",
       "description": "التفاصيل",
       "notes": "ملاحظات",
       "photo": "صورة مرجعية"
+    },
+    "sponges": {
+      "chocolate": "شوكولاتة",
+      "vanilla": "فانيلا"
+    },
+    "flavours": {
+      "snickers": "سنيكرز",
+      "nutella": "نوتيلا",
+      "strawberry": "فراولة",
+      "lotus": "لوتس",
+      "fruits": "فواكه",
+      "kitkat": "كيت كات",
+      "chocolate-chips": "شوكليت شيبس"
     }
   },
   "About": {

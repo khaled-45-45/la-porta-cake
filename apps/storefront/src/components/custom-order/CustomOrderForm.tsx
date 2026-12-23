@@ -4,7 +4,13 @@ import { useTranslations } from 'next-intl';
 import type { ChangeEvent, ReactNode } from 'react';
 import { useActionState, useEffect, useRef, useState } from 'react';
 
-import type { CustomOrderField, CustomOrderValues, DecorationType } from '@la-porta/domain';
+import type {
+  CustomOrderField,
+  CustomOrderFlavour,
+  CustomOrderSponge,
+  CustomOrderValues,
+  DecorationType,
+} from '@la-porta/domain';
 
 import { WhatsAppIcon } from '@/components/icons';
 import { Button, Field, Input, Textarea, TextLink } from '@/components/ui';
@@ -15,7 +21,7 @@ import { INITIAL_CUSTOM_ORDER_STATE } from '@/lib/custom-order-state';
 import { formatNumber } from '@/lib/format';
 import { routes } from '@/lib/routes';
 
-type LimitedField = 'name' | 'description' | 'flavour' | 'writing' | 'notes';
+type LimitedField = 'name' | 'description' | 'writing' | 'notes';
 
 export interface CustomOrderFormProps {
   /** The server action that checks the inquiry and prepares the WhatsApp message. */
@@ -27,6 +33,8 @@ export interface CustomOrderFormProps {
   /** Occasion options, names in the page's language. */
   occasions: readonly { id: string; name: string }[];
   decorations: readonly { value: DecorationType; label: string }[];
+  sponges: readonly { value: CustomOrderSponge; label: string }[];
+  flavours: readonly { value: CustomOrderFlavour; label: string }[];
   limits: Readonly<Record<LimitedField, number>>;
   /** Accepted dates, YYYY-MM-DD. */
   earliestDate: string;
@@ -44,8 +52,9 @@ const EMPTY: CustomOrderValues = {
   occasion: '',
   decoration: '',
   mini: '',
-  description: '',
+  sponge: '',
   flavour: '',
+  description: '',
   writing: '',
   date: '',
   name: '',
@@ -55,8 +64,9 @@ const EMPTY: CustomOrderValues = {
 const FIELD_ORDER: readonly (CustomOrderField | 'photo')[] = [
   'occasion',
   'decoration',
-  'description',
+  'sponge',
   'flavour',
+  'description',
   'writing',
   'date',
   'name',
@@ -86,6 +96,8 @@ export function CustomOrderForm({
   defaults,
   occasions,
   decorations,
+  sponges,
+  flavours,
   limits,
   earliestDate,
   latestDate,
@@ -296,6 +308,59 @@ export function CustomOrderForm({
         {t('fields.mini')}
       </label>
 
+      <fieldset
+        className="m-0 flex flex-col gap-2 border-0 p-0"
+        aria-required="true"
+        aria-describedby={errors.sponge ? 'order-sponge-error' : undefined}
+      >
+        <legend className="mb-2 p-0 text-[0.9375rem] font-semibold">{t('fields.sponge')}</legend>
+        <div className="flex flex-wrap gap-2">
+          {sponges.map((option, index) => (
+            <RadioChip
+              key={option.value}
+              id={index === 0 ? fieldId('sponge') : undefined}
+              name="sponge"
+              value={option.value}
+              checked={values.sponge === option.value}
+              onChange={change('sponge')}
+              invalid={Boolean(errors.sponge)}
+            >
+              {option.label}
+            </RadioChip>
+          ))}
+        </div>
+        {errors.sponge ? (
+          <p id="order-sponge-error" className="m-0 text-small font-medium text-rose-ink">
+            {errors.sponge}
+          </p>
+        ) : null}
+      </fieldset>
+
+      <Field
+        id={fieldId('flavour')}
+        label={t('fields.flavour')}
+        hint={t('fields.flavourHint')}
+        error={errors.flavour}
+      >
+        {(control) => (
+          <select
+            {...control}
+            name="flavour"
+            aria-required="true"
+            value={values.flavour}
+            onChange={change('flavour')}
+            className="min-h-[52px] w-full rounded-field border-[1.5px] border-line bg-paper px-4 py-3 font-body text-base text-ink focus:border-ink aria-[invalid=true]:border-rose-ink"
+          >
+            <option value="">{t('fields.flavourPlaceholder')}</option>
+            {flavours.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+
       <div className="flex flex-col gap-2">
         <Field
           id={fieldId('description')}
@@ -317,23 +382,6 @@ export function CustomOrderForm({
         </Field>
         {counter('description')}
       </div>
-
-      <Field
-        id={fieldId('flavour')}
-        label={optionalLabel(t('fields.flavour'))}
-        hint={t('fields.flavourHint')}
-        error={errors.flavour}
-      >
-        {(control) => (
-          <Input
-            {...control}
-            name="flavour"
-            value={values.flavour}
-            onChange={change('flavour')}
-            autoComplete="off"
-          />
-        )}
-      </Field>
 
       <div className="flex flex-col gap-2">
         <Field

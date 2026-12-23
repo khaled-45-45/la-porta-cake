@@ -126,6 +126,8 @@ function errorMessage(
 ): string {
   switch (code) {
     case 'required':
+      if (field === 'sponge') return t('CustomOrder.errors.spongeRequired');
+      if (field === 'flavour') return t('CustomOrder.errors.flavourRequired');
       return t('CustomOrder.errors.descriptionRequired');
     case 'tooLong':
       return t('CustomOrder.errors.tooLong', {
@@ -164,7 +166,8 @@ export function customOrderMessage(
     line('occasion', occasion ? occasion.name[locale] : ''),
     line('decoration', request.decoration ? t(`Gallery.decoration.${request.decoration}`) : ''),
     request.mini ? t('CustomOrder.message.mini') : null,
-    line('flavour', request.flavour),
+    line('sponge', t(`CustomOrder.sponges.${request.sponge}`)),
+    line('flavour', t(`CustomOrder.flavours.${request.flavour}`)),
     line('writing', request.writing),
     line('date', request.date ? formatDate(request.date, locale) : ''),
     line('name', request.name),

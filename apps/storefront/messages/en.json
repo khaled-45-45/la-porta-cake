@@ -283,11 +283,13 @@
       "decoration": "Decoration",
       "decorationHint": "See examples in our work",
       "mini": "Mini cake",
+      "sponge": "Sponge type",
       "description": "What cake do you have in mind?",
       "descriptionHint": "For example the colours, the shape and the idea.",
       "descriptionHintDesign": "Any change you’d like to the design.",
-      "flavour": "Filling or flavour",
-      "flavourHint": "The flavour you’d like.",
+      "flavour": "Filling",
+      "flavourHint": "Choose the filling you’d like.",
+      "flavourPlaceholder": "Choose a filling",
       "writing": "Writing on the cake",
       "writingHint": "Keep it short so it reads clearly.",
       "date": "Requested pick-up date",
@@ -306,6 +308,8 @@
     "errorSummary": "Please fix the following before we prepare the message:",
     "errors": {
       "descriptionRequired": "Tell us about the cake you have in mind, or choose a design from our work.",
+      "spongeRequired": "Choose a sponge type (chocolate or vanilla).",
+      "flavourRequired": "Choose a filling.",
       "tooLong": "Keep it to {max} characters.",
       "tooSoon": "The earliest date we can do is {date}.",
       "tooFar": "Choose a date up to {date}.",
@@ -328,13 +332,27 @@
       "occasion": "Occasion",
       "decoration": "Decoration",
       "mini": "Mini cake",
-      "flavour": "Flavour",
+      "sponge": "Sponge",
+      "flavour": "Filling",
       "writing": "Writing on the cake",
       "date": "Requested date",
       "name": "Name",
       "description": "Details",
       "notes": "Notes",
       "photo": "Reference photo"
+    },
+    "sponges": {
+      "chocolate": "Chocolate",
+      "vanilla": "Vanilla"
+    },
+    "flavours": {
+      "snickers": "Snickers",
+      "nutella": "Nutella",
+      "strawberry": "Strawberry",
+      "lotus": "Lotus",
+      "fruits": "Fruits",
+      "kitkat": "KitKat",
+      "chocolate-chips": "Chocolate chips"
     }
   },
   "About": {

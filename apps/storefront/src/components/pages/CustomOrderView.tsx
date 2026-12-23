@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@/components/shared';
 import { Container } from '@/components/ui';
 import { useSiteLocale } from '@/i18n/use-site-locale';
 import type { CustomOrderPageData } from '@/lib/custom-order';
+import { CUSTOM_ORDER_FLAVOURS, CUSTOM_ORDER_SPONGES } from '@/lib/custom-order-state';
 import { DECORATION_TYPES } from '@/lib/filters';
 import { routes } from '@/lib/routes';
 
@@ -46,6 +47,14 @@ export function CustomOrderView({ data, action, limits }: CustomOrderViewProps) 
       decorations={DECORATION_TYPES.map((value) => ({
         value,
         label: gallery(`decoration.${value}`),
+      }))}
+      sponges={CUSTOM_ORDER_SPONGES.map((value) => ({
+        value,
+        label: t(`sponges.${value}`),
+      }))}
+      flavours={CUSTOM_ORDER_FLAVOURS.map((value) => ({
+        value,
+        label: t(`flavours.${value}`),
       }))}
       limits={limits}
       earliestDate={earliestDate}

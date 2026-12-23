@@ -66,7 +66,9 @@ export type {
 export { createInMemoryRepositories } from './in-memory-repositories';
 
 export {
+  CUSTOM_ORDER_FLAVOURS,
   CUSTOM_ORDER_LIMITS,
+  CUSTOM_ORDER_SPONGES,
   MAX_DAYS_AHEAD,
   earliestOrderDate,
   latestOrderDate,
@@ -78,7 +80,9 @@ export {
 export type {
   CustomOrderErrorCode,
   CustomOrderField,
+  CustomOrderFlavour,
   CustomOrderParseResult,
   CustomOrderRequest,
+  CustomOrderSponge,
   CustomOrderValues,
 } from './custom-order';

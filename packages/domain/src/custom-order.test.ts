@@ -101,6 +101,8 @@ describe('order dates', () => {
 });
 
 describe('parseCustomOrder', () => {
+  const base = { sponge: 'chocolate', flavour: 'nutella' };
+
   it('accepts a full inquiry and normalizes every field', () => {
     const result = parseCustomOrder(
       {
@@ -108,8 +110,9 @@ describe('parseCustomOrder', () => {
         occasion: 'birthday',
         decoration: 'sugar',
         mini: 'on',
+        sponge: 'chocolate',
+        flavour: 'nutella',
         description: ' كيكة  وردية \n\n\n\nطابقين ',
-        flavour: ' فانيلا ',
         writing: 'كل عام وأنت بخير',
         date: '2026-12-05',
         name: ' سارة ',
@@ -125,8 +128,9 @@ describe('parseCustomOrder', () => {
         occasionId: 'birthday',
         decoration: 'sugar',
         mini: true,
+        sponge: 'chocolate',
+        flavour: 'nutella',
         description: 'كيكة وردية\n\nطابقين',
-        flavour: 'فانيلا',
         writing: 'كل عام وأنت بخير',
         date: '2026-12-05',
         name: 'سارة',
@@ -135,10 +139,21 @@ describe('parseCustomOrder', () => {
     });
   });
 
+  it('requires sponge and flavour from the allowed lists', () => {
+    const missing = parseCustomOrder({ design: 'pink-roses' }, options);
+    expect(!missing.ok && missing.errors).toEqual({ sponge: 'required', flavour: 'required' });
+
+    const invalid = parseCustomOrder(
+      { design: 'pink-roses', sponge: 'red-velvet', flavour: 'oreo' },
+      options,
+    );
+    expect(!invalid.ok && invalid.errors).toEqual({ sponge: 'invalid', flavour: 'invalid' });
+  });
+
   it('needs a description only when no design is referenced', () => {
-    expect(parseCustomOrder({ design: 'pink-roses' }, options).ok).toBe(true);
+    expect(parseCustomOrder({ ...base, design: 'pink-roses' }, options).ok).toBe(true);
     for (const empty of [' \n ', `${char(0x200b)}${char(0x2060)}\n${char(0xfeff)}`]) {
-      const result = parseCustomOrder({ description: empty }, options);
+      const result = parseCustomOrder({ ...base, description: empty }, options);
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.errors).toEqual({ description: 'required' });
     }
@@ -147,28 +162,30 @@ describe('parseCustomOrder', () => {
   it('counts characters, not bytes or UTF-16 units', () => {
     const arabic = 'ك'.repeat(CUSTOM_ORDER_LIMITS.writing);
     const emoji = '🎂'.repeat(CUSTOM_ORDER_LIMITS.writing);
-    expect(parseCustomOrder({ design: 'a', writing: arabic }, options).ok).toBe(true);
-    expect(parseCustomOrder({ design: 'a', writing: emoji }, options).ok).toBe(true);
-    const long = parseCustomOrder({ design: 'a', writing: `${arabic}ك` }, options);
+    expect(parseCustomOrder({ ...base, design: 'a', writing: arabic }, options).ok).toBe(true);
+    expect(parseCustomOrder({ ...base, design: 'a', writing: emoji }, options).ok).toBe(true);
+    const long = parseCustomOrder({ ...base, design: 'a', writing: `${arabic}ك` }, options);
     expect(!long.ok && long.errors.writing).toBe('tooLong');
   });
 
   it('checks limits after cleaning, so invisible characters do not count', () => {
     const padded = `${'a'.repeat(CUSTOM_ORDER_LIMITS.name)}${char(0x202e).repeat(50)}   `;
-    expect(parseCustomOrder({ design: 'a', name: padded }, options).ok).toBe(true);
+    expect(parseCustomOrder({ ...base, design: 'a', name: padded }, options).ok).toBe(true);
   });
 
   it('flags every too-long field', () => {
     const result = parseCustomOrder(
-      Object.fromEntries(
-        Object.entries(CUSTOM_ORDER_LIMITS).map(([field, max]) => [field, 'x'.repeat(max + 1)]),
-      ),
+      {
+        ...base,
+        ...Object.fromEntries(
+          Object.entries(CUSTOM_ORDER_LIMITS).map(([field, max]) => [field, 'x'.repeat(max + 1)]),
+        ),
+      },
       options,
     );
     expect(!result.ok && result.errors).toEqual({
       name: 'tooLong',
       description: 'tooLong',
-      flavour: 'tooLong',
       writing: 'tooLong',
       notes: 'tooLong',
     });
@@ -176,7 +193,7 @@ describe('parseCustomOrder', () => {
 
   it('refuses unknown occasions and decorations', () => {
     const result = parseCustomOrder(
-      { design: 'a', occasion: 'graduation', decoration: 'gold' },
+      { ...base, design: 'a', occasion: 'graduation', decoration: 'gold' },
       options,
     );
     expect(!result.ok && result.errors).toEqual({ occasion: 'invalid', decoration: 'invalid' });
@@ -184,7 +201,7 @@ describe('parseCustomOrder', () => {
 
   it('checks the date: real, with enough notice, within a year', () => {
     const date = (value: string) => {
-      const result = parseCustomOrder({ design: 'a', date: value }, options);
+      const result = parseCustomOrder({ ...base, design: 'a', date: value }, options);
       return result.ok ? 'ok' : result.errors.date;
     };
     expect(date('2026-11-27')).toBe('ok');
@@ -216,7 +233,11 @@ describe('parseCustomOrder', () => {
       { design: ['a', 'b'], description: { toString: () => 'x' }, price: '1', isPublished: true },
       options,
     );
-    expect(!result.ok && result.errors).toEqual({ description: 'required' });
+    expect(!result.ok && result.errors).toEqual({
+      description: 'required',
+      sponge: 'required',
+      flavour: 'required',
+    });
     expect(!result.ok && result.designSlug).toBeNull();
   });
 });

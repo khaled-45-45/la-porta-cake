@@ -119,12 +119,16 @@ describe('readCustomOrderForm', () => {
 });
 
 describe('prepareCustomOrder', () => {
+  const base = { sponge: 'chocolate', flavour: 'nutella' };
+
   it('prepares the Arabic message and a link to the store number', async () => {
     const state = await prepare({
       design: 'rose',
       occasion: 'birthday',
       decoration: 'print',
       mini: 'on',
+      sponge: 'chocolate',
+      flavour: 'nutella',
       writing: 'كل عام وأنت بخير',
       date: '2026-12-05',
       name: 'سارة',
@@ -139,6 +143,8 @@ describe('prepareCustomOrder', () => {
         'المناسبة: عيد ميلاد',
         'الزينة: قوالب صور',
         'ميني كيك',
+        'السبونج: شوكولاتة',
+        'الحشوة: نوتيلا',
         'الكتابة على الكيكة: كل عام وأنت بخير',
         'الموعد المطلوب: السبت 5/12/2026',
         'الاسم: سارة',
@@ -154,12 +160,16 @@ describe('prepareCustomOrder', () => {
   });
 
   it('prepares the English message without a design', async () => {
-    const state = await prepare({ description: 'A blue cake', flavour: 'Vanilla' }, 'en');
+    const state = await prepare(
+      { description: 'A blue cake', sponge: 'vanilla', flavour: 'lotus' },
+      'en',
+    );
     expect(state.status === 'ready' && state.message).toBe(
       [
         'Hello La Porta, I’d like to ask about a custom cake.',
         '',
-        'Flavour: Vanilla',
+        'Sponge: Vanilla',
+        'Filling: Lotus',
         'Details:',
         'A blue cake',
       ].join('\n'),
@@ -167,7 +177,7 @@ describe('prepareCustomOrder', () => {
   });
 
   it('needs a description when there is no design', async () => {
-    const state = await prepare({ name: 'Sara' }, 'en');
+    const state = await prepare({ ...base, name: 'Sara' }, 'en');
     expect(state).toEqual({
       status: 'invalid',
       errors: {
@@ -180,14 +190,14 @@ describe('prepareCustomOrder', () => {
 
   it('drops an unpublished or unknown design and says so', async () => {
     for (const slug of ['hidden', 'pending', 'nope']) {
-      const withText = await prepare({ design: slug, description: 'كيكة' }, 'ar', raw);
+      const withText = await prepare({ ...base, design: slug, description: 'كيكة' }, 'ar', raw);
       expect(withText.status).toBe('ready');
       if (withText.status !== 'ready') continue;
       expect(withText.designUnavailable).toBe(true);
       expect(withText.message.startsWith('مرحبا لابورتا، بدي أستفسر')).toBe(true);
       expect(withText.message).not.toContain('كيكة الورد');
       // Without the design, a description is needed again.
-      const empty = await prepare({ design: slug }, 'ar', raw);
+      const empty = await prepare({ ...base, design: slug }, 'ar', raw);
       expect(empty.status === 'invalid' && Object.keys(empty.errors)).toEqual(['description']);
     }
   });
@@ -195,6 +205,7 @@ describe('prepareCustomOrder', () => {
   it('gives localized errors with no internal details, and keeps the values', async () => {
     const state = await prepare(
       {
+        ...base,
         design: 'rose',
         occasion: 'graduation-party',
         decoration: 'gold',
@@ -223,21 +234,25 @@ describe('prepareCustomOrder', () => {
 
   it('answers a call without form data like an empty form', async () => {
     const state = await prepare(readCustomOrderForm({ design: 'rose' }), 'en');
-    expect(state.status === 'invalid' && Object.keys(state.errors)).toEqual(['description']);
+    expect(state.status === 'invalid' && Object.keys(state.errors)).toEqual([
+      'sponge',
+      'flavour',
+      'description',
+    ]);
   });
 
   it('writes the length limit with Western digits', async () => {
-    const state = await prepare({ design: 'rose', notes: 'x'.repeat(501) }, 'ar');
+    const state = await prepare({ ...base, design: 'rose', notes: 'x'.repeat(501) }, 'ar');
     expect(state.status === 'invalid' && state.errors.notes).toBe('خلّيها لحد 500 حرف.');
   });
 
   it('treats a description of invisible characters as empty', async () => {
-    const state = await prepare({ description: '\u200B\u2060\uFEFF' }, 'en');
+    const state = await prepare({ ...base, description: '\u200B\u2060\uFEFF' }, 'en');
     expect(state.status === 'invalid' && Object.keys(state.errors)).toEqual(['description']);
   });
 
   it('names dates too far ahead', async () => {
-    const state = await prepare({ design: 'rose', date: '2027-12-01' }, 'en');
+    const state = await prepare({ ...base, design: 'rose', date: '2027-12-01' }, 'en');
     expect(state.status === 'invalid' && state.errors.date).toBe(
       'Choose a date up to Friday 26 November 2027.',
     );
@@ -245,6 +260,7 @@ describe('prepareCustomOrder', () => {
 
   it('builds the link from the settings only, whatever is posted', async () => {
     const state = await prepare({
+      ...base,
       design: 'rose',
       number: '15551234567',
       whatsapp: 'https://evil.example',
@@ -258,7 +274,7 @@ describe('prepareCustomOrder', () => {
 
   it('never says an order is confirmed or sent', async () => {
     for (const locale of ['ar', 'en'] as const) {
-      const state = await prepare({ design: 'rose' }, locale);
+      const state = await prepare({ ...base, design: 'rose' }, locale);
       const text = JSON.stringify(state);
       expect(text).not.toMatch(/confirmed|تم تأكيد|تم إرسال|has been sent|order number/i);
     }
@@ -267,7 +283,7 @@ describe('prepareCustomOrder', () => {
   it('works with the real content and settings', async () => {
     const real = getRepositories();
     const [first] = (await real.designs.listDesigns()).filter((d) => d.isPublished);
-    const state = await prepare({ design: first?.slug }, 'ar', real);
+    const state = await prepare({ ...base, design: first?.slug }, 'ar', real);
     expect(state.status).toBe('ready');
     expect(state.status === 'ready' && state.whatsappUrl).toMatch(
       /^https:\/\/wa\.me\/962788890049\?text=/,

@@ -12,11 +12,24 @@ import { decorationTypeSchema } from './schemas/designs';
  * flavour lists are offered, because none are confirmed.
  */
 
+export const CUSTOM_ORDER_FLAVOURS = [
+  'snickers',
+  'nutella',
+  'strawberry',
+  'lotus',
+  'fruits',
+  'kitkat',
+  'chocolate-chips',
+] as const;
+export type CustomOrderFlavour = (typeof CUSTOM_ORDER_FLAVOURS)[number];
+
+export const CUSTOM_ORDER_SPONGES = ['chocolate', 'vanilla'] as const;
+export type CustomOrderSponge = (typeof CUSTOM_ORDER_SPONGES)[number];
+
 /** Maximum length of each text field, in characters (code points, not bytes). */
 export const CUSTOM_ORDER_LIMITS = {
   name: 60,
   description: 500,
-  flavour: 80,
   /** As in the prototype: short writing reads clearly on a cake. */
   writing: 40,
   notes: 500,
@@ -26,7 +39,15 @@ export const CUSTOM_ORDER_LIMITS = {
 export const MAX_DAYS_AHEAD = 365;
 
 export type CustomOrderField =
-  'occasion' | 'decoration' | 'description' | 'flavour' | 'writing' | 'date' | 'name' | 'notes';
+  | 'occasion'
+  | 'decoration'
+  | 'sponge'
+  | 'flavour'
+  | 'description'
+  | 'writing'
+  | 'date'
+  | 'name'
+  | 'notes';
 
 export type CustomOrderErrorCode = 'required' | 'tooLong' | 'invalid' | 'tooSoon' | 'tooFar';
 
@@ -37,8 +58,9 @@ export interface CustomOrderRequest {
   occasionId: string | null;
   decoration: DecorationType | null;
   mini: boolean;
+  sponge: CustomOrderSponge;
+  flavour: CustomOrderFlavour;
   description: string;
-  flavour: string;
   writing: string;
   /** Requested date, YYYY-MM-DD, or null. */
   date: string | null;
@@ -178,8 +200,9 @@ export function parseCustomOrder(
     occasion: normalizeLine(input.occasion),
     decoration: normalizeLine(input.decoration),
     mini: input.mini === 'on' || input.mini === true ? 'on' : '',
-    description: normalizeText(input.description),
+    sponge: normalizeLine(input.sponge),
     flavour: normalizeLine(input.flavour),
+    description: normalizeText(input.description),
     writing: normalizeLine(input.writing),
     date: normalizeLine(input.date),
     name: normalizeLine(input.name),
@@ -193,7 +216,17 @@ export function parseCustomOrder(
     errors.decoration = 'invalid';
   }
 
-  for (const field of ['name', 'description', 'flavour', 'writing', 'notes'] as const) {
+  if (values.sponge === '') errors.sponge = 'required';
+  else if (!z.enum(CUSTOM_ORDER_SPONGES).safeParse(values.sponge).success) {
+    errors.sponge = 'invalid';
+  }
+
+  if (values.flavour === '') errors.flavour = 'required';
+  else if (!z.enum(CUSTOM_ORDER_FLAVOURS).safeParse(values.flavour).success) {
+    errors.flavour = 'invalid';
+  }
+
+  for (const field of ['name', 'description', 'writing', 'notes'] as const) {
     if (length(values[field]) > CUSTOM_ORDER_LIMITS[field]) errors[field] = 'tooLong';
   }
   if (!errors.description && values.description === '' && designSlug === null) {
@@ -217,8 +250,9 @@ export function parseCustomOrder(
       occasionId: values.occasion || null,
       decoration: (values.decoration || null) as DecorationType | null,
       mini: values.mini === 'on',
+      sponge: values.sponge as CustomOrderSponge,
+      flavour: values.flavour as CustomOrderFlavour,
       description: values.description,
-      flavour: values.flavour,
       writing: values.writing,
       date: values.date || null,
       name: values.name,

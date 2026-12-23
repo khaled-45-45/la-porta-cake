@@ -359,10 +359,12 @@ describe('props passed to CustomOrderForm (client)', () => {
         'defaults',
         'designSlug',
         'earliestDate',
+        'flavours',
         'latestDate',
         'leadDays',
         'limits',
         'occasions',
+        'sponges',
       ]);
       expect(props.designSlug).toBe('heart-with-sugar-roses');
       for (const occasion of props.occasions as Record<string, unknown>[]) {

@@ -31,14 +31,27 @@ export type CustomOrderState =
 
 export const INITIAL_CUSTOM_ORDER_STATE: CustomOrderState = { status: 'idle' };
 
+export const CUSTOM_ORDER_SPONGES = ['chocolate', 'vanilla'] as const;
+
+export const CUSTOM_ORDER_FLAVOURS = [
+  'snickers',
+  'nutella',
+  'strawberry',
+  'lotus',
+  'fruits',
+  'kitkat',
+  'chocolate-chips',
+] as const;
+
 /** The form's field names, as posted. */
 export const CUSTOM_ORDER_FORM_FIELDS = [
   'design',
   'occasion',
   'decoration',
   'mini',
-  'description',
+  'sponge',
   'flavour',
+  'description',
   'writing',
   'date',
   'name',
