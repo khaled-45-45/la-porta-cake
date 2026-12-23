@@ -50,7 +50,6 @@ describe('HomeView', () => {
       'كيك العزايم والأعراس',
       'اختار حسب مناسبتك',
       'قوالب سكر أو قوالب صور',
-      'زورونا بالرصيفة',
     ]);
   });
 
@@ -142,26 +141,6 @@ describe('HomeView', () => {
     // The ready-made cakes door no longer says every cake is ready every day.
     expect(doors).toHaveTextContent('جاهز بالفاترينة أو على الطلب، وسعره ثابت');
     expect(doors).not.toHaveTextContent('جاهز كل يوم');
-  });
-
-  it('shows the verified visit details, with Western digits', () => {
-    renderWithLocale(<HomeView data={home} />, 'ar');
-    const visit = screen.getByRole('heading', { name: 'زورونا بالرصيفة' }).closest('section')!;
-    expect(visit).toHaveTextContent(home.settings.address.ar);
-    expect(visit).toHaveTextContent('ساعات العمل: يوميًا من 11 ص إلى 11 م');
-    expect(
-      within(visit).getByRole('link', { name: 'افتح الموقع في خرائط Google' }),
-    ).toHaveAttribute('href', home.settings.mapsUrl);
-    expect(visit.textContent).not.toMatch(/[٠-٩]/);
-    // The number calls the shop; WhatsApp has its own link.
-    expect(within(visit).getByRole('link', { name: '0788890049' })).toHaveAttribute(
-      'href',
-      'tel:+962788890049',
-    );
-    expect(within(visit).getByRole('link', { name: 'اطلب عبر واتساب' })).toHaveAttribute(
-      'href',
-      'https://wa.me/962788890049',
-    );
   });
 
   it('describes every photo with its approved alt text, or hides decorative ones', () => {

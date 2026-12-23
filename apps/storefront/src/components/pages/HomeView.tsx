@@ -5,7 +5,6 @@ import { ProductCard, ProductPrice } from '@/components/catalog';
 import { DesignCard } from '@/components/designs';
 import type { HeroSlideItem } from '@/components/shared';
 import { CardGrid, HeroSlideshow } from '@/components/shared';
-import { useOpeningHoursLines } from '@/components/site';
 import {
   ARCH_TOP,
   ArchFrame,
@@ -40,7 +39,6 @@ export function HomeView({ data }: { data: HomeData }) {
   const locale = useSiteLocale();
   const itemCount = (count: number) => catalog('count', { count, n: formatNumber(count, locale) });
   const { settings } = data;
-  const hourLines = useOpeningHoursLines(settings.hours);
   const phone = <bdi dir="ltr">{settings.phone.display}</bdi>;
   const listFormat = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' });
 
@@ -341,43 +339,6 @@ export function HomeView({ data }: { data: HomeData }) {
           </Container>
         </Section>
       ) : null}
-
-      {/* Visit us */}
-      <Section aria-labelledby="visit-title">
-        <Container>
-          <SectionHeading id="visit-title" title={t('visitTitle')} className="mb-7 sm:mb-10" />
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
-            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
-              <h3 className="m-0 text-display-s">{t('visitAddress')}</h3>
-              <p className="m-0 text-muted">{settings.address[locale]}</p>
-              <TextLink href={settings.mapsUrl} className="mt-auto self-start">
-                {t('visitMap')}
-              </TextLink>
-            </div>
-            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
-              <h3 className="m-0 text-display-s">{t('visitContact')}</h3>
-              <p className="m-0 tabular-nums">
-                <TextLink href={`tel:${settings.phone.e164}`}>{phone}</TextLink>
-              </p>
-              <TextLink href={settings.whatsapp.url} className="self-start">
-                {nav('orderWhatsApp')}
-              </TextLink>
-              {hourLines.map((line) => (
-                <p key={line} className="m-0 text-small text-muted">
-                  {line}
-                </p>
-              ))}
-            </div>
-            <div className="flex flex-col gap-2 rounded-card bg-paper p-6">
-              <h3 className="m-0 text-display-s">{t('visitFollow')}</h3>
-              <p className="m-0 text-muted">{t('visitFollowBody')}</p>
-              <TextLink href={settings.instagram.url} className="mt-auto self-start">
-                <bdi dir="ltr">@{settings.instagram.handle}</bdi>
-              </TextLink>
-            </div>
-          </div>
-        </Container>
-      </Section>
     </main>
   );
 }
