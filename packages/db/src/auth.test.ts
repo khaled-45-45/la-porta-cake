@@ -472,4 +472,32 @@ describe('audit log of accounts', () => {
     ).toMatchObject({ ok: false, reason: 'code' });
     await expect(updateUser(db, null, owner.id, { password: 'short' })).rejects.toThrow();
   });
+
+  it('does not let failed sign-in attempts lock out an authenticated user from managing 2FA', async () => {
+    const at = new Date('2026-12-16T11:00:00Z');
+    const owner = await createUser(db, null, {
+      email: 'no-cross-lock@example.test',
+      name: 'Owner',
+      role: 'owner',
+      password: 'owner-password-1',
+    });
+    const secret = await startTwoStepSetup(db, owner);
+    await confirmTwoStepSetup(db, owner, codeAt(secret, at), undefined, at);
+
+    for (let i = 0; i <= MAX_FAILURES; i++) {
+      await signIn(db, { email: owner.email, password: 'wrong-password' }, at);
+    }
+    expect(await signIn(db, { email: owner.email, password: 'owner-password-1' }, at)).toEqual({
+      ok: false,
+      reason: 'locked',
+    });
+
+    const renewed = await renewRecoveryCodes(
+      db,
+      owner,
+      codeAt(secret, new Date(at.getTime() + 30_000)),
+      new Date(at.getTime() + 30_000),
+    );
+    expect(Array.isArray(renewed)).toBe(true);
+  });
 });

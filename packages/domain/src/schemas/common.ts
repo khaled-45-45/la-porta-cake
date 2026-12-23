@@ -10,6 +10,7 @@ export type LocalizedText = z.infer<typeof localizedTextSchema>;
 /** URL-safe identifier shared by both locales, e.g. "kitkat-cake" (decision 0003). */
 export const slugSchema = z
   .string()
+  .max(120)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, digits and single hyphens.');
 
 /** Stable record id. Same format as a slug. */
