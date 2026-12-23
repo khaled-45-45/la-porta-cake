@@ -93,10 +93,11 @@ export function Button({
       type="button"
       {...props}
       className={clsx(
-        'inline-flex items-center justify-center rounded-field px-4 py-2 text-sm font-medium transition disabled:opacity-50',
-        variant === 'primary' && 'bg-ink text-white hover:bg-ink-hover',
-        variant === 'secondary' && 'border border-line bg-white hover:bg-sand',
-        variant === 'danger' && 'border-danger text-danger hover:bg-danger-soft border',
+        'inline-flex min-h-11 cursor-pointer touch-manipulation items-center justify-center rounded-field px-4 py-2 text-sm font-medium transition select-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 sm:min-h-0',
+        variant === 'primary' && 'bg-ink text-white hover:bg-ink-hover active:bg-ink-hover',
+        variant === 'secondary' && 'border border-line bg-white hover:bg-sand active:bg-sand',
+        variant === 'danger' &&
+          'border-danger text-danger hover:bg-danger-soft active:bg-danger-soft border',
         props.className,
       )}
     />

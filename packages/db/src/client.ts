@@ -20,6 +20,9 @@ export type Executor = Database | Transaction;
 export function createDatabase(url: string, options: { max?: number } = {}): Database {
   if (!url) throw new Error('DATABASE_URL is not set. See .env.example.');
   const pool = new pg.Pool({ connectionString: url, max: options.max ?? 5 });
+  pool.on('error', (error) => {
+    console.error(error);
+  });
   return drizzle(pool, { schema }) as unknown as Database;
 }
 

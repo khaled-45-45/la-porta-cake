@@ -297,4 +297,9 @@ describe('findContentIssues', () => {
     );
     expect(issues).toContain('Duplicate image used more than once: /images/products/a.jpg');
   });
+
+  it('bounds slug length to 120 characters', () => {
+    expect(productSchema.shape.slug.safeParse('a'.repeat(120)).success).toBe(true);
+    expect(productSchema.shape.slug.safeParse('a'.repeat(121)).success).toBe(false);
+  });
 });
