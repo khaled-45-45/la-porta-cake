@@ -52,7 +52,7 @@ const EMPTY: CustomOrderValues = {
   notes: '',
 };
 
-const FIELD_ORDER: readonly CustomOrderField[] = [
+const FIELD_ORDER: readonly (CustomOrderField | 'photo')[] = [
   'occasion',
   'decoration',
   'description',
@@ -61,9 +61,10 @@ const FIELD_ORDER: readonly CustomOrderField[] = [
   'date',
   'name',
   'notes',
+  'photo',
 ];
 
-const fieldId = (field: CustomOrderField) => `order-${field}`;
+const fieldId = (field: CustomOrderField | 'photo') => `order-${field}`;
 const characters = (text: string) => [...text].length;
 
 /**
@@ -103,11 +104,37 @@ export function CustomOrderForm({
   const edited = editedResult === state;
   const summaryRef = useRef<HTMLDivElement>(null);
   const readyRef = useRef<HTMLDivElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (photoPreview) URL.revokeObjectURL(photoPreview);
+    };
+  }, [photoPreview]);
 
   useEffect(() => {
     if (state.status === 'invalid') summaryRef.current?.focus();
     if (state.status === 'ready') readyRef.current?.focus();
   }, [state]);
+
+  const onPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    setPhotoPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return file ? URL.createObjectURL(file) : null;
+    });
+    setEditedResult(state);
+  };
+
+  const clearPhoto = () => {
+    if (photoInputRef.current) photoInputRef.current.value = '';
+    setPhotoPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setEditedResult(state);
+  };
 
   const errors = state.status === 'invalid' ? state.errors : {};
   // The server drops a design that is no longer published. The form remembers that for
@@ -384,7 +411,39 @@ export function CustomOrderForm({
         {counter('notes')}
       </div>
 
-      <p className="m-0 rounded-card bg-sand px-4.5 py-3.5 text-small">{t('photoNote')}</p>
+      <Field
+        id={fieldId('photo')}
+        label={optionalLabel(t('fields.photo'))}
+        hint={t('fields.photoHint')}
+        error={errors.photo}
+      >
+        {(control) => (
+          <div className="flex flex-col gap-3">
+            <input
+              {...control}
+              ref={photoInputRef}
+              type="file"
+              name="photo"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={onPhotoChange}
+              className="block w-full cursor-pointer rounded-field border-[1.5px] border-dashed border-line bg-paper px-4 py-3 text-small text-ink file:me-3 file:cursor-pointer file:rounded-field file:border-0 file:bg-sand file:px-3.5 file:py-2 file:text-small file:font-semibold file:text-ink hover:border-ink/40"
+            />
+            {photoPreview ? (
+              <div className="flex items-center gap-3 rounded-card border border-line bg-paper p-2.5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoPreview}
+                  alt={t('fields.photoPreview')}
+                  className="size-16 rounded-field object-cover"
+                />
+                <Button type="button" variant="line" size="sm" onClick={clearPhoto}>
+                  {t('fields.photoRemove')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </Field>
 
       {/* "No payment on the site" is said once, at the top of the page (CustomOrderView). */}
       <Button type="submit" variant="dark" block disabled={pending} className="min-h-14">

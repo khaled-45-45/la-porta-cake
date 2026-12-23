@@ -22,7 +22,7 @@ function desktopNav() {
 describe('SiteHeader', () => {
   it('links the logo home and lists the main sections in order', () => {
     renderWithLocale(<SiteHeader whatsappUrl={WA} />);
-    expect(screen.getByRole('link', { name: /La Porta/ })).toHaveAttribute('href', '/current');
+    expect(screen.getByRole('link', { name: /لابورتا/ })).toHaveAttribute('href', '/current');
     const links = within(desktopNav()).getAllByRole('link');
     expect(links.map((a) => a.textContent)).toEqual([
       'المتجر',

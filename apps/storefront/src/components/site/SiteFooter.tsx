@@ -51,11 +51,8 @@ export function SiteFooter({ settings, categories }: SiteFooterProps) {
       <Container>
         <div className="grid grid-cols-1 gap-8 pt-14 pb-8 sm:grid-cols-2 sm:gap-12 sm:pt-18 sm:pb-12 nav:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div className="flex flex-col gap-3.5">
-            <p
-              lang="en"
-              className="m-0 font-latin text-[2rem] font-extrabold tracking-[-0.02em] text-paper"
-            >
-              La Porta
+            <p className="m-0 font-display text-[2rem] font-bold tracking-[-0.02em] text-paper">
+              {nav('brandName')}
             </p>
             <p className="m-0 text-[0.9375rem] text-on-ink-muted">{t('tagline')}</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">

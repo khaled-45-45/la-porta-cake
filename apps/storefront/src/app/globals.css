@@ -233,8 +233,8 @@
   text-wrap: balance;
 }
 @utility text-display-s {
-  font-family: var(--font-title-current);
-  font-weight: var(--title-weight);
+  font-family: var(--font-display-current);
+  font-weight: var(--display-weight);
   font-size: 1.25rem;
   line-height: 1.45;
 }

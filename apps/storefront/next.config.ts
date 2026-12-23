@@ -61,10 +61,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // The only server action is the custom-order form: about 1,200 characters of
-      // text at most. 32 KB leaves room for Arabic text (several bytes per character)
-      // and form encoding, and refuses anything larger before it is parsed.
-      bodySizeLimit: '32kb',
+      // Custom-order form supports an optional reference photo up to 4 MB plus form encoding.
+      bodySizeLimit: '5mb',
     },
   },
   async headers() {

@@ -37,8 +37,12 @@
   // made (checked 2026-12-18).
   "images": { "binding": "IMAGES" },
 
+  // Custom-order reference photos uploaded by visitors go to the shop's R2 bucket.
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "laporta-photos" }],
+
   "vars": {
     "DATA_SOURCE": "db",
+    "PHOTOS_PUBLIC_HOST": "images.laportacake.com",
   },
 
   // Only the shop's own domains: no workers.dev address and no preview addresses.

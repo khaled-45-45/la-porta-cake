@@ -89,6 +89,7 @@
     "about": "About",
     "faq": "Ordering & FAQ",
     "contact": "Contact",
+    "brandName": "La Porta",
     "brandSub": "Cakes, Russeifa",
     "orderWhatsApp": "Order on WhatsApp",
     "menu": "Menu"
@@ -293,10 +294,13 @@
       "dateHint": "{days, plural, one {We need your order at least a day ahead.} other {We need your order at least {n} days ahead.}}",
       "name": "Name",
       "notes": "Notes",
-      "notesHint": "Anything else we should know."
+      "notesHint": "Anything else we should know.",
+      "photo": "Reference photo",
+      "photoHint": "Optional · JPG, PNG or WebP (up to 4 MB). Uploaded automatically and linked in the WhatsApp message.",
+      "photoRemove": "Remove photo",
+      "photoPreview": "Selected photo preview"
     },
     "count": "{count} of {max}",
-    "photoNote": "Have a photo of a cake you liked, or of the picture to print? The link can’t carry photos, so send it in the chat once it opens.",
     "submit": "Prepare WhatsApp message",
     "preparing": "Preparing the message…",
     "errorSummary": "Please fix the following before we prepare the message:",
@@ -306,7 +310,12 @@
       "tooSoon": "The earliest date we can do is {date}.",
       "tooFar": "Choose a date up to {date}.",
       "invalidDate": "Choose the date from the calendar.",
-      "invalidChoice": "Choose an option from the list."
+      "invalidChoice": "Choose an option from the list.",
+      "photoTooLarge": "The photo is larger than 4 MB. Please choose a smaller one.",
+      "photoInvalid": "The file is not a valid JPG, PNG or WebP image.",
+      "photoTooSmall": "The photo is too small (must be at least 200 px on each side).",
+      "photoUnavailable": "Photo upload is unavailable right now; you can send it directly in WhatsApp.",
+      "photoFailed": "We couldn’t upload the photo right now. Please try again or send it in WhatsApp."
     },
     "readyTitle": "Your message is ready, but not sent yet",
     "readyBody": "Open WhatsApp and send it. Your order is only confirmed when we reply in the chat with the price and date.",
@@ -324,7 +333,8 @@
       "date": "Requested date",
       "name": "Name",
       "description": "Details",
-      "notes": "Notes"
+      "notes": "Notes",
+      "photo": "Reference photo"
     }
   },
   "About": {

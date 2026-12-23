@@ -7,7 +7,7 @@ import type { CustomOrderField, CustomOrderValues } from '@la-porta/domain';
  * Errors are already localized sentences for the customer; no validation internals
  * (schema paths, codes, limits as code) reach the browser.
  */
-export type CustomOrderFieldErrors = Partial<Record<CustomOrderField, string>>;
+export type CustomOrderFieldErrors = Partial<Record<CustomOrderField | 'photo', string>>;
 
 export type CustomOrderState =
   | { status: 'idle' }

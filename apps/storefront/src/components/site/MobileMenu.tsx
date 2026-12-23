@@ -52,7 +52,7 @@ export function MobileMenu({ items, labels, whatsappUrl, buttonClassName }: Mobi
   };
 
   const close = () => setOpenOn(null);
-  const linkClass = 'border-b border-line py-3 text-lg no-underline';
+  const linkClass = 'border-b border-line py-3 font-display text-lg no-underline';
 
   return (
     <>

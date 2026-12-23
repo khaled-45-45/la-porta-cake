@@ -2,10 +2,23 @@ import 'server-only';
 
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
+export interface PhotoBucket {
+  put(
+    key: string,
+    value: ArrayBuffer | ArrayBufferView,
+    options?: {
+      httpMetadata?: { contentType?: string; cacheControl?: string };
+      sha256?: string;
+    },
+  ): Promise<unknown>;
+}
+
 /** The Worker's bindings that the site's own code uses (wrangler.jsonc, decision 0025). */
 export interface SiteBindings {
   /** Hyperdrive in front of the Neon database. */
   HYPERDRIVE?: { connectionString: string };
+  /** R2 bucket for custom-order reference photos. */
+  PHOTOS?: PhotoBucket;
 }
 
 /**

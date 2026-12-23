@@ -28,7 +28,7 @@ export function MainNav({ items, label, className }: MainNavProps) {
 
   return (
     <nav aria-label={label} className={cn('max-nav:hidden', className)}>
-      <ul className="m-0 flex list-none gap-6 p-0 text-[0.9375rem] font-medium">
+      <ul className="m-0 flex list-none gap-6 p-0 font-display text-[0.9375rem] font-medium">
         {items.map((item) => {
           const active = item.key === current;
           return (
