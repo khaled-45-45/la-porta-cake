@@ -297,7 +297,7 @@ export function HomeView({ data }: { data: HomeData }) {
 
       {/* Sugar paste or printed photo */}
       {data.decorationExamples.length > 0 ? (
-        <Section aria-labelledby="decor-title" className="pb-0 max-md:pb-0">
+        <Section aria-labelledby="decor-title">
           <Container>
             <SectionHeading
               id="decor-title"
