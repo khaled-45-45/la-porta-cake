@@ -3,11 +3,17 @@ import localFont from 'next/font/local';
 // Self-hosted fonts (decision 0011). Each folder holds the font's SIL Open Font License.
 // Preloading is off: fonts load when text uses them.
 //
-// The storefront uses one family, Alexandria, for both languages, headings and text
-// (the "vitrine" redesign, 2026-12). Reem Kufi and IBM Plex Sans Arabic stay in this
-// folder for the dashboard (apps/admin/src/app/fonts.ts).
+// The storefront uses Alexandria for body and small titles, and Reem Kufi (the
+// dashboard's geometric Kufi) for display headings.
+export const reemKufi = localFont({
+  src: './reem-kufi/ReemKufi-Variable.ttf',
+  variable: '--font-reem-kufi',
+  weight: '400 700',
+  display: 'swap',
+  preload: false,
+});
 
-/** Headings and text, Arabic and English. */
+/** Body and small titles, Arabic and English. */
 export const alexandria = localFont({
   src: [
     { path: './alexandria/Alexandria-Regular.ttf', weight: '400', style: 'normal' },
@@ -21,4 +27,4 @@ export const alexandria = localFont({
 });
 
 /** Class names that define the font CSS variables on <html>. */
-export const fontVariables = alexandria.variable;
+export const fontVariables = `${alexandria.variable} ${reemKufi.variable}`;

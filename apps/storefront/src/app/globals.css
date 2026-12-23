@@ -178,8 +178,8 @@
  * Arabic needs more line height than English for its dots and descenders.
  */
 :root[dir='rtl'] {
-  --font-display-current: var(--font-alexandria), Tahoma, sans-serif;
-  --display-weight: 800;
+  --font-display-current: var(--font-reem-kufi), var(--font-alexandria), Tahoma, sans-serif;
+  --display-weight: 700;
   --font-title-current: var(--font-alexandria), Tahoma, sans-serif;
   --title-weight: 700;
   --display-xl-size: clamp(2.125rem, 4.4vw, 4.1rem);
@@ -187,8 +187,8 @@
   --display-tracking: 0;
 }
 :root[dir='ltr'] {
-  --font-display-current: var(--font-alexandria), 'Segoe UI', sans-serif;
-  --display-weight: 800;
+  --font-display-current: var(--font-reem-kufi), var(--font-alexandria), 'Segoe UI', sans-serif;
+  --display-weight: 700;
   --font-title-current: var(--font-alexandria), 'Segoe UI', sans-serif;
   --title-weight: 700;
   /* English runs longer than the Arabic headline: a smaller top size keeps the hero's
