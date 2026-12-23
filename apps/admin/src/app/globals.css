@@ -40,3 +40,14 @@ html {
   outline: 2px solid var(--color-rose-dark);
   outline-offset: 2px;
 }
+
+button,
+a,
+input,
+select,
+textarea,
+label,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--color-rose) 28%, transparent);
+}

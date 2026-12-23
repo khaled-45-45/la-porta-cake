@@ -165,23 +165,42 @@ export async function confirmTwoStepAction(code: unknown): Promise<CodesResult> 
 export async function renewRecoveryCodesAction(code: unknown): Promise<CodesResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
-  const result = await renewRecoveryCodes(getDb(), user, codeArg.parse(code));
-  if (result === 'locked') return { ok: false, error: TOO_MANY };
-  if (result === 'wrong') return { ok: false, error: WRONG_CODE };
-  return { ok: true, codes: result };
+  try {
+    const result = await renewRecoveryCodes(getDb(), user, codeArg.parse(code));
+    if (result === 'locked') return { ok: false, error: TOO_MANY };
+    if (result === 'wrong') return { ok: false, error: WRONG_CODE };
+    return { ok: true, codes: result };
+  } catch (error) {
+    if (error instanceof z.ZodError) return { ok: false, error: WRONG_CODE };
+    if (error instanceof StoreError)
+      return { ok: false, error: 'التحقق بخطوتين مش مفعّل لهذا الحساب.' };
+    throw error;
+  }
 }
 
 /** For a new phone: after a code from the old one, or a recovery code, setup starts again. */
 export async function restartTwoStepAction(code: unknown): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: 'انتهت الجلسة. سجّل الدخول مرة ثانية.' };
-  const result = await restartOwnTwoStep(getDb(), user, codeArg.parse(code));
-  if (result === 'locked') return { ok: false, error: TOO_MANY };
-  if (result === 'wrong') {
-    return {
-      ok: false,
-      error: 'الرمز غلط. اكتب رمز التطبيق (6 أرقام) أو واحد من الرموز الاحتياطية.',
-    };
+  try {
+    const result = await restartOwnTwoStep(getDb(), user, codeArg.parse(code));
+    if (result === 'locked') return { ok: false, error: TOO_MANY };
+    if (result === 'wrong') {
+      return {
+        ok: false,
+        error: 'الرمز غلط. اكتب رمز التطبيق (6 أرقام) أو واحد من الرموز الاحتياطية.',
+      };
+    }
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return {
+        ok: false,
+        error: 'الرمز غلط. اكتب رمز التطبيق (6 أرقام) أو واحد من الرموز الاحتياطية.',
+      };
+    }
+    if (error instanceof StoreError)
+      return { ok: false, error: 'التحقق بخطوتين مش مفعّل لهذا الحساب.' };
+    throw error;
   }
   revalidatePath(SECURITY_PATH);
   return { ok: true };
@@ -235,7 +254,10 @@ export async function deleteDesignAction(id: unknown): Promise<ActionResult> {
   return runAction((user) => deleteDesign(getDb(), user, idArg.parse(id)));
 }
 export async function saveSettingsAction(input: unknown): Promise<ActionResult> {
-  return runAction((user) => saveSettings(getDb(), user, input));
+  return runAction((user) => {
+    checkPhotos(input);
+    return saveSettings(getDb(), user, input);
+  });
 }
 export async function saveFaqAction(input: unknown): Promise<ActionResult> {
   return runAction((user) => saveFaq(getDb(), user, input));
@@ -252,8 +274,8 @@ const newUserForm = z.object({
 
 export async function createUserAction(input: unknown): Promise<ActionResult> {
   return runAction(async (user) => {
-    const data = newUserForm.parse(input);
     try {
+      const data = newUserForm.parse(input);
       await createUser(getDb(), user, data);
     } catch (error) {
       if (error instanceof z.ZodError) {

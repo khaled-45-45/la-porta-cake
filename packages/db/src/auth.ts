@@ -455,9 +455,10 @@ async function checkOwnCode(
     throw new StoreError('not-found', 'Two-step sign-in is not on.');
   }
   if (code.length > 50) return 'wrong';
-  if ((await countAttempt(db, user.email, now)) > MAX_FAILURES) return 'locked';
+  const attemptKey = `2fa:${user.email}`;
+  if ((await countAttempt(db, attemptKey, now)) > MAX_FAILURES) return 'locked';
   if (!(await useSecondFactor(db, actor.id, user.secret, code, now, options))) return 'wrong';
-  await db.delete(loginAttempts).where(eq(loginAttempts.key, user.email));
+  await db.delete(loginAttempts).where(eq(loginAttempts.key, attemptKey));
   return { email: user.email };
 }
 
